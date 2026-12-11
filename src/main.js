@@ -414,7 +414,7 @@ let strikerRig = batters[0], nonRig = batters[1];
 const bowlerAnim = createBowler(scene);
 const bowler = bowlerAnim.root;
 const umpire = createFielder(scene, { shirt: 0xf2f2f2, pants: 0x2a2a2a, hat: 0x1b1b1b });
-umpire.root.position.set(0, 0, BOWL_Z - 1.8); // v8.6: directly behind the bowler-end stumps (was 1.7 m to the side, which Sego read as standing beside the wicket)
+umpire.root.position.set(0, 0, BOWL_Z - 1.8); // v8.6: directly behind the bowler-end stumps; v8.7.2 he steps aside only while the bowler runs in
 umpire.setMode('stand');
 
 const ballVec = new THREE.Vector3();
@@ -501,7 +501,7 @@ function stepDiveSlide(f, dt) {
   if (s.t > 0.05 && s.t < 0.35) { f.mesh.position.x += s.vx * dt; f.mesh.position.z += s.vz * dt; }
   else if (s.t >= 0.35) f.slide = null;
 }
-let keeperStanceNow = 'back';
+let keeperStanceNow = 'back', umpSide = -1.15;
 function resetFielders() {
   for (const f of allFielders) {
     f.slide = null; f.anim.setCheer(null);
@@ -1442,7 +1442,7 @@ function continueDelivery(o) {
   const sgn = bowlerAct.left ? -1 : 1, relX = (roundNow ? -0.25 : 0.2) * sgn;
   BOWLER_RELEASE.x = relX;
   bowlerStart.set(relX + (bowlerKind === 'pace' ? 0.4 : 0.2) * sgn, 0, BOWL_Z - (bowlerKind === 'pace' ? 7 : 3.4));
-  umpire.root.position.x = relX >= 0 ? -1.15 : 1.15; // v8.7.2: stands just off the bowler's line (he ran through the umpire when it was x = 0)
+  umpSide = relX >= 0 ? -1.15 : 1.15; // v8.7.2: the umpire steps off the bowler's line during the run-in (he ran through him at x = 0), then back behind the stumps
   applySetting(bowlerKind);
   resetFielders();
   placeRoles();
@@ -3005,6 +3005,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   for (const f of allFielders) { f.anim.setAlert(bowlerComing); f.anim.update(dt, ballLive ? ballVec : (celebrating ? centreLook : batterLook)); }
   // v7.10: a stumping is made at the stumps: the keeper steps up to them as he sweeps the bails (his position is not used after a wicket)
   if (keeper.anim.mode === 'bails' && keeper.anim.modeTime < 0.3) keeper.mesh.position.z = Math.max(BAT_Z + 1.3, keeper.mesh.position.z - 12 * dt);
+  if (!replaying) { const ux = bowlerComing ? umpSide : 0, ud = ux - umpire.root.position.x; umpire.root.position.x += Math.sign(ud) * Math.min(Math.abs(ud), 2.2 * dt); } // v8.7.2
   umpire.update(dt, batterLook);
 
   if (inPlay) {
