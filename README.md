@@ -1,4 +1,4 @@
-# Arcade Cricket v8.7.1
+# Arcade Cricket v8.8.0
 
 A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
 
@@ -53,6 +53,7 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 - **Conditions and set-ups (v8.1.1):** each ground's pitch (swing, seam, turn, bounce, pace) and the weather you pick (Clear, Overcast, Light rain, Fog; drawn since v8.1.2 as dimmer light, a grey sky, fog and rain streaks) change the ball by at most 20%. Changing length, line or pace after a run of the same "sets a batter up", for you and for the AI bowler; a Set-up indicator in the bowling panel says what to try next.
 - **AI:** batters read your field and aim at gaps, play to a style, read the match and the chase; the AI captain sets its field from the match and your batter, and puts a leg slip, short cover or silly point in for a batter's weak spot (v8.2).
 - **Fielding depth (v8.2):** a lunge or a full dive for a catch, throws that can miss and overthrow, run-outs with a verdict, a keeper who stands up to spin and medium pace and back to the quicks, and fielders who stop, scoop or catch with ratings that matter (misfields happen).
+- **Menu (v8.8):** the ground picker has Pitch (pace, spin, swing, balanced) and Usually (day, dusk, night) chips that combine with search; a match-day banner on the home screen; your last five matches with opponent, ground and score; a slower menu camera orbit (steady with Motion: Reduced).
 - **Show-ready look (v8.7):** a commentary ticker under the scorebug (key moments only, Rules On / Off); reactive crowd audio on your side's wickets, boundaries, near misses and milestones (follows the Crowd setting); a lighting pass; sightscreens, thicker ad boards, hats and varied spectators; shirt patterns; a GitHub Pages build (keyboard only).
 - **Players and practice (v8.6):** code-made players with faces, hair, beards, turbans, heights and builds; pitch wear; an International | IPL switch with ten fictional franchises; a how-to-play tutorial the first time you bat and bowl; a weather and pitch report and the opening batters' cards in the intro; coaching hints in the nets (switch them off in the nets panel). Keyboard only: touch input does not exist until v11.
 - **Decision review (v8.5):** a fallible umpire, and one review per innings per side for lbw (ball tracking, with umpire's call) and caught behind (an edge trace). Press R in the short window after a decision. Rules tab: On or Off.

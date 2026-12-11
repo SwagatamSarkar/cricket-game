@@ -75,6 +75,7 @@ import { gatherStyle, stopRadius, misfieldChance, gatherTime, catchMoveAdj, MISF
 import { keeperStance, keeperZ, pullInSlip, stumpFactor, byeFactor } from './keeping.js';
 import { settleDelivery, byeOutcome, legByeOutcome, extraText } from './extras.js';
 import { weatherReport } from './weatherreport.js';
+import { menuOrbit } from './matchday.js';
 import { introCamera, outroCamera, outroShowFor, introStage, INTRO_DURATION, HOME_POS, HOME_LOOK } from './cutscene.js';
 import {
   BALL_R, BAT_Z, BOWL_Z, CONTACT_Z, CONTACT_HALF, BOUNDARY,
@@ -248,6 +249,15 @@ const skylineFor = (v) => planSkyline(v.skyline, hashSeed(v.id));
 let stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(venueById(DEFAULT_VENUE).stadium), skyline: skylineFor(venueById(DEFAULT_VENUE)) });
 let loadedVenue = DEFAULT_VENUE;
 // v7.2: swap the whole stadium for another city's. Cheap enough to do between matches (a few thousand instances).
+// v8.8: the menu runs before any match config exists, so read the saved Motion setting (checked once a second)
+let menuRedAt = -1e9, menuRed = false;
+function menuReduced(now) {
+  if (now - menuRedAt > 1000) {
+    menuRedAt = now;
+    try { menuRed = (JSON.parse(localStorage.getItem('cricket-cfg') || '{}') || {}).motion === 'reduced'; } catch { menuRed = false; }
+  }
+  return menuRed;
+}
 function loadVenue(id) {
   const v = venueById(id);
   if (!v || id === loadedVenue) return;
@@ -3114,8 +3124,8 @@ function tick(now, forcedDt = 0, doRender = true) {
     camera.position.set(...c.pos);
     camLook.set(...c.look);
   } else if (state === 'menu' || state === 'toss') {
-    const a = now / 1000 * 0.1;
-    camTarget.set(Math.sin(a) * 38, 13, Math.cos(a) * 38 + 2);
+    const mo = menuOrbit(now / 1000, { reduced: menuReduced(now) }); // v8.8: slower orbit with a gentle rise and fall
+    camTarget.set(mo.x, mo.y, mo.z);
     camLook.lerp(tmpLook.set(0, 1.5, 0), 0.1);
     camera.position.lerp(camTarget, 0.05);
   } else {
@@ -3380,7 +3390,7 @@ function finalizeMatch() {
   const theirs = match.innings.find((i) => i.side === 'opp');
   record = applyResult(record, {
     outcome: res.outcome, overs: cfg.overs, userBest: mine.runs, userRuns: mine.runs, oppRuns: theirs.runs,
-    opp: cfg.opp, difficulty: cfg.difficulty, when: new Date().toISOString(),
+    opp: cfg.opp, difficulty: cfg.difficulty, when: new Date().toISOString(), venue: loadedVenue,
   });
   saveRecord(store, record);
   if (runLog) { saveRunLog({ ...res, user: mine.runs, opp: theirs.runs, text: `${res.outcome} ${mine.runs}-${theirs.runs}` }); if (replaying) finishReplay(); }

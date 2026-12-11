@@ -379,6 +379,14 @@
     .recgrid div { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 11px; opacity: 0.9; }
     .recgrid b { display: block; font-size: 18px; }
     .recline { margin-top: 6px; font-size: 12px; opacity: 0.75; }
+    .banner { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); }
+    .banner .bn-t { display: flex; align-items: center; gap: 8px; font-size: 17px; } .banner .bn-t i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .banner .bn-w { opacity: 0.85; font-size: 14px; } .banner .bn-s { margin-left: auto; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.65; }
+    .recent { margin-top: 10px; } .recent h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.6; }
+    .recent .rc { display: flex; align-items: center; gap: 10px; padding: 3px 0; font-size: 13px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .recent .rc i { font-style: normal; font-weight: 800; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 10px; background: #888; color: #111; font-size: 11px; }
+    .recent .rc.won i { background: #4cc27c; } .recent .rc.lost i { background: #e0594d; } .recent .rc.tied i { background: #d4a017; }
+    .recent .rc span { flex: 1; opacity: 0.9; } .recent .rc b { opacity: 0.75; font-variant-numeric: tabular-nums; }
 
     /* team select */
     #menu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; background: radial-gradient(ellipse at center, rgba(4,12,9,0.78), rgba(4,12,9,0.9)); overflow: auto; }
