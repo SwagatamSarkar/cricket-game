@@ -71,7 +71,7 @@ test('broadcast home is behind the bowler looking at the batter', () => {
     assert.ok(h.pos[2] < BOWL_Z, role);
     assert.ok(h.look[2] > 0);
   }
-  assert.ok(broadcastHome('bat').pos[1] > broadcastHome('bowl').pos[1]);
+  assert.equal(broadcastHome('bat').pos[1], broadcastHome('bowl').pos[1]); // v8.7.2: the same height both ways
 });
 test('shot cuts to wide only after the delay', () => {
   assert.equal(broadcastShot({ hit: false, since: 9 }), 'home');

@@ -29,7 +29,7 @@ export const phaseFor = (state) => (state === 'runup' || state === 'pick' || sta
 
 /** Home position and look point. 'bat' = you are batting (high and wide); 'bowl' = you are bowling (bowler's eye). */
 export function broadcastHome(role = 'bat', phase = 'ball') {
-  if (role === 'bowl') return { pos: [0, 8.5, BOWL_Z - 28], look: [0, 0.8, BAT_Z - 2] };
+  if (role === 'bowl') return { pos: [0, 10, BOWL_Z - 30], look: [0, 0.8, BAT_Z - 2] }; // v8.7.2: the same height and distance as the batting view (was 8.5 / 28)
   const pos = [0, 10, BOWL_Z - 30];
   return phase === 'run' ? { pos, look: [0, 0, -2] } : { pos, look: [0, 1.2, BAT_Z - 1] };
 }
@@ -51,6 +51,21 @@ export function wideShot({ ballX = 0, ballZ = 0 } = {}) {
   const px = clamp(-dx / d * back * 0.8 + ballX * 0.15, -40, 40);
   const pz = clamp(BAT_Z + -dz / d * back + (dz / d) * 0 , -44, 44);
   return { pos: [px, 13 + Math.min(8, Math.hypot(ballX, ballZ) * 0.1), pz], look: [ballX, 0.8, ballZ] };
+}
+
+export const SIX_HFOV = 72;
+/**
+ * v8.7.2: the wide shot for a ball that will clear the rope. Same side as wideShot but higher and further back, and it looks
+ * ahead of the ball toward where it lands (not at the ball itself), so the rope and the crowd stay in frame and the ball is
+ * not a dot against the sky.
+ */
+export function sixShot({ ballX = 0, ballY = 0, ballZ = 0, landX = ballX, landZ = ballZ } = {}) {
+  const w = wideShot({ ballX: landX, ballZ: landZ });
+  const k = 0.55;
+  return {
+    pos: [w.pos[0], w.pos[1] + 7, w.pos[2]],
+    look: [ballX + (landX - ballX) * k, Math.max(1.5, Math.min(5, ballY * 0.15)), ballZ + (landZ - ballZ) * k],
+  };
 }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 

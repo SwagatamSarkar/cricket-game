@@ -342,7 +342,7 @@ export function createBackdrop(plan) {
   function setTime(T) {
     fogCol.set(T.fog);
     for (const { m, base, haze } of mats) {
-      m.color.copy(base).multiplyScalar(1 - 0.5 * T.night).lerp(fogCol, haze * 0.9);
+      m.color.copy(base).multiplyScalar(1 - 0.5 * T.night).lerp(fogCol, Math.min(0.85, haze * 0.9 + 0.16)); // v8.7.2: a little hazier at distance
       if (m.emissive) m.emissive.copy(m.color).multiplyScalar(0.3 * (1 - T.night)); // lifts faces turned away from the sun, so far-off buildings do not go black
     }
     if (towerMat) towerMat.emissiveIntensity = T.night * 1.8;
