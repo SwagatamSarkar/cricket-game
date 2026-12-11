@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.7.3: umpire behind the stumps, bowler runs in from the side (2026-12-11)
+470 tests; determinism not re-run for this change (visual only: the release point and the sim are untouched). Looked at in a rendered overhead run only; not hand-played. Branch `fix/umpire-runup-side`, stacked on v8.7.2.
+- The umpire stands directly behind the bowler-end stumps again (x = 0) and the step-aside from v8.7.2 is gone. Instead the run-up starts wide (`RUN_WIDE_PACE` 3.6 m, `RUN_WIDE_SPIN` 2.4 m, on the bowler's arm side) and converges on the unchanged release point, a slight diagonal like a real run-up, so he passes beside the umpire. `V8OFF=umpire` restores the old narrow run-up (he then runs through the umpire). The bowler's body still faces straight down the pitch on the diagonal: look for a crab-walk.
+
 ## v8.7.2: cheap look fixes, sixes camera, play-note fixes (2026-12-11)
 470 tests; determinism `ok` at Quick (Broadcast not re-run). Seen in rendered runs (London day and night, a six in Classic and Broadcast, an intro skip); not hand-played. Branch `feature/cheap-look-fixes`.
 - **Look:** subtler mowing stripes; soft mottling and dusty worn ground around the square and creases (one transparent texture, `wearOut` in `src/main.js`; `?plain` skips it); a soft additive glare around each floodlight, fading in with the lamps (`halo` in `src/stadium.js`); distant landmarks a little hazier (`src/backdrop.js`). Soft foot shadows already existed (`contactMat`), unchanged.
