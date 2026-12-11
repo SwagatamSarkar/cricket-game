@@ -133,7 +133,7 @@
     @keyframes bout { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -60%) scale(1.05); } }
     #banner.out { opacity: 0; transform: translate(-50%, -60%) scale(1.05); transition: opacity 0.3s, transform 0.3s; }
 
-    #timing { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(6px); font-size: 20px; font-weight: 700; opacity: 0; transition: opacity 0.15s, transform 0.15s; text-shadow: 0 2px 10px rgba(0,0,0,0.7); white-space: nowrap; }
+    #timing { position: absolute; bottom: 190px; left: 50%; transform: translateX(-50%) translateY(6px); font-size: 20px; font-weight: 700; opacity: 0; transition: opacity 0.15s, transform 0.15s; text-shadow: 0 2px 10px rgba(0,0,0,0.7); white-space: nowrap; }
     #timing[data-tone="great"] { color: #7dffa8; } #timing[data-tone="good"] { color: #d6ff7d; } #timing[data-tone="bad"] { color: #ff8a80; }
     #cue { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); width: min(420px, 70vw); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
     #cue.show { opacity: 0.95; }
@@ -282,6 +282,8 @@
     body.aiming #controls, body.aiming #hintkey, body.aiming #delivery { display: none; }
     #bowlpanel { display: none; position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(560px, 94vw); box-sizing: border-box; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px 14px; pointer-events: auto; backdrop-filter: blur(4px); }
     body.aiming #bowlpanel { display: block; }
+    /* v8.7.1: the aim panel runs along the bottom, so the batter and bowler tiles it used to sit on top of fade out while aiming */
+    body.aiming #cards, body.aiming #bowlcard { opacity: 0; transition: opacity 0.15s; }
     .bp-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 16px; }
     .bp-head small { opacity: 0.6; font-size: 12px; }
     .bp-head span { margin-left: auto; opacity: 0.8; font-size: 13px; }

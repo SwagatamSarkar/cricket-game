@@ -2002,8 +2002,12 @@ function describeRuns(r) {
 const PAD_Z = BAT_Z - 0.4;
 const RED = '#ff6b5e';
 
+const HUD_LENGTH = { yorker: 'Yorker', full: 'Full', good: 'Good length', length: 'Back of a length', short: 'Short' };
 function onFirstBounce() {
-  hud.delivery.textContent = `${variation.name} · ${displayKmh(ballSpeed)} km/h${pitchReportNow ? ` · ${pitchReportNow.label}` : ''}`;
+  // a stock ball is named 'Good length' by default: say where it really pitched (v8.7.1)
+  // (same bands as the batting hints, so the label never disagrees with the advice)
+  const dName = variation.name === 'Good length' && lengthBand(pitchLen) ? HUD_LENGTH[lengthBand(pitchLen)] : variation.name;
+  hud.delivery.textContent = `${dName} · ${displayKmh(ballSpeed)} km/h${pitchReportNow ? ` · ${pitchReportNow.label}` : ''}`;
   hud.delivery.classList.add('show');
 }
 

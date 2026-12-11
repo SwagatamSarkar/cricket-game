@@ -76,3 +76,12 @@ test('runs scale with fielding time and are capped at 3', () => {
   assert.equal(runsForFielding(2.5, 20), 1);
   assert.equal(runsForFielding(60, 60), 3);
 });
+
+test('v8.7.1: a defensive shot to a short ball is labelled back-foot, to a full ball forward', () => {
+  const short = computeShot({ t: 0, defend: true, pitchLen: 8 });
+  const full = computeShot({ t: 0, defend: true, pitchLen: 3 });
+  assert.equal(short.foot, 'back');
+  assert.equal(short.label, 'Back-foot defence');
+  assert.equal(full.foot, 'front');
+  assert.equal(full.label, 'Forward defence');
+});
