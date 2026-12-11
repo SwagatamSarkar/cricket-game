@@ -300,6 +300,14 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       }
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     })();
+    const glowMat = (() => { // radial white-warm falloff for the lamp halos
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      gr.addColorStop(0, 'rgba(255,250,235,0.95)'); gr.addColorStop(0.25, 'rgba(255,240,205,0.45)'); gr.addColorStop(1, 'rgba(255,235,190,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    })();
     const TR = outerR + 8;
     for (const deg of shape.towerAngles) {
       const a = (deg * Math.PI) / 180;
@@ -312,8 +320,11 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       const panel = new THREE.Mesh(new THREE.BoxGeometry(9, 5.5, 0.6), [poleMat, poleMat, poleMat, poleMat, mat, poleMat]);
       head.add(panel);
       head.lookAt(0, 6, 0);
-      root.add(pole, head);
-      towers.push({ mat, x, z, H });
+      // v8.7.2 glare: a soft additive halo in front of each lamp panel, strongest at night (fades with T.glow)
+      const halo = new THREE.Sprite(glowMat.clone());
+      halo.position.set(x, H + 2.5, z); halo.scale.set(26, 20, 1); halo.renderOrder = 3;
+      root.add(pole, head, halo);
+      towers.push({ mat, x, z, H, halo });
     }
     for (const t of (towers.length === 6 ? [towers[1], towers[2], towers[4], towers[5]] : towers)) {
       const s = new THREE.SpotLight(0xfff3dd, 0, 0, 0.75, 0.6, 0);
@@ -627,7 +638,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     stars.visible = L.stars > 0;
     for (const c of clouds) { c.material.opacity = L.cloudOpacity; c.material.color.set(L.cloudColor); c.visible = L.cloudVisible; }
     rainOn = rainCount(L.rain); rain.visible = rainOn > 0; rain.material.opacity = 0.32 * (1 - 0.5 * T.night);
-    for (const t of towers) t.mat.color.setScalar(0.3 + 0.9 * T.glow);
+    for (const t of towers) { t.mat.color.setScalar(0.3 + 0.9 * T.glow); t.halo.material.opacity = 0.75 * T.glow * T.glow; }
     for (const s of floods) s.intensity = T.flood * 1.1;
     U.uNight.value = T.night;
     if (backdrop) backdrop.setTime({ ...T, fog: L.fog });

@@ -39,7 +39,7 @@ import { SetupHistory, ballRecord as setupRecord, setupScore, setupFit, setupMet
 import { shapeFor } from './stadiumshape.js';
 import { traitsFor } from './traits.js';
 import { CrowdMood, DETAIL as CROWD_DETAIL, normalizeDetail, homeTeamFor, splitFor, pressureOf, idleAmount, noiseBase } from './crowd.js';
-import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY } from './broadcast.js';
+import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV } from './broadcast.js';
 import { FrameRing, BallRecorder, FLAG_RELEASE, FLAG_HIT, TAIL, replayStart, advance, bracket, blend, firstFlagTime, worthReplaying } from './replay.js';
 import { collectNodes, frameSize, capture as captureNodes, apply as applyNodes } from './replayrig.js';
 import { OVER_BREAK_SECONDS, lastOverEntries, overSummary, overBreakDue, breakLeft } from './overbreak.js';
@@ -157,11 +157,36 @@ for (let i = 0; i < 14; i++) {
   const r0 = 4 + i * 4.5;
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(r0, r0 + 2.25, 96).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: 0x479c4e })
+    new THREE.MeshLambertMaterial({ color: 0x439548 }) // v8.7.2: stripes subtler (was 0x479c4e)
   );
   ring.position.y = 0.005;
   ring.receiveShadow = true;
   scene.add(ring);
+}
+
+// v8.7.2 outfield wear: one soft transparent texture over the grass: faint light and dark mottling, and dusty worn ground around the square
+// and the creases. Pure look (no sim); fixed seed, so every ground gets the same pattern.
+if (!/[?&]plain\b/.test(location.search)) {
+  const S = 1024, mpp = S / (BOUNDARY * 2), c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  let sd = 11; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const blob = (x, y, rx, ry, rgb, a) => {
+    g.save(); g.translate(x, y); g.scale(1, ry / rx);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+  };
+  for (let i = 0; i < 160; i++) { // mottling
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (BOUNDARY - 2) * mpp, light = r() < 0.5;
+    blob(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, (10 + r() * 26) * mpp, (6 + r() * 18) * mpp, light ? '120,170,80' : '30,70,35', 0.07 + r() * 0.05);
+  }
+  blob(S / 2, S / 2, 9 * mpp, 17 * mpp, '150,125,80', 0.34); // dusty square around the pitch
+  for (const sgn of [-1, 1]) { blob(S / 2, S / 2 + sgn * 12 * mpp, 5 * mpp, 3.4 * mpp, '140,112,70', 0.42); blob(S / 2 + 1.4 * mpp, S / 2 + sgn * 15.5 * mpp, 2.6 * mpp, 2 * mpp, '120,95,60', 0.3); } // creases and bowlers' follow-through
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const wearOut = new THREE.Mesh(new THREE.PlaneGeometry(BOUNDARY * 2, BOUNDARY * 2).rotateX(-Math.PI / 2),
+    new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  wearOut.position.y = 0.007; wearOut.receiveShadow = true;
+  scene.add(wearOut);
 }
 
 const pitch = new THREE.Mesh(
@@ -389,7 +414,7 @@ let strikerRig = batters[0], nonRig = batters[1];
 const bowlerAnim = createBowler(scene);
 const bowler = bowlerAnim.root;
 const umpire = createFielder(scene, { shirt: 0xf2f2f2, pants: 0x2a2a2a, hat: 0x1b1b1b });
-umpire.root.position.set(0, 0, BOWL_Z - 1.8); // v8.6: directly behind the bowler-end stumps (was 1.7 m to the side, which Sego read as standing beside the wicket)
+umpire.root.position.set(0, 0, BOWL_Z - 1.8); // v8.6: directly behind the bowler-end stumps; v8.7.2 he steps aside only while the bowler runs in
 umpire.setMode('stand');
 
 const ballVec = new THREE.Vector3();
@@ -476,7 +501,7 @@ function stepDiveSlide(f, dt) {
   if (s.t > 0.05 && s.t < 0.35) { f.mesh.position.x += s.vx * dt; f.mesh.position.z += s.vz * dt; }
   else if (s.t >= 0.35) f.slide = null;
 }
-let keeperStanceNow = 'back';
+let keeperStanceNow = 'back', umpSide = -1.15;
 function resetFielders() {
   for (const f of allFielders) {
     f.slide = null; f.anim.setCheer(null);
@@ -1222,6 +1247,11 @@ function beginIntro() {
   sound.cheer(0.5);
 }
 function endIntro() {
+  // v8.7.2: skipping the intro before its batters stage threw the opening cards away (beginIntro clears the strips), so Sego never saw any: show them as strips instead
+  if (introT < 11.0 && !practiceOn && gfxOn() && deliveriesBowled <= 1 && curBatter && curBowler) {
+    for (const b of [curBatter, curNon]) if (b) showCard(batterIntroCard({ name: b.name, bat: b.bat, power: b.power, role: b.role, style: STYLE_LABEL[batterProfile(b).style] }));
+    showCard(bowlerIntroCard({ name: curBowler.short, type: curBowler.type, bowl: curBowler.bowl, specialty: giftText(bowlerGifts(curBowler)) }));
+  }
   hud.intro.className = '';
   document.body.classList.remove('cinematic');
   introSkipping = false;
@@ -1412,6 +1442,7 @@ function continueDelivery(o) {
   const sgn = bowlerAct.left ? -1 : 1, relX = (roundNow ? -0.25 : 0.2) * sgn;
   BOWLER_RELEASE.x = relX;
   bowlerStart.set(relX + (bowlerKind === 'pace' ? 0.4 : 0.2) * sgn, 0, BOWL_Z - (bowlerKind === 'pace' ? 7 : 3.4));
+  umpSide = relX >= 0 ? -1.15 : 1.15; // v8.7.2: the umpire steps off the bowler's line during the run-in (he ran through him at x = 0), then back behind the stumps
   applySetting(bowlerKind);
   resetFielders();
   placeRoles();
@@ -2279,6 +2310,7 @@ function registerHit(t) {
   hitInfo = {
     time: 0, chaser: meetIc ? candidates[meetIc.index] : sorted[0], meet: meetIc ? { x: meetIc.x, z: meetIc.z } : null, landing: land, mishit: shot.mishit, edge: shot.edge, shot,
     rolled: new Set(), near: new Map(), dived: false, dive: null, went: false,
+    six: !shot.edge && Math.hypot(land.x, land.z) > BOUNDARY + 1 && !(dbg.v8off && dbg.v8off.sixcam), // v8.7.2: flight carries the rope (sixes camera)
   };
   // v6.3: a ball hit behind the batter (an edge, a late cut) goes to whoever stands where it flies: the slips, gully or keeper
   if (shot.edge || land.z > BAT_Z - 1) {
@@ -2292,7 +2324,7 @@ function registerHit(t) {
   stateTime = 0;
 
   dbg.hits = dbg.hits || [];
-  dbg.hits.push({ type: shot.type, edge: shot.edge, t: +t.toFixed(2), sp: +Math.hypot(...shot.vel).toFixed(1), y: +ball.y.toFixed(2) });
+  dbg.hits.push({ type: shot.type, edge: shot.edge, six: hitInfo.six, t: +t.toFixed(2), sp: +Math.hypot(...shot.vel).toFixed(1), y: +ball.y.toFixed(2) });
   const g = gradeTiming(t, { mishit: shot.mishit, edge: shot.edge });
   const moveWhy = bowlerKind === 'spin' ? 'turn' : Math.abs(variation.swing || 0) > 0 ? 'swing' : 'seam';
   const why = explainShot(shot); // v8.0: why it worked or failed (footwork, length, strengths, the kind of mishit)
@@ -2964,6 +2996,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   const ballLive = inPlay || state === 'run' || (state === 'result' && hitInfo);
   const bowlerComing = (state === 'runup' && ritualLeft <= 0) || state === 'bowling';
   for (const f of allFielders) if (f.slide && f.slide.held) stepDiveSlide(f, dt);
+  if (keeper.walk && bowlerComing) { keeper.walk = false; keeper.mesh.position.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch'); } // v8.7.2: he does not walk while the bowler runs in
   if (keeper.walk) { // the keeper jogs to his new spot, then settles
     const k = keeper.mesh.position, dz = keeper.home.z - k.z, dx = keeper.home.x - k.x, d = Math.hypot(dx, dz);
     if (d < 0.1) { keeper.walk = false; k.copy(keeper.home); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch'); }
@@ -2972,6 +3005,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   for (const f of allFielders) { f.anim.setAlert(bowlerComing); f.anim.update(dt, ballLive ? ballVec : (celebrating ? centreLook : batterLook)); }
   // v7.10: a stumping is made at the stumps: the keeper steps up to them as he sweeps the bails (his position is not used after a wicket)
   if (keeper.anim.mode === 'bails' && keeper.anim.modeTime < 0.3) keeper.mesh.position.z = Math.max(BAT_Z + 1.3, keeper.mesh.position.z - 12 * dt);
+  if (!replaying) { const ux = bowlerComing ? umpSide : 0, ud = ux - umpire.root.position.x; umpire.root.position.x += Math.sign(ud) * Math.min(Math.abs(ud), 2.2 * dt); } // v8.7.2
   umpire.update(dt, batterLook);
 
   if (inPlay) {
@@ -3084,7 +3118,10 @@ function tick(now, forcedDt = 0, doRender = true) {
     const stumpingView = (state === 'pass' || (state === 'result' && passInfo)) && swing.advanceDist > 0.5;
     if (state === 'hit' || state === 'run' || stumpingView || (state === 'result' && hitInfo)) {
       camTarget.set(...hitCameraTarget({ ballX: ball.x, ballZ: ball.z, behind: !!(hitInfo && hitInfo.behind) }));
-      camLook.lerp(tmpLook.set(ball.x, Math.max(0.5, ball.y), stumpingView ? BAT_Z + 6 : ball.z), kf(4.8));
+      if (hitInfo && hitInfo.six && ball.bounces === 0 && state !== 'result') { // v8.7.2 sixes camera (Classic): look ahead toward the rope, not up at the ball
+        const sx = sixShot({ ballX: ball.x, ballY: ball.y, ballZ: ball.z, landX: hitInfo.landing.x, landZ: hitInfo.landing.z });
+        camLook.lerp(tmpLook.set(...sx.look), kf(4.8));
+      } else camLook.lerp(tmpLook.set(ball.x, Math.max(0.5, ball.y), stumpingView ? BAT_Z + 6 : ball.z), kf(4.8));
     } else {
       camTarget.copy(CAM_HOME);
       // while you aim, look down at the pitch so the target and spread rings clear the bowling panel (see AIM_LOOK)
@@ -3104,9 +3141,11 @@ function tick(now, forcedDt = 0, doRender = true) {
       if (hitNow) hitCamT += dt; else { hitCamT = 0; wideCut = false; }
       const shot = broadcastShot({ hit: hitNow, since: hitCamT });
       if (shot === 'wide') {
-        const w = wideShot({ ballX: ball.x, ballZ: ball.z });
-        if (!wideCut) { bcPos.set(...w.pos); bcLook.set(ball.x, 0.8, ball.z); wideCut = true; }
-        else { bcPos.lerp(tmpLook.set(...w.pos), kf(1.4)); bcLook.lerp(tmpLook.set(ball.x, Math.max(0.5, ball.y), ball.z), kf(5)); }
+        const sixCam = !!(hitInfo && hitInfo.six && ball.bounces === 0);
+        const w = sixCam ? sixShot({ ballX: ball.x, ballY: ball.y, ballZ: ball.z, landX: hitInfo.landing.x, landZ: hitInfo.landing.z }) : wideShot({ ballX: ball.x, ballZ: ball.z });
+        const lk = sixCam ? w.look : [ball.x, Math.max(0.5, ball.y), ball.z];
+        if (!wideCut) { bcPos.set(...w.pos); bcLook.set(sixCam ? lk[0] : ball.x, sixCam ? lk[1] : 0.8, sixCam ? lk[2] : ball.z); wideCut = true; }
+        else { bcPos.lerp(tmpLook.set(...w.pos), kf(1.4)); bcLook.lerp(tmpLook.set(...lk), kf(5)); }
       } else {
         const ph = phaseFor(state), h = broadcastHome(userBatting ? 'bat' : 'bowl', ph);
         bcPos.lerp(tmpLook.set(...h.pos), kf(wideCutWas ? 5 : 4));
@@ -3115,7 +3154,7 @@ function tick(now, forcedDt = 0, doRender = true) {
       wideCutWas = wideCut;
       camera.position.copy(bcPos);
       lookNow = bcLook;
-      wantHfov = shot === 'wide' ? WIDE_HFOV : broadcastHfov(userBatting ? 'bat' : 'bowl', phaseFor(state));
+      wantHfov = shot === 'wide' ? (hitInfo && hitInfo.six && ball.bounces === 0 ? SIX_HFOV : WIDE_HFOV) : broadcastHfov(userBatting ? 'bat' : 'bowl', phaseFor(state));
     }
   }
   if (!bcActive) { bcPosInit = false; wantHfov = 72; if (state !== 'menu' && state !== 'toss' && state !== 'intro' && state !== 'outro' && state !== 'finished') {} else shadowCam.copy(camera.position); }
