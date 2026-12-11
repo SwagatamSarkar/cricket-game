@@ -11,11 +11,15 @@ export const LANDMARK_IDS = [
   // v7.7 signature backdrops
   'desert-ridge', 'tea-terraces', 'patchwork-fields', 'church-spire', 'jagged-alps', 'lake-strip', 'colonial-pavilion', 'tree-line',
   'twin-pitons', 'soufriere', 'tall-needle', 'desert-dunes', 'sail-hotel',
+  // v8.11 Kolkata pilot
+  'cantilever-bridge', 'marble-memorial',
 ];
 
 // Wide scenery sits far away and is drawn at both ends of the ground (so Classic and Broadcast each see it).
 export const WIDE = new Set(['snow-peaks', 'snow-range', 'flat-mountain', 'broad-mountain', 'volcano-cone', 'pine-hills', 'rolling-hills', 'sea-strip', 'fort-wall',
   'desert-ridge', 'tea-terraces', 'patchwork-fields', 'jagged-alps', 'lake-strip', 'tree-line', 'twin-pitons', 'soufriere', 'desert-dunes']);
+// v8.11: landmarks drawn at both ends, at a fixed offset (radians) from the centre line: 0 = dead centre (the big screen is lower, so it only hides the base).
+export const PAIRED = { 'marble-memorial': 0, 'cantilever-bridge': 0.4 };
 // Distance from the pitch centre, metres. The stands end near 85 m and the sky sphere is 340 m.
 const LANDMARK_R = {
   'snow-peaks': 290, 'snow-range': 295, 'flat-mountain': 290, 'broad-mountain': 285, 'volcano-cone': 270,
@@ -30,6 +34,7 @@ export const LANDMARK_SCALE = {
   'sea-strip': 1, 'fort-wall': 1.1, 'harbour-masts': 0.7, castle: 0.85, 'norman-cathedral': 0.9, 'spired-cathedral': 1, lighthouse: 1.3, 'sail-opera': 1.2,
   'desert-ridge': 1.5, 'tea-terraces': 2.2, 'patchwork-fields': 1.8, 'jagged-alps': 1, 'lake-strip': 1, 'tree-line': 1, 'twin-pitons': 1, soufriere: 1, 'desert-dunes': 1,
   'tall-needle': 0.85, 'sail-hotel': 0.8, 'church-spire': 1.8, 'colonial-pavilion': 2.3,
+  'cantilever-bridge': 1.3, 'marble-memorial': 2.1,
 };
 export const DEFAULT_LANDMARK_SCALE = 1.2;
 
@@ -87,7 +92,9 @@ export function planSkyline(skyline, seed = 1) {
   lm.forEach((id, i) => {
     const r = (LANDMARK_R[id] || DEFAULT_LANDMARK_R) + (WIDE.has(id) ? 0 : rnd() * 12);
     const sc = LANDMARK_SCALE[id] ?? DEFAULT_LANDMARK_SCALE;
-    if (i === 0) {
+    if (PAIRED[id] !== undefined) {
+      landmarks.push({ id, a: FRONT + PAIRED[id], r, scale: sc }, { id, a: BACK - PAIRED[id], r, scale: sc });
+    } else if (i === 0) {
       // the hero landmark is drawn at both ends of the ground, a little off the centre line
       landmarks.push({ id, a: FRONT + 0.32, r, scale: sc }, { id, a: BACK - 0.32, r, scale: sc });
     } else if (WIDE.has(id)) {
