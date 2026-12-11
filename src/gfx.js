@@ -71,10 +71,10 @@ export function hatTrickCard({ name }) {
   return { cls: 'milestone', k: 'Hat-trick!', t: name, s: 'three wickets in three balls', chips: [] };
 }
 
-export function batterIntroCard({ name, bat, power, role = '', style = '', runs = 0, balls = 0 }) {
+export function batterIntroCard({ name, bat, power, role = '', style = '', runs = 0, balls = 0, left = false }) {
   const chips = [['BAT', bat], ['PWR', power]];
   if (balls > 0) chips.push(['So far', `${runs} (${balls})`]);
-  return { cls: 'bat', k: balls > 0 ? 'Back on strike' : 'New batter', t: name, s: [role === 'keeper' ? 'Wicketkeeper' : '', style].filter(Boolean).join(' · '), chips };
+  return { cls: 'bat', k: balls > 0 ? 'Back on strike' : 'New batter', t: name, s: [left ? 'Left-hander' : '', role === 'keeper' ? 'Wicketkeeper' : '', style].filter(Boolean).join(' · '), chips };
 }
 
 export function bowlerIntroCard({ name, type = '', bowl, specialty = '', wickets = 0, runs = 0, balls = 0, overs = '' }) {

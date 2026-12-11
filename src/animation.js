@@ -66,6 +66,8 @@ const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function makeTurnEase(root) {
   let written = null, target = 0, active = false, lx = NaN, lz = NaN;
   return {
+    /** v8.9: the next step takes the heading as written (no eased turn): for a heading that must be right at once */
+    snap() { written = null; },
     step(dt, enabled = true) {
       const ext = root.rotation.y, p = root.position;
       const moved = lx === lx ? Math.hypot(p.x - lx, p.z - lz) : 99;
@@ -129,6 +131,7 @@ export function createBatter(scene, { shirt = 0x2255cc, helmet = 0x16356f } = {}
   const rig = createHumanoid(scene, { shirt, pants: 0xf2f2f2, pads: true, helmet });
   const stancePos = new THREE.Vector3(-0.4, 0, 9.7);
   rig.root.position.copy(stancePos);
+  let hand = 1; // v8.9: -1 for a left-hander (rig mirrored, stands facing the other way)
   rig.root.rotation.y = Math.PI / 2; // local +z -> world +x (off side on screen), local +x -> toward bowler
 
   // Bat: local -y runs from the grip toward the toe; local x is the face normal.
@@ -232,6 +235,9 @@ export function createBatter(scene, { shirt = 0x2255cc, helmet = 0x16356f } = {}
     setFlaw(f) { flawP = flawPose(f); },
     setContact(c) { contact = c; if (c.flaw !== undefined) flawP = flawPose(c.flaw); const k = poseKey(c.type, c.foot); if (c.type && SHOT_POSES[k]) shot = k; },
     setStance(x, z) { stancePos.set(x, 0, z); },
+    /** v8.9: true for a left-hander: mirrors the figure and faces the stance the other way. Call before reset('stance'). */
+    setHand(left) { hand = left ? -1 : 1; rig.setMirror(!!left); },
+    get hand() { return hand; },
     setTraits(t) { TR = t || NEUTRAL_TRAITS; },
     setMode(m) {
       if (m === mode) return;
@@ -258,7 +264,7 @@ export function createBatter(scene, { shirt = 0x2255cc, helmet = 0x16356f } = {}
       mode = m;
       rig.setFace(FACE_BATTER[m] || 'neutral');
       Object.assign(cur, STANCE);
-      if (m === 'stance') { rig.root.position.copy(stancePos); rig.root.rotation.y = Math.PI / 2; }
+      if (m === 'stance') { rig.root.position.copy(stancePos); rig.root.rotation.y = hand * Math.PI / 2; }
     },
     get swinging() { return swingT !== null && swingT < 0.7; },
 
@@ -1055,6 +1061,8 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
     setRest(m) { restMode = m === 'crouch' ? 'crouch' : 'ready'; },
     // a hint used only until the figure's own movement has been seen
     setPace(v) { pace = Number.isFinite(v) ? v : 0; },
+    /** v8.9: take the current root heading at once instead of easing round to it */
+    snapTurn() { turnEase.snap(); },
     // ball height (m) and sideways offset from the body (m, + = his left) where a catch is taken; set before setMode('catch' | 'keeperTake' | 'fumble')
     setCheer(v) { cheerV = v || null; },
     cheerNow() { return cheerV; },

@@ -1,6 +1,7 @@
 import { assistOf, SWING_CONTACT, contactTiming, gradeTiming, missCall, heldRecently, cueLayout } from './timing.js';
 import * as THREE from 'three';
 import { Innings, BattingOrder } from './rules.js';
+import { isLeft, sideSign, mirrorField } from './hand.js';
 import { createBatter, createBowler, createFielder, setTurnEase } from './animation.js';
 import { actionFor, roundTheWicket, reactionFor } from './bowlstyle.js';
 import { batterMood, walkStyle, fielderWicketMode, bowlerWicketStyle, groanCrew, cheerVariant, fielderBoundaryMode, groanKind, reactDelay, batterBoundaryReaction } from './reactions.js';
@@ -484,6 +485,7 @@ function applySetting(kind) {
     s = t.setting;
     if (t.reason) aiFieldReason = aiFieldReason ? `${aiFieldReason} · ${t.reason}` : t.reason;
   }
+  if (!(dbg.v8off && dbg.v8off.lefty)) s = mirrorField(s, curBatter); // v8.9: the presets are written for a right-hander; a left-hander gets the mirror image
   // Against a batter who keeps scoring in one area, the AI re-sets its field (harder levels adapt more).
   if (match && userBatting) s = adaptField(s, userShots, difficultyOf(cfg.difficulty).fieldAdapt);
   if (ppNow()) s = { ...s, fielders: enforceCircle(s.fielders) }; // v8.3: at most two outside the circle in the powerplay, for you as well
@@ -729,7 +731,7 @@ function renderCards() {
     el.className = 'pcard' + (on ? ' on' : '');
     const sty = STYLE_LABEL[batterProfile(p).style]; // v7.9: scouting note on the AI side's batters; a tooltip on your own
     el.title = sty;
-    el.innerHTML = `<span class="nm">${p.short}${on ? '*' : ''}<small>${(p.role === 'keeper' ? 'WK ' : '') + (userBatting ? '' : sty)}</small></span>` +
+    el.innerHTML = `<span class="nm">${p.short}${on ? '*' : ''}<small>${(lefty(p) ? 'LHB ' : '') + (p.role === 'keeper' ? 'WK ' : '') + (userBatting ? '' : sty)}</small></span>` +
       `<span class="sc">${st.runs}<small> (${st.balls})</small></span>`;
   };
   mk(hud.bat1, order.striker, true);
@@ -801,6 +803,7 @@ let battingTeam = null, fieldingTeam = null, battingRoster = null, bowlingRoster
 let curBatter = null, curNon = null, curBowler = null, lastBatterName = null, lastOver = -1;
 let introduced = new Set(); // v8.6: batters who have had their card this innings (the old check compared the striker's name, so it fired on a single and missed a new batter who walked in at the non-striker's end)
 let powerMul = 1, windowMul = 1;
+let matchupNow = 0; const MATCHUP_WINDOW = 0.03; // v8.9: see prepareDelivery
 const stats = new MatchStats();
 // v8.4: wagon wheel and pitch map data for the innings in play (chart records, see charts.js); V8OFF=charts leaves the screens empty
 let chartBalls = [], pitchedAt = null;
@@ -910,7 +913,7 @@ function onPitchBounce() {
   if (fxOn()) fxr.bounce(bounceProfile({ speed: ballSpeed, length: BAT_Z - ball.z }), ball.x, ball.z);
   pitchReportNow = null;
   if (!userBatting && aimTarget && (aidOn() || cfg.marker !== 'off') && !dbg.noRender) { // v8.1: the landing map is feedback, so it shows unless the aids are switched Off
-    pitchReportNow = pitchReport({ target: aimTarget, pitched: { x: ball.x, z: ball.z } });
+    pitchReportNow = pitchReport({ target: { ...aimTarget, x: aimTarget.x * batSgn() }, pitched: { x: ball.x * batSgn(), z: ball.z } }); // v8.9: its words are on the batter's own off side
     showPitchMap(aimTarget, { x: ball.x, z: ball.z }, pitchReportNow.tone);
   }
 }
@@ -920,8 +923,17 @@ const smooth01 = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2
 
 function swapRigs() { [strikerRig, nonRig] = [nonRig, strikerRig]; }
 
+// v8.9: +1 for a right-hander, -1 for a left-hander. Keys, the ball line and the world x of a shot are screen-relative; the shot
+// logic (classify, fit, physics, AI) works from the batter's own off side (+), so it is mirrored at those boundaries.
+const lefty = (p) => !!p && !(dbg.v8off && dbg.v8off.lefty) && isLeft(p); // plays left-handed in this match
+const batSgn = () => (dbg.v8off && dbg.v8off.lefty ? 1 : sideSign(curBatter));
+
 // Put both batters on their ends with the right kit and mode.
 function placeRoles() {
+  // v8.9: left-handers stand on the other side of the stumps and the rig is mirrored (`V8OFF=lefty` keeps everyone right-handed)
+  SPOT_NEAR.x = STANCE_X * (lefty(curBatter) ? -1 : 1);
+  strikerRig.setHand(lefty(curBatter));
+  nonRig.setHand(lefty(curNon));
   strikerRig.setStance(SPOT_NEAR.x, SPOT_NEAR.z);
   strikerRig.reset('stance');
   nonRig.reset('rest');
@@ -1223,8 +1235,8 @@ function fillIntro() {
     const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const one = (c, tag) => `<div class="tcard pcard" style="--c:${c.cls === 'bowl' ? '#ff9f6b' : '#4fb3ff'}"><div class="pr">${esc(tag)}</div><div class="pn">${esc(c.t)}</div><div class="ln">${esc(c.s)}</div><div class="pcs">${c.chips.map(([a, b]) => `<span>${esc(a)}<b>${esc(b)}</b></span>`).join('')}</div></div>`;
     const cards = [];
-    if (curBatter) cards.push(one(batterIntroCard({ name: curBatter.name, bat: curBatter.bat, power: curBatter.power, role: curBatter.role, style: STYLE_LABEL[batterProfile(curBatter).style] }), 'On strike'));
-    if (curNon) cards.push(one(batterIntroCard({ name: curNon.name, bat: curNon.bat, power: curNon.power, role: curNon.role, style: STYLE_LABEL[batterProfile(curNon).style] }), 'Non-striker'));
+    if (curBatter) cards.push(one(batterIntroCard({ name: curBatter.name, bat: curBatter.bat, power: curBatter.power, role: curBatter.role, left: lefty(curBatter), style: STYLE_LABEL[batterProfile(curBatter).style] }), 'On strike'));
+    if (curNon) cards.push(one(batterIntroCard({ name: curNon.name, bat: curNon.bat, power: curNon.power, role: curNon.role, left: lefty(curNon), style: STYLE_LABEL[batterProfile(curNon).style] }), 'Non-striker'));
     if (curBowler) cards.push(one(bowlerIntroCard({ name: curBowler.short, type: curBowler.type, bowl: curBowler.bowl, specialty: giftText(bowlerGifts(curBowler)) }), 'Opening bowler'));
     $('bcards').innerHTML = cards.join('');
   }
@@ -1519,7 +1531,7 @@ function aimStep(kind, dir) {
 }
 function updateAimMarker() {
   const [lo, hi] = LENGTH_RANGE[aimSel.length];
-  aimMarker.position.set(LINE_X[aimSel.line], 0.04, BAT_Z - (lo + hi) / 2);
+  aimMarker.position.set(LINE_X[aimSel.line] * batSgn(), 0.04, BAT_Z - (lo + hi) / 2);
 }
 const meterEl = { dot: null };
 let batHint = null; // v8.1: a hint about the batter at the crease, shown while you choose
@@ -1553,7 +1565,7 @@ function renderBowlPanel() {
     grp('Length', '<kbd>S</kbd><kbd>W</kbd>', seg(LENGTHS, LENGTH_LABEL, aimSel.length, 'len')) +
     `</div></div>` +
     `<div class="bp-meter"><div class="mtrack"><div id="mGood"></div><div id="mPerfect"></div><div id="mDot"></div></div>` +
-    `<div class="mlab"><span><b>${curBowler.short}</b> ${curBowler.type} · ${curBowler.bowl}${giftText(bowlerGifts(curBowler)) ? ` · ${giftText(bowlerGifts(curBowler))}` : ''} &nbsp;to&nbsp; ${curBatter.short} · ${curBatter.bat}${batHint ? ` · <i class="hint ${batHint.kind}">${batHint.text}</i>` : ''}</span><span>press <kbd>Space</kbd> in the zone</span></div>${setupLine}</div>`;
+    `<div class="mlab"><span><b>${curBowler.short}</b> ${curBowler.type} · ${curBowler.bowl}${giftText(bowlerGifts(curBowler)) ? ` · ${giftText(bowlerGifts(curBowler))}` : ''} &nbsp;to&nbsp; ${curBatter.short}${lefty(curBatter) ? ' (LH)' : ''} · ${curBatter.bat}${batHint ? ` · <i class="hint ${batHint.kind}">${batHint.text}</i>` : ''}</span><span>press <kbd>Space</kbd> in the zone</span></div>${setupLine}</div>`;
   const L = meterLayout(cfg.difficulty);
   const setZone = (id, a, b) => { const el = $(id); el.style.left = `${a * 100}%`; el.style.width = `${(b - a) * 100}%`; };
   setZone('mGood', L.goodFrom, L.goodTo);
@@ -1608,7 +1620,7 @@ function planAI() {
   const plan = aiShotPlan({
     batter: curBatter,
     ball: {
-      x: arr.x, y: arr.y, speed: ballSpeed, spin: bowlerKind === 'spin',
+      x: arr.x * batSgn(), y: arr.y, speed: ballSpeed, spin: bowlerKind === 'spin',
       move: Math.min(1, (Math.abs(variation.swing) + Math.abs(variation.turn)) / 3),
       slower: variation.speedMul < 0.8, len: pitchLen,
     },
@@ -1616,7 +1628,7 @@ function planAI() {
     situation, difficulty: cfg.difficulty, rnd: dbg.aiRnd || rand,
     quality: lastQuality, pressure: tracker.value(situation), tune: dbg.aiTune || null,
     profile: aiProfileNow = batterProfile(curBatter, dbg.noSpread ? null : cfg.difficulty), faced: tracker.faced,
-    field: practiceOn || dbg.noGapAI ? null : fielders.map((f) => [f.home.x, f.home.z]),
+    field: practiceOn || dbg.noGapAI ? null : fielders.map((f) => [f.home.x * batSgn(), f.home.z]),
   });
   aiIntentNow = plan.intent;
   aiCtx = { left: match.maxBalls - innings.legalBalls, need: match.isChase ? match.target - innings.runs : null, wk: innings.wickets, swing: plan.swing, loft: !!plan.loft, defend: !!plan.defend, intent: +plan.intent.toFixed(2) }; // v8.4 measurement
@@ -1690,15 +1702,23 @@ function prepareDelivery(choice, rel) {
   if (!practiceOn) { wearBalls++; updateWear(); }
   variation = applyConditions(variation, bowlerKind, cm);
   const bf = bounceFactors(cm);
-  delivery = makeDelivery({ speed: ballSpeed, length, line, swing: variation.swing, turn: variation.turn, bvy: bf.bvy, bvz: bf.bvz });
+  // v8.9: lines are chosen on the batter's own off side (the user's Off / Leg, the AI's set-up plan); a left-hander mirrors them.
+  // Swing and turn from the bowler himself keep their world direction (the natural matchup); the user's Away / In pick follows the batter.
+  const hs = batSgn();
+  if (hs < 0 && choice && !practiceOn && bowlerKind === 'pace') variation = { ...variation, swing: variation.swing * hs };
+  delivery = makeDelivery({ speed: ballSpeed, length, line: line * hs, swing: variation.swing, turn: variation.turn, bvy: bf.bvy, bvz: bf.bvz });
   // v8.1.1: how far this ball follows from what the batter has faced
   { const rec = practiceOn ? null : setupRecord({ len: length, x: line, kind: bowlerKind, speedMul: variation.speedMul });
     setupNow = rec ? { ...setupScore(histOf(order.striker), rec, batStrengths), rec } : { score: 0, reasons: [], rec: null }; }
   pitchLen = length;
   moveNow = Math.min(1, Math.max(Math.abs(variation.swing || 0) / 2.6, Math.abs(variation.turn || 0) / 3));
+  // v8.9 matchup (V8OFF=lefty): movement away from the batter's bat (+) is harder to read than movement into him (-). It is signed
+  // and centred, so a right-hander sees the mirror of what a left-hander sees from the same bowler; at most +-3% of the hitting window.
+  matchupNow = dbg.v8off && dbg.v8off.lefty || practiceOn ? 0 : Math.max(-1, Math.min(1, Math.sign((variation.swing || 0) + (variation.turn || 0)) * hs * moveNow));
+  windowMul *= 1 - MATCHUP_WINDOW * matchupNow;
   bounceInfo = userBatting && markerOn() ? predictBounce(delivery) : null;
   relFx = rel ? releaseProfile({ grade: rel.grade, pace: rel.pace }) : null;
-  aimTarget = choice ? aimPoint(choice.line, choice.length) : null;
+  aimTarget = choice ? (() => { const a = aimPoint(choice.line, choice.length); return { ...a, x: a.x * hs }; })() : null;
   pitchReportNow = null;
   hidePitchMap();
   fxr.clearTrail();
@@ -1744,16 +1764,16 @@ function startSwing(p = null) {
   swing.used = true;
   swing.active = true;
   swing.t = 0; swing.pt = 0; swing.judged = false;
-  swing.aim = o.aim;
+  swing.aim = p ? o.aim * batSgn() : o.aim; // the AI plans on the batter's own off side; swing.aim is screen-relative (D = +1)
   swing.loft = o.loft;
   swing.defend = o.defend;
   swing.advance = !!o.advance && !o.defend;
   swing.ai = !!p;
   const arr = predictArrival();
   const type = forcedShot() || classifyShot({
-    thetaDeg: swing.aim * 25, loft: swing.loft, defend: swing.defend,
-    ballY: arr.y, ballX: arr.x - strikerRig.root.position.x, spin: bowlerKind === 'spin',
-    pitchLen, aim: swing.aim, ballSpeed,
+    thetaDeg: swing.aim * batSgn() * 25, loft: swing.loft, defend: swing.defend,
+    ballY: arr.y, ballX: (arr.x - strikerRig.root.position.x) * batSgn(), spin: bowlerKind === 'spin',
+    pitchLen, aim: swing.aim * batSgn(), ballSpeed,
   });
   lastShotType = type;
   const bf = battingFit({ type, advance: swing.advance, pitchLen, spin: bowlerKind === 'spin', strengths: batStrengths, defend: swing.defend, loft: swing.loft });
@@ -1852,7 +1872,7 @@ function finishDelivery(o0) {
   stats.record({ batter: strikerIdx, bowler: curBowlerIdx, runs: o.runs, extra: o.extra, wicket: !!o.wicket, how: o.how || null, dismissed: dismissedIdx });
   const standBefore = { runs: stand.runs + o.runs, balls: stand.balls + (o.extra === 'wide' || o.extra === 'noball' ? 0 : 1) }, batBefore = stats.batter(strikerIdx).runs - (!o.extra || o.extra === 'noball' ? o.runs : 0); // v8.4: for the broadcast cards
   if (!practiceOn && !chartsOff()) { // v8.4: one chart record per ball; the live card shows it while the result is on screen
-    chartBalls.push(chartRecord({ bat: strikerIdx, bowl: curBowlerIdx, runs: o.runs, wicket: !!o.wicket, extra: o.extra, hit: !!hitInfo, x: ball.x, z: ball.z, px: pitchedAt ? pitchedAt.x : null, pz: pitchedAt ? pitchedAt.z : null }));
+    chartBalls.push(chartRecord({ hand: batSgn() < 0 ? 'L' : 'R', bat: strikerIdx, bowl: curBowlerIdx, runs: o.runs, wicket: !!o.wicket, extra: o.extra, hit: !!hitInfo, x: ball.x, z: ball.z, px: pitchedAt ? pitchedAt.x : null, pz: pitchedAt ? pitchedAt.z : null }));
     if (liveCharts && !dbg.noRender) renderLive($('liveChart'), chartBalls);
   }
   { // v8.2: a wicket, a big hit, a milestone or a tense moment hold the result a little longer
@@ -1877,7 +1897,7 @@ function finishDelivery(o0) {
 
   // v8.1: when you bowl, a verdict on the ball and why (the landing map already shows where it pitched)
   if (!userBatting && !practiceOn && !o.saved && deliveryNote && arrNow) {
-    const dr = deliveryRating({ quality: lastQuality, len: pitchLen, x: arrNow.x, move: moveNow, grade: deliveryNote.grade, landing: pitchReportNow, wide: o.extra === 'wide', noBall: noBallNow,
+    const dr = deliveryRating({ quality: lastQuality, len: pitchLen, x: arrNow.x * batSgn(), move: moveNow, grade: deliveryNote.grade, landing: pitchReportNow, wide: o.extra === 'wide', noBall: noBallNow,
       notes: [setupSaid(setupNow), (conditionNote(condMul, { kind: bowlerKind, swing: variation.swing, turn: variation.turn, move: moveNow }) || {}).text] });
     lastRating = dr;
     if (o.extra !== 'bye') showTiming(dr.label, dr.tone, dr.why);
@@ -2139,7 +2159,7 @@ function physicsStep(dt) {
         if (swing.used && !swing.hitDone && !swing.ai && userBatting) {
           const mc = missCall({ zAtStart: swing.zStart, vz: swing.vzStart, contactZ: CONTACT_Z - swing.advanceDist });
           const mw = explainShot({ band: swing.band, foot: swing.foot, fit: swing.fit, skill: swing.skill, timingKind: mc.side < 0 ? 'early' : 'late' });
-          const tip = practiceOn && coach.enabled ? tipOf(coach.bat({ missSide: mc.side, pitchLen, aim: swing.aim, ballX: cx - strikerRig.root.position.x, fit: swing.fit, spin: bowlerKind === 'spin', defend: swing.defend, loft: swing.loft })) : '';
+          const tip = practiceOn && coach.enabled ? tipOf(coach.bat({ missSide: mc.side, pitchLen, aim: swing.aim * batSgn(), ballX: (cx - strikerRig.root.position.x) * batSgn(), fit: swing.fit, spin: bowlerKind === 'spin', defend: swing.defend, loft: swing.loft })) : '';
           showTiming(`Missed · ${mc.label}`, 'bad', joinWhy(mw && mw.tone === 'bad' ? mw.text : '', tip));
         }
         passInfo = { wide: Math.abs(cx) > WIDE_LINE, where, cx };
@@ -2281,15 +2301,17 @@ function renderDrsInfo() {
 
 function registerHit(t) {
   if (typeof dbg.hitT === 'number') t = dbg.hitT; // debugging aid: force the timing of the next hits
-  const relX = ball.x - strikerRig.root.position.x;
+  const hsg = batSgn();
+  const relX = (ball.x - strikerRig.root.position.x) * hsg; // batter-relative: + = his off side
   const shot = computeShot({
-    t, aim: swing.aim, loft: swing.loft, ballSpeed, power: swing.ai ? powerMul * (ai && ai.plan.power != null ? ai.plan.power : 1) : powerMul * batAssist().power,
+    t, aim: swing.aim * hsg, loft: swing.loft, ballSpeed, power: swing.ai ? powerMul * (ai && ai.plan.power != null ? ai.plan.power : 1) : powerMul * batAssist().power,
     defend: swing.defend, ballY: ball.y, ballX: relX, spin: bowlerKind === 'spin',
     pitchLen, move: moveNow, force: swing.ai ? null : forcedShot(),
     advance: swing.advance ? 1 : 0, rnd: dbg.shotRnd || rand, strengths: batStrengths, v8off: dbg.v8off || null, setup: dbg.v8off && dbg.v8off.setup ? 0 : setupFit(setupNow.score),
     ...(swing.ai ? { moveEdge: aiMoveEdgeOf(cfg.difficulty) } : { edgeFrom: batAssist().edgeFrom, edgeMax: batAssist().edgeMax, moveEdge: batAssist().moveEdge }),
-    moveDir: Math.sign((variation.swing || 0) + (variation.turn || 0)), // v7.9.1: movement edges follow the movement (away = outside edge)
+    moveDir: Math.sign((variation.swing || 0) + (variation.turn || 0)) * hsg, moveEdgeMul: 1 + MATCHUP_WINDOW * matchupNow, // v7.9.1: movement edges follow the movement (away = outside edge)
   });
+  if (hsg < 0) shot.vel[0] = -shot.vel[0]; // back to world x (the physics ran on the batter's own off side)
   strikerRig.setContact({
     x: ball.x, y: ball.y, z: ball.z, type: poseOf(shot.type), foot: shot.foot,
     theta: shot.edge ? 0 : Math.atan2(shot.vel[0], -shot.vel[2]),
@@ -2334,12 +2356,12 @@ function registerHit(t) {
   stateTime = 0;
 
   dbg.hits = dbg.hits || [];
-  dbg.hits.push({ type: shot.type, edge: shot.edge, six: hitInfo.six, t: +t.toFixed(2), sp: +Math.hypot(...shot.vel).toFixed(1), y: +ball.y.toFixed(2) });
+  dbg.hits.push({ type: shot.type, vx: +shot.vel[0].toFixed(1), left: hsg < 0, edge: shot.edge, six: hitInfo.six, t: +t.toFixed(2), sp: +Math.hypot(...shot.vel).toFixed(1), y: +ball.y.toFixed(2) });
   const g = gradeTiming(t, { mishit: shot.mishit, edge: shot.edge });
   const moveWhy = bowlerKind === 'spin' ? 'turn' : Math.abs(variation.swing || 0) > 0 ? 'swing' : 'seam';
   const why = explainShot(shot); // v8.0: why it worked or failed (footwork, length, strengths, the kind of mishit)
   const head = shot.edge ? `Edge! · ${shot.edgeKind === 'movement' ? `beaten by ${moveWhy}` : g.label}` : shot.mishit && shot.mishitKind ? `${shot.label} · ${shot.mishitKind}` : `${shot.label} · ${g.label}`;
-  const tip = practiceOn && coach.enabled && !swing.ai ? tipOf(coach.bat({ t, pitchLen, aim: swing.aim, ballX: relX, fit: shot.fit, spin: bowlerKind === 'spin', defend: swing.defend, loft: swing.loft })) : '';
+  const tip = practiceOn && coach.enabled && !swing.ai ? tipOf(coach.bat({ t, pitchLen, aim: swing.aim * batSgn(), ballX: relX, fit: shot.fit, spin: bowlerKind === 'spin', defend: swing.defend, loft: swing.loft })) : '';
   showTiming(head, why && why.tone === 'bad' && g.tone === 'ok' ? 'bad' : g.tone, joinWhy(why ? why.text : '', tip));
 }
 
@@ -2961,7 +2983,7 @@ function tick(now, forcedDt = 0, doRender = true) {
     stepTimer -= dt;
     if (stepTimer <= 0 && runP < 0.92) { sound.step(); stepTimer = 0.17; }
     if (runP >= 1) {
-      keeper.walk = false; keeper.mesh.position.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch');
+      keeper.walk = false; keeper.mesh.position.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.snapTurn(); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch');
       state = 'bowling';
       stateTime = 0;
       releaseT = 0;
@@ -3011,11 +3033,11 @@ function tick(now, forcedDt = 0, doRender = true) {
   const ballLive = inPlay || state === 'run' || (state === 'result' && hitInfo);
   const bowlerComing = (state === 'runup' && ritualLeft <= 0) || state === 'bowling';
   for (const f of allFielders) if (f.slide && f.slide.held) stepDiveSlide(f, dt);
-  if (keeper.walk && bowlerComing) { keeper.walk = false; keeper.mesh.position.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch'); } // v8.7.2: he does not walk while the bowler runs in
+  if (keeper.walk && bowlerComing) { keeper.walk = false; keeper.mesh.position.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.snapTurn(); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch'); } // v8.7.2: he does not walk while the bowler runs in; v8.9: and faces the batter at once (the eased half turn was visible as a spin before the ball)
   if (keeper.walk) { // the keeper jogs to his new spot, then settles
     const k = keeper.mesh.position, dz = keeper.home.z - k.z, dx = keeper.home.x - k.x, d = Math.hypot(dx, dz);
-    if (d < 0.1) { keeper.walk = false; k.copy(keeper.home); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch'); }
-    else { const st = Math.min(d, 4.5 * dt); k.x += dx / d * st; k.z += dz / d * st; keeper.mesh.rotation.y = Math.atan2(dx, dz); keeper.anim.setPace(4.5); }
+    if (d < 0.1) { keeper.walk = false; k.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch'); }
+    else { const st = Math.min(d, 4.5 * dt); k.x += dx / d * st; k.z += dz / d * st; keeper.mesh.rotation.y = Math.atan2(dx, dz); keeper.anim.snapTurn(); keeper.anim.setPace(4.5); } // v8.9: heading at once, so he does not shuffle sideways while the turn eases
   }
   for (const f of allFielders) { f.anim.setAlert(bowlerComing); f.anim.update(dt, ballLive ? ballVec : (celebrating ? centreLook : batterLook)); }
   // v7.10: a stumping is made at the stumps: the keeper steps up to them as he sweeps the bails (his position is not used after a wicket)
