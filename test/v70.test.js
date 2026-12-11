@@ -269,7 +269,8 @@ function walk(dir) {
 }
 test('ASSET_MANIFEST.md lists every file in public/ and nothing that is missing', () => {
   const root = path.resolve(import.meta.dirname, '..');
-  const files = walk(path.join(root, 'public')).map((f) => path.relative(root, f).split(path.sep).join('/'));
+  const pub = path.join(root, 'public'); // git does not keep an empty folder, so a fresh checkout has no public/
+  const files = (fs.existsSync(pub) ? walk(pub) : []).map((f) => path.relative(root, f).split(path.sep).join('/'));
   const md = fs.readFileSync(path.join(root, 'ASSET_MANIFEST.md'), 'utf8');
   const listed = [...md.matchAll(/^\|\s*`(public\/[^`]+)`/gm)].map((m) => m[1]);
   for (const f of files) assert.ok(listed.includes(f), `${f} is not in ASSET_MANIFEST.md`);
