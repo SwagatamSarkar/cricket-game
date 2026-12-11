@@ -15,7 +15,7 @@ A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). P
 ```
 npm install
 npm run dev      # open the printed URL (usually http://localhost:5173)
-npm test         # 397 unit tests, no browser needed
+npm test         # 473 unit tests, no browser needed
 npm run build    # static build in dist/
 ```
 
@@ -58,7 +58,7 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 - **Players and practice (v8.6):** code-made players with faces, hair, beards, turbans, heights and builds; pitch wear; an International | IPL switch with ten fictional franchises; a how-to-play tutorial the first time you bat and bowl; a weather and pitch report and the opening batters' cards in the intro; coaching hints in the nets (switch them off in the nets panel). Keyboard only: touch input does not exist until v11.
 - **Decision review (v8.5):** a fallible umpire, and one review per innings per side for lbw (ball tracking, with umpire's call) and caught behind (an edge trace). Press R in the short window after a decision. Rules tab: On or Off.
 - **Charts and cards (v8.5):** a wagon wheel and a pitch map on the result card, the innings-break card, the pause panel and a small live card after each ball (G hides it); TV-style cards for a new batter or bowler, a wicket, fifties and hundreds, three and five wicket hauls and hat-tricks, and a projected total (Rules: Broadcast cards).
-- **Forty grounds (v8.5):** sixteen new cities, a ground picker sorted by continent and country, and a short map animation that zooms from the country to the city when you pick one. The chasing AI now goes for it at the end of a steep chase.
+- **Forty grounds (v8.5, now 55):** sixteen new cities, a ground picker sorted by continent and country, and a short map animation that zooms from the country to the city when you pick one. The chasing AI now goes for it at the end of a steep chase.
 - **Match depth (v8.3):** a powerplay that scales with the match (at most two fielders outside the circle; PP shows on the scoreboard), the current partnership under the score with a strip at 50 and 100, and batters who turn back from a risky run when the fielder is going to win (rare).
 - **Pacing and polish (v8.2):** a Broadcast pace, a pre-ball ritual and longer holds after a wicket, four or six; mistimed shots (early, late, edges, beaten) each look different; match setup is three tabs (Teams, Ground, Rules) with help lines; the ball is in the bowler's hand through the run-up and leaves it at release.
 - **Animation:** a pose for every shot, five bowling actions (left-arm and round the wicket too), fielders that run, gather, throw and dive, and varied reactions after a dismissal (batter moods, bowler, keeper and close fielders), plus a different cutscene for an innings break, a win, a loss and a tie.
