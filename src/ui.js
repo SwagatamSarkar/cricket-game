@@ -39,6 +39,7 @@ import { PACES, PACE_LABEL, normalizePace } from './pacing.js';
 import { DRS_SETTINGS, DRS_LABEL, normalizeDrs } from './drs.js';
 import { GFX_SETTINGS, GFX_LABEL, normalizeGfx } from './gfx.js';
 import { COMMENTARY_SETTINGS, COMMENTARY_LABEL, normalizeCommentary } from './commentary.js';
+import { canFade, normalizeFade } from './daynight.js';
 import { groundReport, squadReport, OPTION_HELP, weatherHelp, tipAt, TIPS } from './menuinfo.js';
 
 export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
@@ -51,7 +52,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     league: league0,
     user: inLeague(saved.user, league0) ? saved.user : (league0 === 'ipl' ? 'MUM' : 'IND'),
     opp: inLeague(saved.opp, league0) ? saved.opp : (league0 === 'ipl' ? 'CHE' : 'AUS'),
-    overs: [2, 5, 10].includes(saved.overs) ? saved.overs : 5,
+    overs: [2, 5, 10, 20].includes(saved.overs) ? saved.overs : 5,
+    fade: normalizeFade(saved.fade), // v8.10: the light changes during a 20-over match
     time: ['day', 'dusk', 'night'].includes(saved.time) ? saved.time : 'day',
     venue: saved.venue == null ? 'random' : normalizeVenue(saved.venue), // v7.2: a city, or 'random' (remembered)
     weather: normalizeWeather(saved.weather), // v8.1.1: changes the ball (swing, seam, turn, bounce), not yet how the ground looks
@@ -146,6 +148,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
         <div class="pane" data-pane="rules">
           <div class="rules">
             <div class="orow"><div class="oh"><b>Overs</b><small id="h-overs"></small></div><div id="m-overs" class="seg"></div></div>
+            <div class="orow" id="r-fade"><div class="oh"><b>Light changes</b><small id="h-fade"></small></div><div id="m-fade" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Difficulty</b><small id="h-diff"></small></div><div id="m-diff" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Pace between balls</b><small id="h-pace"></small></div><div id="m-pace" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Decision review (DRS)</b><small id="h-drs"></small></div><div id="m-drs" class="seg"></div></div>
@@ -234,6 +237,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     $('#h-time').textContent = OPTION_HELP.time[cfg.time] || '';
     $('#h-weather').textContent = weatherHelp(cfg.weather);
     $('#h-overs').textContent = OPTION_HELP.overs[cfg.overs] || '';
+    $('#r-fade').style.display = canFade(cfg.overs, cfg.time) ? '' : 'none'; // 20 overs, starting by day or at dusk
+    $('#h-fade').textContent = (OPTION_HELP.fade[normalizeFade(cfg.fade)] || '').replace('{from}', cfg.time === 'dusk' ? 'dusk into night' : 'day through dusk into night');
     $('#h-diff').textContent = OPTION_HELP.difficulty[cfg.difficulty] || '';
     $('#h-pace').textContent = OPTION_HELP.pace[cfg.pace] || '';
     $('#h-drs').textContent = OPTION_HELP.drs[cfg.drs] || '';
@@ -335,7 +340,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     setTimeout(() => input.focus(), 30);
   }
   function renderOptions() {
-    seg($('#m-overs'), [[2, '2'], [5, '5'], [10, '10']], cfg.overs, (v) => { cfg.overs = Number(v); persist(); renderOptions(); renderRecord(); });
+    seg($('#m-overs'), [[2, '2'], [5, '5'], [10, '10'], [20, '20']], cfg.overs, (v) => { cfg.overs = Number(v); persist(); renderOptions(); renderRecord(); });
+    seg($('#m-fade'), [['off', 'Off'], ['on', 'On']], normalizeFade(cfg.fade), (v) => { cfg.fade = normalizeFade(v); persist(); renderOptions(); });
     seg($('#m-diff'), DIFFICULTY_IDS.map((id) => [id, difficultyOf(id).label]), cfg.difficulty, (v) => { cfg.difficulty = v; persist(); renderOptions(); renderRecord(); });
     // v7.4: the Ground picker lives on the Quick match card, in Match setup and in Settings; all three stay in step
     document.querySelectorAll('select.venue-sel').forEach((sel) => {

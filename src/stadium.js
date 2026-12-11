@@ -1,6 +1,8 @@
 import { shapeFor } from './stadiumshape.js';
 import { splitFor, sideOf } from './crowd.js';
 import { createBackdrop } from './backdrop.js';
+import { bowlLayout } from './groundprofile.js';
+import { dressBowl, dressRoof, dressTowers, dressScreenFrame, dressForeground, buildPavilion, buildClubhouse, buildClockTower, buildBoards, buildSightscreens } from './grounddress.js';
 import * as THREE from 'three';
 import { WEATHER, weatherLook, RAIN, rainField, rainCount, rainStep } from './weather.js';
 
@@ -16,20 +18,20 @@ export const TIMES = {
   day: {
     skyTop: 0x4a90d9, skyHorizon: 0xcfe8f8, fog: 0xcfe8f8, fogNear: 90, fogFar: 260,
     hemiSky: 0xdceaff, hemiGround: 0x3f7a3a, hemi: 0.68,
-    sunColor: 0xffefd2, sun: 1.85, sunPos: [36, 50, 26],
-    flood: 0, glow: 0.12, stars: 0, clouds: 0.95, night: 0, exposure: 1.0,
+    sunColor: 0xffefd2, sun: 2.0, sunPos: [48, 36, 6], // v8.10: lower and from the side, so shadows fall across the pitch where the camera sees them
+    flood: 0, glow: 0.12, stars: 0, clouds: 0.95, night: 0, exposure: 1.0, warm: 0xffe3bf, warmAmt: 0.42,
   },
   dusk: {
     skyTop: 0x27356f, skyHorizon: 0xf29a5a, fog: 0xc98660, fogNear: 70, fogFar: 240,
     hemiSky: 0xffb888, hemiGround: 0x30402c, hemi: 0.46,
     sunColor: 0xff9a50, sun: 1.5, sunPos: [-55, 20, 28],
-    flood: 0.6, glow: 0.7, stars: 0.25, clouds: 0.6, night: 0.45, exposure: 1.04,
+    flood: 0.6, glow: 0.7, stars: 0.25, clouds: 0.6, night: 0.45, exposure: 1.04, warm: 0xff9a55, warmAmt: 0.62,
   },
   night: {
     skyTop: 0x030814, skyHorizon: 0x16264a, fog: 0x0a1428, fogNear: 60, fogFar: 230,
     hemiSky: 0x6f86c0, hemiGround: 0x1b2a1b, hemi: 0.2,
-    sunColor: 0xa9bfff, sun: 0.32, sunPos: [25, 70, 15],
-    flood: 1.0, glow: 1.0, stars: 1, clouds: 0.0, night: 1, exposure: 0.98,
+    sunColor: 0xe6eeff, sun: 1.25, sunPos: [50, 40, 10], // v8.10: the night key light sits low like a floodlight tower, so night shadows are long and visible
+    flood: 1.0, floodK: 0.6, glow: 1.0, stars: 1, clouds: 0.0, night: 1, exposure: 0.98, warm: 0x35487a, warmAmt: 0.3,
   },
 };
 
@@ -43,7 +45,10 @@ function mulberry(seed) {
   };
 }
 
-export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape = shapeFor(null), skyline } = {}) {
+function inGapOrCut(gaps, a) { for (const g of gaps) { const d = Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a)); if (Math.abs(d) < g.w / 2 + 0.004) return true; } return false; }
+
+export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape = shapeFor(null), skyline, profile = null } = {}) {
+  profile = profile && !new URLSearchParams(location.search).has('flat') ? profile : null; // v8.10: ?flat keeps the single ring
   const rnd = mulberry(seed);
   const U = {
     uTime: { value: 0 }, uExcite: { value: 0 }, uWave: { value: 0 }, uWaveT: { value: 0 },
@@ -58,7 +63,10 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const ROWS = shape.rows, R0 = boundary + 7.5, DR = shape.dr, H0 = shape.h0, DH = shape.dh;
   const rowR = (k) => R0 + k * DR;
   const rowH = (k) => H0 + k * DH;
-  {
+  const layout = profile ? bowlLayout(shape, profile, R0) : null; // v8.10: two tiers, stands, gaps (src/groundprofile.js)
+  const dressed = layout ? dressBowl(root, { layout, profile, shape }) : null;
+  const crowdGaps = dressed ? [...dressed.gaps, ...(dressed.cut ? [{ a: dressed.cut.a, w: dressed.cut.w }] : [])] : [];
+  if (!layout) {
     const pts = [new THREE.Vector2(R0 - DR / 2, 0)];
     for (let k = 0; k < ROWS; k++) {
       pts.push(new THREE.Vector2(rowR(k) - DR / 2, rowH(k)), new THREE.Vector2(rowR(k) + DR / 2, rowH(k)));
@@ -72,12 +80,13 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     bowl.receiveShadow = true;
     root.add(bowl);
   }
-  const topH = rowH(ROWS - 1), outerR = rowR(ROWS - 1) + DR / 2 + 0.5;
+  const topH = layout ? layout.topH : rowH(ROWS - 1), outerR = layout ? layout.outerR : rowR(ROWS - 1) + DR / 2 + 0.5;
 
   // Roof (v7.2: shape per venue) + pillars
   const roofLift = shape.roof === 'none' ? 0 : 4.2;
   const roofY = topH + roofLift;
-  if (shape.roof !== 'none') {
+  const roofDress = layout && shape.roof !== 'none' ? dressRoof(root, { layout, profile, shape, spans: dressed.spans, gaps: dressed.gaps }) : null;
+  if (!layout && shape.roof !== 'none') {
     const roofMat = new THREE.MeshLambertMaterial({ color: shape.roofColor, side: THREE.DoubleSide });
     const accMat = new THREE.MeshLambertMaterial({ color: shape.accent });
     const arc = shape.arc, start = Math.PI * 0.5 - arc / 2; // partial roofs sit over the main stand, behind the batter
@@ -116,7 +125,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     pil.count = used;
     root.add(pil);
   }
-  const roofTopH = shape.roof === 'none' ? topH + 1 : topH + 4.2 + 2.2;
+  const roofTopH = roofDress ? roofDress.roofTopH : shape.roof === 'none' ? topH + 1 : topH + 4.2 + 2.2;
 
   // v7.2: one landmark per venue feature
   if (shape.extra === 'palms') {
@@ -129,7 +138,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       lv.position.set(t.position.x, h + 0.2, t.position.z);
       root.add(t, lv);
     }
-  } else if (shape.extra === 'pavilion') {
+  } else if (shape.extra === 'pavilion' && !layout) {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 20), new THREE.MeshLambertMaterial({ color: 0xefe9dc }));
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 4.2, 2.6, 4).rotateY(Math.PI / 4).scale(1, 1, 2.6), new THREE.MeshLambertMaterial({ color: 0x8a3b2e }));
@@ -140,13 +149,15 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
 
   // ---------------------------------------------------------------- crowd (GPU animated)
   const seats = [];
-  for (let k = 0; k < ROWS; k++) {
-    const r = rowR(k), n = Math.floor((2 * Math.PI * r) / 0.82);
+  const rowList = layout ? layout.rows : Array.from({ length: ROWS }, (_, k) => ({ r: rowR(k), h: rowH(k), shade: 1 }));
+  for (let k = 0; k < rowList.length; k++) {
+    const { r, h, shade } = rowList[k], n = Math.floor((2 * Math.PI * r) / 0.82);
     for (let i = 0; i < n; i++) {
       if (i % 26 < 2) continue;              // aisles
       if (rnd() > shape.fill - k * 0.01) continue; // empty seats
       const a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.004;
-      seats.push({ x: Math.cos(a) * (r + (rnd() - 0.5) * 0.15), z: Math.sin(a) * (r + (rnd() - 0.5) * 0.15), y: rowH(k), s: 0.92 + rnd() * 0.2, ph: rnd() });
+      if (layout && inGapOrCut(crowdGaps, a)) continue; // v8.10: no seats in the stairways, or where the signature building stands
+      seats.push({ x: Math.cos(a) * (r + (rnd() - 0.5) * 0.15), z: Math.sin(a) * (r + (rnd() - 0.5) * 0.15), y: h, s: 0.92 + rnd() * 0.2, ph: rnd(), shade });
     }
   }
   const NS = seats.length;
@@ -201,8 +212,8 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       m.compose(p, q, sc);
       bodies.setMatrixAt(i, m);
       heads.setMatrixAt(i, m);
-      heads.setColorAt(i, skins[(rnd() * skins.length) | 0]);
-      { const hf = (s.ph * 91.7) % 1; if (hf < 0.13) heads.setColorAt(i, HATS[(hf * 100 | 0) % HATS.length]); } // v8.7: some wear a cap or hat
+      heads.setColorAt(i, skins[(rnd() * skins.length) | 0].clone().multiplyScalar(s.shade ?? 1));
+      { const hf = (s.ph * 91.7) % 1; if (hf < 0.13) heads.setColorAt(i, HATS[(hf * 100 | 0) % HATS.length].clone().multiplyScalar(s.shade ?? 1)); } // v8.7: some wear a cap or hat
     });
   }
   const NEUTRALS = [0xeeeeee, 0x222222, 0xc0392b, 0x2980b9, 0xf1c40f, 0x27ae60].map((c) => new THREE.Color(c));
@@ -268,6 +279,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       sideArr[i] = side;
       if (side === 1) c.copy(ca); else if (side === 2) c.copy(cb); else c.copy(NEUTRALS[(r2() * NEUTRALS.length) | 0]);
       c.offsetHSL(0, 0, (r2() - 0.5) * 0.18);
+      c.multiplyScalar(seats[i].shade ?? 1); // v8.10: rows under an overhang sit in shade
       bodies.setColorAt(i, c);
     }
     bodies.instanceColor.needsUpdate = true;
@@ -309,7 +321,8 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       return new THREE.SpriteMaterial({ map: t, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
     })();
     const TR = outerR + 8;
-    for (const deg of shape.towerAngles) {
+    if (layout) towers.push(...dressTowers(root, { angles: shape.towerAngles, TR, H: shape.towerH, lampMatFactory: () => new THREE.MeshBasicMaterial({ map: lampTex, color: 0x555555 }), glowSpriteMat: glowMat }));
+    else for (const deg of shape.towerAngles) {
       const a = (deg * Math.PI) / 180;
       const x = Math.cos(a) * TR, z = Math.sin(a) * TR, H = shape.towerH;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, H, 8), poleMat);
@@ -353,26 +366,19 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     return t;
   })();
   const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, side: THREE.BackSide, color: 0xaaaaaa });
-  const led = new THREE.Mesh(new THREE.CylinderGeometry(boundary + 1.4, boundary + 1.4, 1.0, 128, 1, true), ledMat);
-  led.position.y = 0.5;
-  root.add(led);
-  { // v8.7: the boards get a top lip and a dark back so they read as a thick hoarding, not a painted strip
-    const rimMat = new THREE.MeshLambertMaterial({ color: 0x20252b, side: THREE.DoubleSide });
-    const lip = new THREE.Mesh(new THREE.RingGeometry(boundary + 1.38, boundary + 1.62, 128, 1), rimMat);
-    lip.rotation.x = -Math.PI / 2; lip.position.y = 1.0; root.add(lip);
-    const back = new THREE.Mesh(new THREE.CylinderGeometry(boundary + 1.62, boundary + 1.62, 1.0, 64, 1, true), rimMat);
-    back.position.y = 0.5; root.add(back);
-  }
-  // v8.7: sightscreens behind the bowler's end and the batter's end: white by day, dark under floodlights
+  buildBoards(root, { boundary, ledMat }); // v8.10: thick boards (a leaning face, a cap, a plinth, a pillar between panels)
+  // v8.7: sightscreens behind the bowler's end and the batter's end: white by day, dark under floodlights (v8.10: framed in panels, with legs and wheels)
   const sightMat = new THREE.MeshLambertMaterial({ color: 0xf2f2ee });
-  const frameMat = new THREE.MeshLambertMaterial({ color: 0x2a2f36 });
-  for (const sz of [-1, 1]) {
-    const g = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.BoxGeometry(13, 5.2, 0.3), sightMat); board.position.y = 3.2; g.add(board);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.25, 0.5), frameMat); top.position.y = 5.9; g.add(top);
-    for (const sx of [-6.2, 6.2]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 0.3), frameMat); leg.position.set(sx, 1.6, 0.3); g.add(leg); }
-    g.position.set(0, 0, sz * (boundary + 2.4)); g.rotation.y = sz < 0 ? 0 : Math.PI;
-    root.add(g);
+  buildSightscreens(root, { boundary, sightMat, frameHex: profile ? profile.sightFrame : 0x2a2f36 });
+
+  if (layout) { // v8.10: the signature building, and the things around the field
+    const cut = dressed.cut;
+    if (cut) {
+      const deg = (cut.a * 180) / Math.PI;
+      if (profile.sig === 'pavilion') buildPavilion(root, { angle: deg, r: R0 + 0.7 });
+      else if (profile.sig === 'clock-tower') { buildClubhouse(root, { angle: deg, r: R0 + 0.7 }); buildClockTower(root, { angle: deg, r: layout.outerR + 1.5 }); }
+    }
+    dressForeground(root, { boundary, profile, shape, avoid: [-Math.PI / 2, Math.PI / 2] });
   }
 
   // ---------------------------------------------------------------- big screen
@@ -390,9 +396,10 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     const disp = new THREE.Mesh(new THREE.PlaneGeometry(20, 7.5), new THREE.MeshBasicMaterial({ map: sTex }));
     const g = new THREE.Group();
     g.add(frame); disp.position.z = 0.42; g.add(disp);
-    g.position.set(0, roofTop() + 6.2, -(outerR + 2));
+    g.position.set(0, roofTop() + 6.2, -(outerR + (layout ? 5 : 2)));
     root.add(g);
-    for (const sx of [-8, 8]) {
+    if (layout) dressScreenFrame(root, { x: 0, y: g.position.y, z: g.position.z, yaw: 0 }); // v8.10: a steel truss frame with a catwalk
+    else for (const sx of [-8, 8]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 12, 0.7), new THREE.MeshLambertMaterial({ color: 0x3a424d }));
       post.position.set(sx, g.position.y - 6, g.position.z - 0.2);
       root.add(post);
@@ -468,15 +475,15 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     new THREE.SphereGeometry(340, 32, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() } },
+      uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, warm: { value: new THREE.Color(0xffe3bf) }, warmAmt: { value: 0 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 top; uniform vec3 horizon; varying vec3 vP; void main(){ float h = clamp(normalize(vP).y, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, top, pow(h, 0.55)), 1.0); }',
+      fragmentShader: 'uniform vec3 top; uniform vec3 horizon; uniform vec3 warm; uniform float warmAmt; varying vec3 vP; void main(){ float h = clamp(normalize(vP).y, 0.0, 1.0); vec3 c = mix(horizon, top, pow(h, 0.55)); float w = 1.0 - smoothstep(0.0, 0.34, h); c = mix(c, warm, warmAmt * w * w); gl_FragColor = vec4(c, 1.0); }',
     })
   );
   sky.renderOrder = -10;
   root.add(sky);
   // v7.6: the host city's skyline and signature landmarks, from a plan (src/skyline.js)
-  const backdrop = skyline && !new URLSearchParams(location.search).has('plain') ? createBackdrop(skyline) : null; // ?plain: no scenery, for isolating freezes
+  const backdrop = skyline && !new URLSearchParams(location.search).has('plain') ? createBackdrop(skyline, { layered: !!profile }) : null; // ?plain: no scenery, for isolating freezes
   if (backdrop) root.add(backdrop.group);
 
   const starGeo = new THREE.BufferGeometry();
@@ -502,13 +509,28 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
+  // v8.10 (upgraded grounds): three cloud shapes with a flat shaded underside, wispy edges and a lit top, in a low and a high layer
+  const cloudTexes = profile ? [0, 1, 2].map((k) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 192; const g = c.getContext('2d');
+    const rr = mulberry(seed * 13 + k * 101 + 5), n = 16 + k * 4, spread = [150, 200, 230][k];
+    for (let i = 0; i < n; i++) {
+      const u = rr(), x = 256 + (u - 0.5) * spread * 1.6, y = 112 - Math.sin(u * Math.PI) * (34 + rr() * 30) + rr() * 10, r = 20 + rr() * 34 * (1 - Math.abs(u - 0.5));
+      const gr = g.createRadialGradient(x, y, 1, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+    g.globalCompositeOperation = 'source-atop';
+    const sh = g.createLinearGradient(0, 70, 0, 150); sh.addColorStop(0, 'rgba(150,165,190,0)'); sh.addColorStop(1, 'rgba(120,135,165,0.55)');
+    g.fillStyle = sh; g.fillRect(0, 0, 512, 192);
+    g.globalCompositeOperation = 'destination-out'; const fl = g.createLinearGradient(0, 128, 0, 160); fl.addColorStop(0, 'rgba(0,0,0,0)'); fl.addColorStop(1, 'rgba(0,0,0,0.85)'); g.fillStyle = fl; g.fillRect(0, 128, 512, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }) : null;
   const clouds = [];
-  for (let i = 0; i < 12; i++) {
-    const mat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+  for (let i = 0; i < (cloudTexes ? 16 : 12); i++) {
+    const mat = new THREE.SpriteMaterial({ map: cloudTexes ? cloudTexes[i % 3] : cloudTex, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
     const s = new THREE.Sprite(mat);
     const a = rnd() * Math.PI * 2, d = 160 + rnd() * 120;
-    s.position.set(Math.cos(a) * d, 55 + rnd() * 50, Math.sin(a) * d);
-    s.scale.set(90 + rnd() * 70, 40 + rnd() * 20, 1);
+    if (cloudTexes) { const hi = i % 4 === 3; s.position.set(Math.cos(a) * d, (hi ? 95 : 48) + rnd() * 30, Math.sin(a) * d); s.scale.set((hi ? 150 : 110) + rnd() * 90, (hi ? 36 : 46) + rnd() * 16, 1); }
+    else { s.position.set(Math.cos(a) * d, 55 + rnd() * 50, Math.sin(a) * d); s.scale.set(90 + rnd() * 70, 40 + rnd() * 20, 1); }
     s.userData.speed = 1.5 + rnd() * 2;
     root.add(s);
     clouds.push(s);
@@ -622,14 +644,17 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     rainGeo.attributes.position.needsUpdate = true;
   }
 
-  let mode = 'day';
-  function setWeather(id) { weatherId = WEATHER[id] ? id : 'clear'; setTime(mode); }
-  function setTime(name) {
-    const T = TIMES[name] || TIMES.day;
+  let mode = 'day', curT = TIMES.day;
+  function setWeather(id) { weatherId = WEATHER[id] ? id : 'clear'; setTime(curT, mode); }
+  // `arg` is a time name, or (v8.10, a match whose light changes) a blended TIMES entry with `name` the nearest named time
+  function setTime(arg, name = typeof arg === 'string' ? arg : 'day') {
+    const T = typeof arg === 'string' ? (TIMES[arg] || TIMES.day) : arg;
+    curT = T;
     const L = weatherLook(T, weatherId);
     mode = name;
     sky.material.uniforms.top.value.set(L.skyTop);
     sky.material.uniforms.horizon.value.set(L.skyHorizon);
+    sky.material.uniforms.warm.value.set(T.warm ?? 0xffe3bf); sky.material.uniforms.warmAmt.value = profile ? (T.warmAmt ?? 0) * (1 - 0.5 * (L.cloudVisible === false ? 0 : 0)) : 0; // v8.10: a warm band at the horizon
     scene.background = new THREE.Color(L.skyHorizon);
     scene.fog = new THREE.Fog(L.fog, L.fogNear, L.fogFar);
     if (hemi) { hemi.color.set(T.hemiSky); hemi.groundColor.set(T.hemiGround); hemi.intensity = L.hemi; }
@@ -638,8 +663,9 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     stars.visible = L.stars > 0;
     for (const c of clouds) { c.material.opacity = L.cloudOpacity; c.material.color.set(L.cloudColor); c.visible = L.cloudVisible; }
     rainOn = rainCount(L.rain); rain.visible = rainOn > 0; rain.material.opacity = 0.32 * (1 - 0.5 * T.night);
-    for (const t of towers) { t.mat.color.setScalar(0.3 + 0.9 * T.glow); t.halo.material.opacity = 0.75 * T.glow * T.glow; }
-    for (const s of floods) s.intensity = T.flood * 1.1;
+    for (const t of towers) { for (const m of (t.mats || [t.mat])) m.color.setScalar(0.3 + 0.9 * T.glow); t.halo.material.opacity = 0.75 * T.glow * T.glow; }
+    if (dressed) { dressed.glowMat.color.setScalar(0.16 + 0.84 * T.night).multiply(new THREE.Color(1.0, 0.82, 0.5)); }
+    for (const s of floods) s.intensity = T.flood * (T.floodK || 1.1); // v8.10: at night the towers fill less, so the key light's shadows read
     U.uNight.value = T.night;
     if (backdrop) backdrop.setTime({ ...T, fog: L.fog });
     ledMat.color.setScalar(0.65 + 0.35 * T.night * 1.0);

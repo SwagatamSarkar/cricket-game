@@ -14,7 +14,7 @@ export const QUALITY_SETTINGS = ['auto', ...TIERS];
 export const QUALITY_LABEL = { auto: 'Auto', ...TIER_LABEL };
 
 export const QUALITY = {
-  low:      { pixelRatioCap: 1,   shadowMap: 1024, shadows: true,  crowd: 0.45, rimLight: false, fxScale: 0.6, antialias: false, detail: false },
+  low:      { pixelRatioCap: 1,   shadowMap: 1024, shadows: true,  crowd: 0.45, rimLight: false, fxScale: 0.6, antialias: false, detail: false, post: false },
   standard: { pixelRatioCap: 2,   shadowMap: 2048, shadows: true,  crowd: 1,    rimLight: true,  fxScale: 1,   antialias: true, detail: true },
   high:     { pixelRatioCap: 2,   shadowMap: 2048, shadows: true,  crowd: 1,    rimLight: true,  fxScale: 1,   antialias: true, detail: true }, // placeholder until v7.5
 };
