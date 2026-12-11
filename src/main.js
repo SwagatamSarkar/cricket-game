@@ -40,6 +40,11 @@ import { SetupHistory, ballRecord as setupRecord, setupScore, setupFit, setupMet
 import { shapeFor } from './stadiumshape.js';
 import { traitsFor } from './traits.js';
 import { CrowdMood, DETAIL as CROWD_DETAIL, normalizeDetail, homeTeamFor, splitFor, pressureOf, idleAmount, noiseBase } from './crowd.js';
+import { createPost, makeSkyEnv } from './post.js';
+import { makeGrass, makePitch } from './turf.js';
+import { stripePlan, bandAt } from './stripes.js';
+import { profileFor } from './groundprofile.js';
+import { canFade, fadeAt, blendTimes, mixHex, normalizeFade } from './daynight.js';
 import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV } from './broadcast.js';
 import { FrameRing, BallRecorder, FLAG_RELEASE, FLAG_HIT, TAIL, replayStart, advance, bracket, blend, firstFlagTime, worthReplaying } from './replay.js';
 import { collectNodes, frameSize, capture as captureNodes, apply as applyNodes } from './replayrig.js';
@@ -112,7 +117,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap; // three r187 removed PCFSoftShadowMap (it logged a warning and fell back to this)
+renderer.shadowMap.type = /[?&]flat\b/.test(location.search) ? THREE.PCFShadowMap : THREE.VSMShadowMap; // v8.10: VSM gives soft edges (?flat keeps PCF); // three r187 removed PCFSoftShadowMap (it logged a warning and fell back to this)
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -120,6 +125,11 @@ scene.background = new THREE.Color(0x8ec9f0);
 scene.fog = new THREE.Fog(0x8ec9f0, 90, 220);
 
 const camera = new THREE.PerspectiveCamera(fovForAspect(window.innerWidth / window.innerHeight), window.innerWidth / window.innerHeight, 0.1, 400);
+const flatLook = /[?&]flat\b/.test(location.search); // v8.10: ?flat turns off every v8.10 look change (post, shadows, textures) for A/B
+const post = createPost(renderer, scene, camera);
+post.setOn(!flatLook && QUALITY[tier].post !== false);
+// One place that draws a frame: through the post chain when it is on, straight to the canvas otherwise.
+function drawScene() { if (post.on) post.render(); else renderer.render(scene, camera); }
 const CAM_HOME = new THREE.Vector3(...HOME_POS);
 camera.position.set(38, 13, 40);
 
@@ -129,10 +139,12 @@ const sun = new THREE.DirectionalLight(0xffffff, 1.4);
 sun.position.set(30, 60, 20);
 sun.castShadow = true;
 sun.shadow.mapSize.set(QUALITY[tier].shadowMap, QUALITY[tier].shadowMap);
-Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 150 });
+Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 170 }); // v8.10: 88 m box that follows the camera focus (followShadow)
+scene.add(sun.target);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
-sun.shadow.radius = 1.6; // v8.7: a slightly softer PCF edge
+sun.shadow.radius = /[?&]flat\b/.test(location.search) ? 1.6 : 3.5; // v8.7: a slightly softer PCF edge; v8.10: VSM blur
+sun.shadow.blurSamples = 12;
 scene.add(sun);
 // A soft warm rim light from behind the fielders lifts the players off the grass and crowd.
 const rim = new THREE.DirectionalLight(0xfff0d8, 0.4);
@@ -142,9 +154,15 @@ rim.visible = QUALITY[tier].rimLight;
 const RIM = { day: [0xfff0d8, 0.35], dusk: [0xffa060, 0.7], night: [0xb8d0ff, 0.55] };
 
 // Ground, mowing stripes, pitch, boundary rope
+// v8.10: grass tile (colour + normal map) mapped by world position, so every ring and the field share one scale; the stripes use the same
+// blades turned a quarter, which catches the sun differently (the nap of a real mown stripe). ?flat keeps the plain colours.
+const turf = flatLook ? null : makeGrass(THREE);
+const GRASS_TILE = 3.2;
+function worldUV(geo, swap) { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / GRASS_TILE, b = p.getZ(i) / GRASS_TILE; uv.setXY(i, swap ? b : a, swap ? a : b); } return geo; }
+const grassMat = (color, extra = {}) => new THREE.MeshLambertMaterial(turf ? { color, map: turf.map, normalMap: turf.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), ...extra } : { color, ...extra });
 const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(BOUNDARY + 50, 96).rotateX(-Math.PI / 2),
-  new THREE.MeshLambertMaterial({ color: 0x3f8f45 })
+  worldUV(new THREE.CircleGeometry(BOUNDARY + 50, 96).rotateX(-Math.PI / 2), false),
+  grassMat(turf ? 0x4b9f50 : 0x3f8f45)
 );
 ground.receiveShadow = true;
 scene.add(ground);
@@ -155,16 +173,41 @@ const farGround = new THREE.Mesh(
 farGround.position.y = -0.8; // well below the backdrop skirt (-0.2): at 300 m the depth buffer cannot separate surfaces 5 cm apart, which showed as flashing pixels
 scene.add(farGround);
 
-for (let i = 0; i < 14; i++) {
+if (flatLook) for (let i = 0; i < 14; i++) { // the old bold concentric rings (?flat only)
   const r0 = 4 + i * 4.5;
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(r0, r0 + 2.25, 96).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: 0x439548 }) // v8.7.2: stripes subtler (was 0x479c4e)
+    new THREE.MeshLambertMaterial({ color: 0x439548 })
   );
   ring.position.y = 0.005;
   ring.receiveShadow = true;
   scene.add(ring);
 }
+// v8.10 mowing stripes: one faint transparent overlay on the grass texture, drawn from the ground's own pattern (src/stripes.js), so every
+// ground is striped differently and the stripes stay subtle (light and dark bands of a few percent). Redrawn when the ground changes.
+const stripeMesh = (() => {
+  if (flatLook) return null;
+  const S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry((BOUNDARY + 3) * 2, (BOUNDARY + 3) * 2).rotateX(-Math.PI / 2),
+    new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -0.5 }));
+  m.position.y = 0.004; m.receiveShadow = true; m.userData.canvas = c; m.userData.tex = tex;
+  scene.add(m);
+  return m;
+})();
+function drawStripes(venueId) {
+  if (!stripeMesh) return;
+  const c = stripeMesh.userData.canvas, S = c.width, g = c.getContext('2d'), img = g.createImageData(S, S), d = img.data;
+  const plan = stripePlan(venueId), half = BOUNDARY + 3, mpp = (half * 2) / S, a = 0.048 * plan.contrast; // alpha of one band (subtle)
+  stripeMesh.userData.plan = plan;
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const x = (px + 0.5) * mpp - half, z = (py + 0.5) * mpp - half, i = (py * S + px) * 4;
+    if (Math.hypot(x, z) > BOUNDARY + 2.5) { d[i + 3] = 0; continue; }
+    if (bandAt(plan, x, z)) { d[i] = 190; d[i + 1] = 235; d[i + 2] = 130; d[i + 3] = a * 255; } else { d[i] = 14; d[i + 1] = 50; d[i + 2] = 22; d[i + 3] = a * 255 * 0.9; }
+  }
+  g.putImageData(img, 0, 0); stripeMesh.userData.tex.needsUpdate = true;
+}
+drawStripes(DEFAULT_VENUE);
 
 // v8.7.2 outfield wear: one soft transparent texture over the grass: faint light and dark mottling, and dusty worn ground around the square
 // and the creases. Pure look (no sim); fixed seed, so every ground gets the same pattern.
@@ -182,7 +225,8 @@ if (!/[?&]plain\b/.test(location.search)) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (BOUNDARY - 2) * mpp, light = r() < 0.5;
     blob(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, (10 + r() * 26) * mpp, (6 + r() * 18) * mpp, light ? '120,170,80' : '30,70,35', 0.07 + r() * 0.05);
   }
-  blob(S / 2, S / 2, 9 * mpp, 17 * mpp, '150,125,80', 0.34); // dusty square around the pitch
+  if (!flatLook) { blob(S / 2, S / 2, 15 * mpp, 26 * mpp, '150,160,80', 0.2); blob(S / 2, S / 2, 12 * mpp, 21 * mpp, '160,150,85', 0.16); } // v8.10: dry, thinned grass in a wide patch around the square
+  blob(S / 2, S / 2, 9 * mpp, 17 * mpp, '150,125,80', flatLook ? 0.34 : 0.4); // dusty square around the pitch
   for (const sgn of [-1, 1]) { blob(S / 2, S / 2 + sgn * 12 * mpp, 5 * mpp, 3.4 * mpp, '140,112,70', 0.42); blob(S / 2 + 1.4 * mpp, S / 2 + sgn * 15.5 * mpp, 2.6 * mpp, 2 * mpp, '120,95,60', 0.3); } // creases and bowlers' follow-through
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const wearOut = new THREE.Mesh(new THREE.PlaneGeometry(BOUNDARY * 2, BOUNDARY * 2).rotateX(-Math.PI / 2),
@@ -191,9 +235,10 @@ if (!/[?&]plain\b/.test(location.search)) {
   scene.add(wearOut);
 }
 
+const pitchTex = flatLook ? null : makePitch(THREE);
 const pitch = new THREE.Mesh(
   new THREE.PlaneGeometry(3.05, 22).rotateX(-Math.PI / 2),
-  new THREE.MeshLambertMaterial({ color: 0xc9b27a })
+  new THREE.MeshLambertMaterial(pitchTex ? { color: 0xffffff, map: pitchTex.map, normalMap: pitchTex.normalMap, normalScale: new THREE.Vector2(0.7, 0.7) } : { color: 0xc9b27a })
 );
 pitch.position.set(0, 0.01, 0);
 pitch.receiveShadow = true;
@@ -247,7 +292,7 @@ scene.add(rope);
 
 // Stadium: stands, crowd, roof, towers, big screen, ad boards, sky
 const skylineFor = (v) => planSkyline(v.skyline, hashSeed(v.id));
-let stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(venueById(DEFAULT_VENUE).stadium), skyline: skylineFor(venueById(DEFAULT_VENUE)) });
+let stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(venueById(DEFAULT_VENUE).stadium), skyline: skylineFor(venueById(DEFAULT_VENUE)), profile: profileFor(DEFAULT_VENUE) });
 let loadedVenue = DEFAULT_VENUE;
 // v7.2: swap the whole stadium for another city's. Cheap enough to do between matches (a few thousand instances).
 // v8.8: the menu runs before any match config exists, so read the saved Motion setting (checked once a second)
@@ -263,8 +308,9 @@ function loadVenue(id) {
   const v = venueById(id);
   if (!v || id === loadedVenue) return;
   stadium.dispose();
-  stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(v.stadium), skyline: skylineFor(v) });
+  stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(v.stadium), skyline: skylineFor(v), profile: profileFor(id) });
   loadedVenue = id;
+  drawStripes(id); // v8.10: every ground has its own mowing pattern
   applyCrowdDetail();
   stadium.setWeather(cfg.weather || 'clear'); // v8.1.2: the new stadium keeps the weather
   applyTime(cfg.time);
@@ -331,6 +377,8 @@ function applyTier(t) {
   const q = QUALITY[tier];
   renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  post.setSize(window.innerWidth, window.innerHeight);
+  post.setOn(!flatLook && q.post !== false);
   if (sun.shadow.mapSize.x !== q.shadowMap) { sun.shadow.mapSize.set(q.shadowMap, q.shadowMap); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   rim.visible = q.rimLight;
   applyCrowdDetail();
@@ -345,11 +393,60 @@ function setQualitySetting(v) {
 let autoState = newAutoState();
 const perfStats = new FrameStats(240), lat = new LatencyTracker();
 let perfOn = false, perfAt = 0;
-function applyTime(name) {
-  stadium.setTime(name);
-  renderer.toneMappingExposure = 1.08 * ((TIMES[name] || TIMES.day).exposure || 1); // v8.7: per-time exposure
-  const r = RIM[name] || RIM.day;
-  rim.color.set(r[0]); rim.intensity = r[1];
+// v8.10: the sun's shadow box follows where the camera looks (snapped to 8 m so the shadow edges do not swim), so fielders near the rope
+// have shadows too. The light keeps its direction; only the box moves.
+const sunDir = new THREE.Vector3().copy(sun.position), shadowFocus = new THREE.Vector3(), tmpDir = new THREE.Vector3();
+function followShadow() {
+  if (flatLook) return;
+  camera.getWorldDirection(tmpDir);
+  let fx = 0, fz = 0;
+  if (tmpDir.y < -0.04) { const t = Math.min(90, -camera.position.y / tmpDir.y); fx = camera.position.x + tmpDir.x * t; fz = camera.position.z + tmpDir.z * t; }
+  const d = Math.hypot(fx, fz); if (d > 40) { fx *= 40 / d; fz *= 40 / d; }
+  shadowFocus.set(Math.round(fx / 8) * 8, 0, Math.round(fz / 8) * 8);
+  sun.target.position.copy(shadowFocus); sun.target.updateMatrixWorld();
+  sun.position.copy(shadowFocus).add(sunDir);
+}
+let envRT = null;
+function applyEnv(T, k) {
+  if (flatLook || QUALITY[tier].post === false) { scene.environment = null; return; }
+  const rt = makeSkyEnv(renderer, { top: scene.userData.skyTop ?? T.skyTop, horizon: scene.background ? scene.background.getHex() : T.skyHorizon, ground: T.hemiGround });
+  scene.environment = rt.texture; scene.environmentIntensity = k;
+  if (envRT) envRT.dispose(); envRT = rt;
+}
+const ENV_K = { day: 0.55, dusk: 0.45, night: 0.35 };
+// One look: a time name, or (v8.10, a 20-over match whose light changes) a blend of two names by t 0..1.
+function applyTimeMix(a, b, t) {
+  const A = TIMES[a] || TIMES.day, B = TIMES[b] || TIMES.day, mix = t > 0 && a !== b;
+  const T = mix ? blendTimes(A, B, t) : A, near = mix && t >= 0.5 ? b : a;
+  stadium.setTime(mix ? T : near, near);
+  sunDir.copy(sun.position);
+  const k = (n) => ENV_K[n] ?? 0.6;
+  applyEnv(T, mix ? k(a) + (k(b) - k(a)) * t : k(a));
+  renderer.toneMappingExposure = 1.08 * (T.exposure || 1); // v8.7: per-time exposure
+  const ra = RIM[a] || RIM.day, rb = RIM[b] || RIM.day;
+  rim.color.set(mix ? mixHex(ra[0], rb[0], t) : ra[0]); rim.intensity = mix ? ra[1] + (rb[1] - ra[1]) * t : ra[1];
+  post.setLook(a, mix ? b : a, mix ? t : 0);
+}
+function applyTime(name) { fade.on = false; applyTimeMix(name, name, 0); }
+// v8.10: the light changes during a 20-over match (Rules > Light changes; day to dusk to night, or dusk to night), by the share of balls bowled.
+const fade = { on: false, start: 'day', last: -1 };
+function startFade() {
+  fade.on = !practiceOn && normalizeFade(cfg.fade) === 'on' && canFade(cfg.overs, cfg.time); fade.start = cfg.time; fade.last = -1;
+  if (fade.on) updateFade(fadeProgress());
+}
+// How far through the match: the first innings is the first half (by balls or wickets, whichever is further on, so an all-out innings still
+// reaches its half), the chase the second.
+function fadeProgress() {
+  const part = Math.min(1, Math.max(innings.legalBalls / (innings.maxOvers * innings.ballsPerOver || 1), innings.wickets / (innings.maxWickets || 1)));
+  return (match && match.target ? 0.5 : 0) + 0.5 * part;
+}
+function updateFade(progress) {
+  if (!fade.on) return;
+  const q = Math.round(progress * 40) / 40; // re-light in 2.5% steps (each re-light rebuilds the sky reflection map)
+  if (q === fade.last) return;
+  fade.last = q;
+  const f = fadeAt(fade.start, q);
+  applyTimeMix(f.a, f.b, f.t);
 }
 
 
@@ -972,6 +1069,7 @@ function setupSides() {
     split: splitFor({ homeId, batId, fieldId }), flagA: battingTeam.secondary, flagB: fieldingTeam.secondary,
   });
   applyTime(cfg.time);
+  startFade();
   stadium.setScreen({
     team: battingTeam.name,
     flagURL: flagDataURL(batId),
@@ -1541,6 +1639,7 @@ function updateWear() {
   wearNow = wearOn() ? wearLevel(wearBalls, total, wearRateNow) : 0;
   wearMesh.material.opacity = Math.min(0.7, wearNow * 0.75);
   wearMesh.visible = wearNow > 0.03;
+  updateFade(fadeProgress());
 }
 const wearText = (kind) => (practiceOn || !wearOn() || wearNow < 0.12 ? '' : `Pitch ${wearWord(wearNow)}${kind === 'spin' && turnGainPct(wearNow) >= 3 ? ` · turn +${turnGainPct(wearNow)}%` : ''}`);
 function renderBowlPanel() {
@@ -2800,7 +2899,7 @@ function prewarmReplayCameras() {
   replayWarm = true;
   const sp = camera.position.clone(), sq = camera.quaternion.clone(), sf = camera.fov;
   const poses = [broadcastHome('bat', 'ball'), { pos: wideShot({ ballX: 30, ballZ: -30 }).pos, look: [30, 1, -30] }, { pos: wideShot({ ballX: -30, ballZ: -30 }).pos, look: [-30, 1, -30] }, { pos: wideShot({ ballX: 0, ballZ: -60 }).pos, look: [0, 1, -60] }];
-  for (const p of poses) { camera.position.set(...p.pos); camera.lookAt(...p.look); camera.updateMatrixWorld(); renderer.render(scene, camera); }
+  for (const p of poses) { camera.position.set(...p.pos); camera.lookAt(...p.look); camera.updateMatrixWorld(); drawScene(); }
   camera.position.copy(sp); camera.quaternion.copy(sq); camera.fov = sf; camera.updateProjectionMatrix();
   fxr.warm(renderer, camera); // v8.0.2: compile the contact effects before the first hit (it hitched at contact)
 }
@@ -2920,7 +3019,7 @@ function stepBallReplay(rdt, draw) {
   camera.updateProjectionMatrix();
   camera.position.copy(br.pos); camera.lookAt(br.look);
   stadium.update(rdt, camera);
-  renderer.render(scene, camera);
+  drawScene();
 }
 
 function tick(now, forcedDt = 0, doRender = true) {
@@ -3213,7 +3312,8 @@ function tick(now, forcedDt = 0, doRender = true) {
     if (sx || sy) { camera.position.x += sx; camera.position.y += sy; }
     const fov0 = camera.fov;
     if (zoom > 0) { camera.fov = fov0 - zoom; camera.updateProjectionMatrix(); }
-    renderer.render(scene, camera);
+    followShadow();
+    drawScene();
     if (zoom > 0) { camera.fov = fov0; camera.updateProjectionMatrix(); }
     if (sx || sy) { camera.position.x -= sx; camera.position.y -= sy; }
   }
@@ -3513,7 +3613,7 @@ function toggleMute() { sound.toggleMute(); updateButtons(); menu.refresh(); }
 function cycleTime() {
   const order3 = ['day', 'dusk', 'night'];
   const next = order3[(order3.indexOf(stadium.mode) + 1) % order3.length];
-  applyTime(next);
+  applyTime(next); // (a hand change of the light ends the match's light change)
   menu.setTime(next);
   updateButtons();
 }
@@ -3753,16 +3853,18 @@ window.addEventListener('resize', () => {
   camera.fov = camHfov < 60 ? lensFov(camera.aspect, camHfov) : fovForAspect(camera.aspect, camHfov);
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  post.setSize(window.innerWidth, window.innerHeight);
 });
 
 // Expose a little state for debugging in the console and for automated tests.
 window.__cricket = {
+  get fade() { return fade; }, // v8.10 test hook: the light-change state
   get ballReplay() { return !!ballReplay; }, startBallReplay, endBallReplay, recorder,
   // test hook: advance the simulation by n fixed ticks and draw the last one (used by tools/ screenshots)
   stepTicks(n = 1) { const was = dbg.paused; dbg.paused = false; for (let i = 0; i < n; i++) tick(performance.now(), 1 / 60, i === n - 1); dbg.paused = was; },
   setCamera, get camMode() { return camMode; }, get simCam() { return simCam; }, get hfov() { return camera.fov; },
   loadVenue, mood, setCrowdDetail, get crowdDetail() { return crowdDetail; }, innings, order, ball, stadium, sound, fielders, keeper, umpire, menu, dbg, keys, camera, scene, bowlerAnim, batters,
-  render(dt = 0.016) { stadium.update(dt, camera); renderer.render(scene, camera); },
+  render(dt = 0.016) { stadium.update(dt, camera); drawScene(); },
   get state() { return state; },
   get cfg() { return cfg; },
   get batter() { return curBatter; },

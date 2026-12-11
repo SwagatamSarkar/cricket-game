@@ -4,11 +4,12 @@
 // readable instead of dissolving into the sky.
 import * as THREE from 'three';
 import { paletteFor } from './skyline.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const R = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }; // tiny deterministic noise
 const TAU = Math.PI * 2;
 
-export function createBackdrop(plan) {
+export function createBackdrop(plan, { layered = false } = {}) {
   const group = new THREE.Group();
   const mats = [];
   const reg = (m, hex, haze) => { mats.push({ m, base: new THREE.Color(hex), haze }); return m; };
@@ -306,7 +307,9 @@ export function createBackdrop(plan) {
   for (const l of plan.landmarks) {
     const build = BUILD[l.id];
     if (!build) continue;
+    const m0 = mats.length;
     const g = build(), x = Math.cos(l.a) * l.r, z = Math.sin(l.a) * l.r;
+    if (layered) for (let i = m0; i < mats.length; i++) mats[i].haze = Math.max(mats[i].haze, 0.3 + 0.55 * Math.min(1, Math.max(0, (l.r - 150) / 150))); // v8.10: farther is paler
     g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); g.scale.setScalar(l.scale);
     group.add(g);
   }
@@ -315,8 +318,8 @@ export function createBackdrop(plan) {
   group.add((() => { const o = mesh(new THREE.RingGeometry(110, 340, 64).rotateX(-Math.PI / 2), M(paletteFor(plan.palette).ground || 0x4a7a48, 0.55), 0, -0.2, 0); return o; })());
 
   // ---------------------------------------------------------------- towers: one instanced box mesh with lit windows at night
-  let winTex = null, towerMat = null;
-  if (plan.towers.length) {
+  let winTex = null, towerMat = null, litTex = null;
+  if (plan.towers.length && !layered) {
     const cv = document.createElement('canvas'); cv.width = 32; cv.height = 64;
     const c2 = cv.getContext('2d'); c2.fillStyle = '#000'; c2.fillRect(0, 0, 32, 64);
     for (let y = 3; y < 62; y += 6) for (let x = 3; x < 30; x += 6) if (R(x * 7 + y) > 0.3) { c2.fillStyle = '#fff'; c2.fillRect(x, y, 3, 3); }
@@ -337,16 +340,94 @@ export function createBackdrop(plan) {
     group.add(inst);
   }
 
+
+  // ---------------------------------------------------------------- v8.10 layered city: near trees, a low town, the main towers with windows and roofs, and faint far shapes
+  if (plan.towers.length && layered) {
+    const pal = paletteFor(plan.palette).towers.map((c) => new THREE.Color(c));
+    const hazeBlue = new THREE.Color(0xb4c8dc);
+    // window tile: 4 bays x 6 floors. The day map is a pale wall with dark glass; the lit map has random windows on for the night.
+    const BAY = 4.2, FLOOR = 3.6, TW = 4, TH = 6, PX = 32;
+    const mk = (lit) => {
+      const cv = document.createElement('canvas'); cv.width = TW * PX; cv.height = TH * PX; const g = cv.getContext('2d');
+      g.fillStyle = lit ? '#000' : '#f4f1ea'; g.fillRect(0, 0, cv.width, cv.height);
+      for (let f = 0; f < TH; f++) for (let b = 0; b < TW; b++) {
+        const x = b * PX + 7, y = f * PX + 8, on = R(f * 13 + b * 7 + 3) > 0.32;
+        if (lit) { if (on) { g.fillStyle = R(f * 5 + b) > 0.7 ? '#ffe6b0' : '#ffd08a'; g.fillRect(x, y, PX - 14, PX - 17); } }
+        else { g.fillStyle = on ? '#6f8199' : '#566678'; g.fillRect(x, y, PX - 14, PX - 17); g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(b * PX, f * PX + PX - 3, PX, 3); }
+      }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+    };
+    winTex = mk(false); litTex = mk(true);
+    towerMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: winTex, emissive: 0xffffff, emissiveMap: litTex, emissiveIntensity: 0, fog: false });
+    const solid = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, fog: false }); // roofs and tanks: no windows
+    const parts = [], roofs = [];
+    const tint = (geo, c) => { const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
+    const place = (geo, x, z, rotY, y = 0) => { geo.rotateY(rotY); geo.translate(x, y, z); return geo; };
+    // a box whose window tile keeps its real size, whatever the building's size (u by width, v by height); top and bottom get the blank corner
+    const wbox = (w, h, d, ou, ov) => {
+      const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
+      for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
+        const i = f * 4 + k, u = uv.getX(i), v = uv.getY(i);
+        if (f === 2 || f === 3) uv.setXY(i, 0.02, 0.98);
+        else uv.setXY(i, ou + u * ((f < 2 ? d : w) / (BAY * TW)), ov + v * (h / (FLOOR * TH)));
+      }
+      return g.translate(0, h / 2, 0);
+    };
+    const addTower = (x, z, w, d, h, color, key, distFrac) => {
+      const rotY = Math.atan2(-x, -z), ou = R(key * 3 + 1), ov = R(key * 3 + 2), col = color.clone().lerp(new THREE.Color(0xffffff), 0.22).lerp(hazeBlue, Math.min(0.9, 0.12 + 0.5 * distFrac));
+      const style = Math.floor(R(key * 7 + 5) * 5);
+      if (style === 3) { // setback: a wide base and a narrower upper block
+        parts.push(tint(place(wbox(w, h * 0.62, d, ou, ov), x, z, rotY), col));
+        parts.push(tint(place(wbox(w * 0.68, h * 0.38, d * 0.68, ou, ov), x, z, rotY, h * 0.62), col.clone().multiplyScalar(0.96)));
+        return;
+      }
+      parts.push(tint(place(wbox(w, h, d, ou, ov), x, z, rotY), col));
+      const rc = col.clone().multiplyScalar(0.78);
+      if (style === 1) roofs.push(tint(place(new THREE.BoxGeometry(w * 0.7, h * 0.07 + 1.2, d * 0.7).translate(0, h + (h * 0.07 + 1.2) / 2, 0), x, z, rotY), rc)); // plant room
+      else if (style === 2 && h < 60) roofs.push(tint(place(new THREE.ConeGeometry(Math.hypot(w, d) * 0.5, Math.min(14, w * 0.7), 4).rotateY(Math.PI / 4).translate(0, h + Math.min(14, w * 0.7) / 2, 0), x, z, rotY), new THREE.Color(0x7a6a62).lerp(hazeBlue, 0.25 * distFrac))); // pitched roof
+      else if (style === 4) { roofs.push(tint(place(new THREE.CylinderGeometry(w * 0.13, w * 0.13, 3.2, 8).translate(w * 0.2, h + 1.6, d * 0.15), x, z, rotY), rc)); roofs.push(tint(place(new THREE.CylinderGeometry(0.12, 0.2, 12, 4).translate(-w * 0.2, h + 6, -d * 0.1), x, z, rotY), col.clone().multiplyScalar(0.6))); } // tank and mast
+    };
+    // main layer: the planned towers
+    plan.towers.forEach((t, i) => {
+      const x = Math.cos(t.a) * t.r, z = Math.sin(t.a) * t.r, c = pal[t.tone % pal.length].clone().offsetHSL(0, 0, (R(i) - 0.5) * 0.07);
+      addTower(x, z, t.w, t.d, t.h, c, i, 0.45 + (t.r - 170) / 60);
+    });
+    // far layer: faint tall slabs on the horizon (very pale and blue, the oldest haze)
+    const nFar = 26;
+    for (let i = 0; i < nFar; i++) {
+      const a = (i / nFar) * TAU + R(i + 40) * 0.1, r = 285 + R(i + 41) * 25, h = 40 + R(i + 42) * 90, w = 16 + R(i + 43) * 22;
+      addTower(Math.cos(a) * r, Math.sin(a) * r, w, w * (0.7 + R(i + 44) * 0.3), h, hazeBlue.clone().multiplyScalar(0.9), 200 + i, 3.2);
+    }
+    // near layer: a low town and tall trees just behind the stands, so the roofs have something in front of the towers
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * TAU + (R(i + 60) - 0.5) * 0.12, r = 118 + R(i + 61) * 34, h = 9 + R(i + 62) * 18, w = 10 + R(i + 63) * 10;
+      addTower(Math.cos(a) * r, Math.sin(a) * r, w, w * (0.7 + R(i + 64) * 0.3), h, pal[(i + 1) % pal.length].clone().multiplyScalar(0.92), 300 + i, 0.05);
+    }
+    const trunk = new THREE.Color(0x6a4a30), leaf = [new THREE.Color(0x4a8a4a), new THREE.Color(0x3e7a44), new THREE.Color(0x5a9a50), new THREE.Color(0x8a9a48)];
+    for (let i = 0; i < 90; i++) {
+      const a = (i / 90) * TAU + (R(i + 80) - 0.5) * 0.08, r = 98 + R(i + 81) * 22, h = 15 + R(i + 82) * 11, cr = 4 + R(i + 83) * 2.6;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      roofs.push(tint(new THREE.CylinderGeometry(0.5, 0.8, h * 0.5, 5).translate(x, h * 0.25, z), trunk));
+      roofs.push(tint(new THREE.SphereGeometry(cr, 8, 6).scale(1, 1.15, 1).translate(x, h * 0.62, z), leaf[i % leaf.length].clone().lerp(hazeBlue, 0.12)));
+    }
+    const city = new THREE.Mesh(mergeGeometries(parts), towerMat); city.frustumCulled = false; group.add(city);
+    const tops = new THREE.Mesh(mergeGeometries(roofs), solid); tops.frustumCulled = false; group.add(tops);
+    reg(solid, 0xffffff, 0.22); reg(towerMat, 0xffffff, 0.2);
+    mats.forEach((e) => { if (e.m === towerMat || e.m === solid) e.noEmissive = true; });
+  }
+
   // day / dusk / night tint, called from the stadium's setTime
-  const fogCol = new THREE.Color();
+  const fogCol = new THREE.Color(), hazeSky = new THREE.Color();
   function setTime(T) {
     fogCol.set(T.fog);
-    for (const { m, base, haze } of mats) {
+    if (layered) fogCol.lerp(hazeSky.set(T.skyTop), 0.22); // v8.10: the haze leans toward the sky's blue
+    for (const e of mats) {
+      const { m, base, haze } = e;
       m.color.copy(base).multiplyScalar(1 - 0.5 * T.night).lerp(fogCol, Math.min(0.85, haze * 0.9 + 0.16)); // v8.7.2: a little hazier at distance
-      if (m.emissive) m.emissive.copy(m.color).multiplyScalar(0.3 * (1 - T.night)); // lifts faces turned away from the sun, so far-off buildings do not go black
+      if (m.emissive && !e.noEmissive) m.emissive.copy(m.color).multiplyScalar(0.3 * (1 - T.night)); // lifts faces turned away from the sun, so far-off buildings do not go black
     }
-    if (towerMat) towerMat.emissiveIntensity = T.night * 1.8;
+    if (towerMat) towerMat.emissiveIntensity = T.night * (layered ? 1.5 : 1.8);
   }
-  function dispose() { if (winTex) winTex.dispose(); }
+  function dispose() { if (winTex) winTex.dispose(); if (litTex) litTex.dispose(); }
   return { group, setTime, dispose };
 }

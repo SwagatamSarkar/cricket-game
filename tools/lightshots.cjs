@@ -9,7 +9,7 @@ const VENUE = process.env.VENUE || 'london';
   let errs = 0;
   page.on('pageerror', (e) => { errs++; console.log('PAGEERROR', e.message); });
   for (const time of TIMES) {
-    await page.goto('http://localhost:5199/?nosplash&seed=5&quality=standard');
+    await page.goto('http://localhost:5199/?nosplash&seed=5&quality=standard' + (process.env.QS || ''));
     await page.waitForFunction(() => window.__cricket && window.__cricket.menu);
     await page.evaluate(([time, venue]) => {
       const c = window.__cricket; c.dbg.skipIntro = true; c.dbg.toss = { userWins: true, decision: 'bat' };

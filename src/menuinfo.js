@@ -54,7 +54,8 @@ export function squadReport(roster) {
 
 // What each option changes, in a short line (shown under the option).
 export const OPTION_HELP = {
-  overs: { 2: 'A quick burst: every ball counts.', 5: 'The standard match.', 10: 'A proper contest: bowler changes, the field and the powerplay all matter.' },
+  overs: { 2: 'A quick burst: every ball counts.', 5: 'The standard match.', 10: 'A proper contest: bowler changes, the field and the powerplay all matter.', 20: 'A full T20: four overs a bowler, a six-over powerplay, and the light can change as it goes.' },
+  fade: { off: 'The light stays as chosen for the whole match.', on: 'The light moves from {from} as the match goes on (by the share of balls bowled).' },
   difficulty: {
     easy: 'A wide timing window and a forgiving bowling meter. The AI field does not adapt to you.',
     medium: 'A fair timing window. The AI field adapts a little to where you score.',

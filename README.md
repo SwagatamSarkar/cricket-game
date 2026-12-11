@@ -1,4 +1,4 @@
-# Arcade Cricket v8.9.0
+# Arcade Cricket v8.10.0
 
 A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
 
