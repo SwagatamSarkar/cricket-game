@@ -290,7 +290,75 @@ export function createBackdrop(plan, { layered = false } = {}) {
     return g;
   }
 
+  // v8.11: a cantilever truss bridge (two tall towers, arms that rise to them, a low suspended middle; not an arch) and a white marble
+  // memorial (wide hall, big central dome, four corner domes). Generic silhouettes, fictional and unnamed in the game.
+  const strutGeo = (a, b, t) => {
+    const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = v.length();
+    const g = new THREE.BoxGeometry(t, len, t).translate(0, len / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()));
+    return g.translate(a[0], a[1], a[2]);
+  };
+  const glowMat = (hex, k) => { const m = new THREE.MeshLambertMaterial({ color: 0x2a2a2a, emissive: hex, emissiveIntensity: 0, fog: false }); mats.push({ m, base: new THREE.Color(0x2a2a2a), haze: 0.3, glow: k }); return m; };
+  function cantileverBridge() {
+    const steel = M(0xa9b0b7, 0.35), deckM = M(0x7d848b, 0.35), g = new THREE.Group(), parts = [];
+    const XO = 56, XT = 26, XI = 12, HT = 56, Z = 2.6; // outer anchor, tower, end of the arm (start of the suspended span), tower height
+    // truss profile along one side: [x, top y, bottom y], outer anchor -> tower -> inner end
+    const prof = [];
+    for (let i = 0; i <= 8; i++) { const t = i / 8; prof.push([XO - (XO - XT) * t, 12 + (HT - 12) * Math.pow(t, 1.7), 8 + 8 * Math.pow(t, 1.3)]); }
+    for (let i = 1; i <= 6; i++) { const u = i / 6; prof.push([XT - (XT - XI) * u, HT - (HT - 22) * Math.pow(u, 0.75), 16 - 8 * Math.pow(u, 1.2)]); }
+    for (const sx of [-1, 1]) for (const z of [-Z, Z]) {
+      const P = prof.map(([x, t, b]) => [sx * x, t, b]);
+      for (let i = 0; i < P.length; i++) {
+        const [x, t, b] = P[i];
+        parts.push(strutGeo([x, b, z], [x, t, z], 0.5));                                       // vertical
+        if (i + 1 < P.length) {
+          const [x2, t2, b2] = P[i + 1];
+          parts.push(strutGeo([x, t, z], [x2, t2, z], 1.0), strutGeo([x, b, z], [x2, b2, z], 0.8)); // top and bottom chord
+          parts.push(i % 2 ? strutGeo([x, b, z], [x2, t2, z], 0.4) : strutGeo([x, t, z], [x2, b2, z], 0.4)); // diagonal
+        }
+      }
+    }
+    // suspended middle span: a low flat truss between the two arms
+    for (const z of [-Z, Z]) {
+      parts.push(strutGeo([-XI, 22, z], [XI, 22, z], 1.0), strutGeo([-XI, 8, z], [XI, 8, z], 0.8));
+      for (let i = 0; i <= 6; i++) { const x = -XI + (XI * 2 * i) / 6; parts.push(strutGeo([x, 8, z], [x, 22, z], 0.4)); if (i < 6) parts.push(strutGeo([x, i % 2 ? 22 : 8, z], [x + (XI * 2) / 6, i % 2 ? 8 : 22, z], 0.35)); }
+    }
+    // tower legs (one pair per tower, braced across the top and the middle)
+    for (const sx of [-1, 1]) {
+      for (const z of [-Z, Z]) parts.push(strutGeo([sx * XT, 0, z], [sx * XT, HT + 3, z], 1.6));
+      parts.push(strutGeo([sx * XT, HT, -Z], [sx * XT, HT, Z], 1.4), strutGeo([sx * XT, HT * 0.55, -Z], [sx * XT, HT * 0.55, Z], 1.0));
+      parts.push(strutGeo([sx * XT, 4, -Z], [sx * XT, HT * 0.55, Z], 0.5), strutGeo([sx * XT, 4, Z], [sx * XT, HT * 0.55, -Z], 0.5));
+    }
+    const lattice = new THREE.Mesh(mergeGeometries(parts), steel); g.add(lattice);
+    g.add(box(XO * 2 + 14, 1.6, 6, deckM, 0, 6.6, 0));
+    for (const sx of [-1, 1]) g.add(box(4, 7, 6, deckM, sx * XT, 0, 0), box(6, 7, 6, deckM, sx * (XO + 5), 0, 0));
+    // a few lamps along both rails, warm at night
+    const lamps = [], lm = glowMat(0xffd49a, 4);
+    for (let x = -XO; x <= XO; x += 6) for (const z of [-3, 3]) lamps.push(new THREE.BoxGeometry(1.7, 1.7, 1.7).translate(x, 8.6, z));
+    for (const sx of [-1, 1]) lamps.push(new THREE.BoxGeometry(3, 3, 3).translate(sx * XT, HT + 5, 0)); // a beacon on each tower top
+    g.add(new THREE.Mesh(mergeGeometries(lamps), lm));
+    return g;
+  }
+  function marbleMemorial() {
+    const marble = M(0xf2eee4, 0.3), dome2 = M(0xe6e4da, 0.3), dark = M(0x5d636b, 0.35), gold = M(0xd1bd84, 0.3), g = new THREE.Group();
+    mats.forEach((e) => { if (e.m === marble || e.m === dome2) e.warm = 0.55; });
+    g.add(box(60, 3, 40, marble));                                     // plinth
+    g.add(box(46, 15, 28, marble, 0, 3, 0));                           // main hall
+    g.add(box(52, 1.2, 32, dome2, 0, 18, 0));                          // cornice
+    g.add(box(15, 15, 8, marble, 0, 3, 17), mesh(new THREE.CylinderGeometry(7, 7, 8, 3).rotateX(Math.PI / 2).rotateZ(Math.PI), dome2, 0, 21.5, 17)); // portico with a pediment
+    for (const sx of [-1, 1]) g.add(box(18, 9, 20, marble, sx * 32, 0, 0), dome(4.5, dome2, sx * 32, 9, 0, 1.1), cyl(4.6, 4.6, 1, 12, marble, sx * 32, 9, 0)); // low wings with small domes
+    g.add(cyl(9, 9.4, 11, 24, marble, 0, 19, 0), dome(10.5, dome2, 0, 30, 0, 1.2), cyl(1.1, 1.1, 3, 8, marble, 0, 42, 0), cone(1.4, 5, 6, gold, 0, 44, 0));
+    g.add(box(0.8, 3, 0.8, gold, 0, 49, 0), box(3.4, 0.6, 0.6, gold, 0, 51, 0)); // the small figure on top (a plain mark)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(cyl(2.3, 2.5, 6, 10, marble, sx * 21, 18, sz * 12), dome(3.4, dome2, sx * 21, 24, sz * 12, 1.15), cone(0.4, 2.2, 5, gold, sx * 21, 27.5, sz * 12)); // four corner domes
+    const win = [];
+    for (let i = -9; i <= 9; i++) win.push(new THREE.BoxGeometry(1.5, 7, 0.4).translate(i * 2.4, 6, 14.1));
+    for (const sx of [-1, 1]) for (let i = -3; i <= 3; i++) win.push(new THREE.BoxGeometry(1.3, 5, 0.4).translate(sx * 32 + i * 2.3, 1.5, 10.1));
+    g.add(new THREE.Mesh(mergeGeometries(win), dark));
+    return g;
+  }
+
   const BUILD = {
+    'cantilever-bridge': cantileverBridge, 'marble-memorial': marbleMemorial,
     'snow-peaks': () => peaks(5, 100, 260), 'snow-range': () => peaks(9, 118, 340),
     'pine-hills': () => hills(0x4a7a4a, 6, 280, 26, true), 'rolling-hills': () => hills(0x8a9a5a, 7, 320, 22, false),
     'flat-mountain': () => tableMountain(170, 120, true), 'broad-mountain': broadMountain, 'volcano-cone': volcano,
@@ -423,8 +491,10 @@ export function createBackdrop(plan, { layered = false } = {}) {
     if (layered) fogCol.lerp(hazeSky.set(T.skyTop), 0.22); // v8.10: the haze leans toward the sky's blue
     for (const e of mats) {
       const { m, base, haze } = e;
+      if (e.glow) { m.emissive.setHex(0xffd49a); m.emissiveIntensity = T.night * e.glow; m.color.copy(base).lerp(fogCol, 0.5); continue; } // lamps: lit at night only
       m.color.copy(base).multiplyScalar(1 - 0.5 * T.night).lerp(fogCol, Math.min(0.85, haze * 0.9 + 0.16)); // v8.7.2: a little hazier at distance
       if (m.emissive && !e.noEmissive) m.emissive.copy(m.color).multiplyScalar(0.3 * (1 - T.night)); // lifts faces turned away from the sun, so far-off buildings do not go black
+      if (e.warm) m.emissive.setHex(0xffc98a).multiplyScalar(e.warm * T.night * 0.55); // v8.11: floodlit marble at night
     }
     if (towerMat) towerMat.emissiveIntensity = T.night * (layered ? 1.5 : 1.8);
   }

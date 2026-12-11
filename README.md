@@ -1,4 +1,6 @@
-# Arcade Cricket v8.10.0
+# Arcade Cricket v8.11.0
+
+**Play it now:** https://swagatamsarkar.github.io/cricket-game/ (keyboard only; no touch until v11)
 
 A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
 
@@ -15,7 +17,7 @@ A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). P
 ```
 npm install
 npm run dev      # open the printed URL (usually http://localhost:5173)
-npm test         # 473 unit tests, no browser needed
+npm test         # 499 unit tests, no browser needed
 npm run build    # static build in dist/
 ```
 
@@ -64,13 +66,14 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 - **Pacing and polish (v8.2):** a Broadcast pace, a pre-ball ritual and longer holds after a wicket, four or six; mistimed shots (early, late, edges, beaten) each look different; match setup is three tabs (Teams, Ground, Rules) with help lines; the ball is in the bowler's hand through the run-up and leaves it at release.
 - **Animation:** a pose for every shot, five bowling actions (left-arm and round the wicket too), fielders that run, gather, throw and dive, and varied reactions after a dismissal (batter moods, bowler, keeper and close fielders), plus a different cutscene for an innings break, a win, a loss and a tie.
 - **Presentation:** 55 fictional grounds with their own stadiums and skylines, a crowd that reacts, Classic and Broadcast cameras, a last-ball replay, synthesised sound, nets for practice.
+- **Venue upgrade pilots:** London and Kolkata have the upgraded stadium (two tiers, stands with gaps, a signature building, roof, layered skyline; Kolkata also a cantilever bridge and a marble memorial). The other 53 grounds keep the older look until the rollout in a later release.
 - Every match is seeded and logged (`?seed=N`; `?replay=last` plays the last match back exactly). Graphics quality: Auto, Low, Standard or High (`?quality=`).
 
 ## Share it (GitHub Pages)
 The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from any folder, and `.github/workflows/pages.yml` deploys it.
 1. Create an empty GitHub repo named `cricket-game` (no README) and, in this folder: `git init -b main`, `git add .`, `git commit -m "Arcade Cricket"`, `git remote add origin https://github.com/<you>/cricket-game.git`, `git push -u origin main`.
 2. In the repo: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-3. Each push to `main` runs the tests, builds and publishes to `https://<you>.github.io/cricket-game/`. You can also run it by hand from the Actions tab.
+3. Each push to `main` runs the tests, builds and publishes to `https://<you>.github.io/cricket-game/` (this repo: https://swagatamsarkar.github.io/cricket-game/). You can also run it by hand from the Actions tab.
 
 **Keyboard only:** there is no touch input until v11, so the shared page needs a keyboard (phones and tablets cannot play it yet). Open the built `dist/index.html` from a web server, not by double-clicking it (browsers block module scripts on `file://`).
 

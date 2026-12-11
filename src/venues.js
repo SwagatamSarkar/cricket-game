@@ -18,7 +18,7 @@ const DRY = ['clear', 'overcast'];
 export const VENUES = [
   { id: 'kolkata', geo: [22.57, 88.36], city: 'Kolkata', country: 'India', name: 'Hooghly Park',
     stadium: { bowl: 'steep', capacity: 'huge', roof: 'partial', towers: 6, feature: 'tiered-concrete' },
-    skyline: { towers: { kind: 'midrise', count: 22, h: [30, 90] }, landmarks: ['bridge-arch', 'domed-hall'], palette: 'warm-haze' },
+    skyline: { towers: { kind: 'midrise', count: 22, h: [30, 90] }, landmarks: ['marble-memorial', 'cantilever-bridge'], palette: 'warm-haze' },
     conditions: { pace: 0.4, bounce: 0.45, swing: 0.45, turn: 0.7 }, weather: ALL, defaultTime: 'night' },
   { id: 'london', geo: [51.51, -0.13], city: 'London', country: 'England', name: 'Meridian Ground',
     stadium: { bowl: 'classic', capacity: 'large', roof: 'canopy', towers: 4, feature: 'pavilion' },
