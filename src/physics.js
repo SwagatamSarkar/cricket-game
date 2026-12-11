@@ -184,7 +184,7 @@ export function computeShot({
   const h = Math.cos(elev) * speed;
   return {
     vel: [Math.sin(theta) * h, Math.sin(elev) * speed, -Math.cos(theta) * h],
-    quality, mishit, edge: false, type, label: SHOT_LABEL[type], thetaDeg, mishitKind, ...why,
+    quality, mishit, edge: false, type, label: type === 'defence' && bf.foot === 'back' ? 'Back-foot defence' : SHOT_LABEL[type], thetaDeg, mishitKind, ...why,
   };
 }
 

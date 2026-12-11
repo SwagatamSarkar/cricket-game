@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.7.1: HUD quick fixes (2026-12-11)
+Display only; no sim change. 468 tests. Checked in rendered runs (batting at 1280x720, bowling at 1280x720 and 1024x640); not hand-played. Determinism not re-run (nothing in the sim moved). Version files, README, PROJECT_STATE and HANDOFF say v8.7.1.
+- **Delivery line names the real length** (`onFirstBounce`, `HUD_LENGTH` in `src/main.js`): a stock ball carries the default name "Good length", and the line showed it whatever the ball did. It now says Yorker, Full, Good length, Back of a length or Short from where the ball pitched, using the batting bands (`lengthBand`, `BAND_AT` in `src/batting.js`) so it never disagrees with the shot hints. Named balls (Outswinger, Off-cutter, Slower ball and so on) keep their names. The charts' pitch map still uses its own bands (good length 4.4 to 7 m against the batting 3.5 to 5.4 m): not aligned.
+- **Defence label follows the foot** (`computeShot` in `src/physics.js`): the defensive shot is played on the back foot to short and back-of-a-length balls, but was always labelled "Forward defence". It now reads "Back-foot defence" in that case. One new test in `test/physics.test.js`.
+- **Bowling aim panel no longer covers the batter and bowler tiles** (`index.html`): they fade out while aiming (`body.aiming`); the panel already names the batter.
+- **Verdict text lifted** (`#timing` in `index.html`, `bottom` 120 px to 190 px) so "Not out" and "Cover drive . Early" are clear of the stumps. Re-shot on the bowling side only.
+- **Left as it was:** the swing meter and BALANCED label sit on the batter's stumps (part of the batting input); the delivery pill at the top overlaps the stadium scoreboard (cosmetic).
+
 ## v8.7.0: show-ready look (2026-12-11)
 Show-ready look. 467 tests; determinism `ok` at Quick after the lighting pass (Broadcast not re-run).
 - **Lighting pass** (`TIMES` in `src/stadium.js`, `applyTime` in `src/main.js`): stronger, warmer sun and weaker fill by day, a warmer dusk, a darker night with floodlights x1.1, per-time exposure, `sun.shadow.radius = 1.6`. Sego: "looks fine". Night shadows still come only from the dim overhead light. Shot only at London; other grounds and weather not looked at; the `L` overlay on the M2 not read.
