@@ -25,6 +25,9 @@
     #score .big.bump { animation: bump 0.45s ease-out; }
     @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.2); color: #ffe27a; } 100% { transform: scale(1); } }
     #score .sub { font-size: 13px; opacity: 0.8; margin-top: 1px; font-variant-numeric: tabular-nums; }
+    #ticker { display: none; padding: 5px 16px 6px 20px; font-size: 12.5px; line-height: 1.3; background: rgba(255,255,255,0.07); border-top: 1px solid var(--line); max-width: 330px; opacity: 0; transition: opacity 0.4s; }
+    #ticker.show { display: block; opacity: 1; }
+    body.practice #ticker { display: none !important; }
     #over { padding: 4px 16px 11px 20px; display: flex; gap: 6px; min-height: 26px; }
     #over span { min-width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 13px; background: rgba(255,255,255,0.14); font-size: 13px; font-weight: 700; padding: 0 3px; animation: ballIn 0.3s ease-out; }
     @keyframes ballIn { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -596,6 +599,7 @@
           <div class="sub" id="drsinfo"></div>
         </div>
       </div>
+      <div id="ticker" aria-live="polite"></div>
       <div id="chase" style="display:none"></div>
       <div id="over"></div>
     </div>

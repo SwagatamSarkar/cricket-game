@@ -52,3 +52,8 @@ test('v8.6 IPL: ten complete invented franchises, each with a crest, sponsor, ro
   assert.equal(normalizeLeague('x'), 'intl'); assert.equal(normalizeLeague('ipl'), 'ipl');
   assert.equal(new Set(IPL_TEAMS.map((t) => sponsorFor(t.id))).size, 10);
 });
+
+import { patternFor, KIT_PATTERNS } from '../src/teams.js';
+test('v8.7: a side always has the same shirt pattern, and it is one of the known ones', () => {
+  for (const id of ['IND', 'AUS', 'ENG', 'MUM', 'xyz', '']) { assert.ok(KIT_PATTERNS.includes(patternFor(id))); assert.equal(patternFor(id), patternFor(id)); }
+});

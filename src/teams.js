@@ -157,6 +157,10 @@ export const SPONSORS = { IND: 'NOVAPAY', AUS: 'KORVEX', ENG: 'LUMENCO', PAK: 'Z
   MUM: 'AQUAVEX', CHE: 'SOLARA', KOL: 'NEXORA', BLR: 'VELTRIX', DEL: 'ORBITEL', HYD: 'LUMIQ', PBK: 'ZENTRA', RAJ: 'PRISMO', GUJ: 'KYNETA', LKO: 'DYNAVO' };
 export const sponsorFor = (id) => SPONSORS[id] || '';
 
+/** v8.7: a shirt pattern for each side, fixed by its id (no random): plain, pinstripe or sash. */
+export const KIT_PATTERNS = ['plain', 'pinstripe', 'sash'];
+export const patternFor = (id) => { let h = 0; for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return KIT_PATTERNS[h % KIT_PATTERNS.length]; };
+
 const NAMES = {
   IND: ['Aarav Devansh Ishaan Kabir Mihir Nikhil Rudra Tanay Yash Vihaan Advait Parth Sahil Neel',
         'Chandak Dhanraj Eknath Gadre Hegde Jagdale Kulkarni Lakhani Marathe Nadkarni Pathare Raikar Tendle Upadhye Wagle Zaveri Bhosale'],
