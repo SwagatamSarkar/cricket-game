@@ -1,0 +1,104 @@
+# Arcade Cricket v8.6.0
+
+A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
+
+## Docs
+
+- `HANDOFF.md`: the current state, working rules and next steps (start here when resuming work)
+- `PROJECT_STATE.md`: architecture, what is built, known gaps, phased roadmap
+- `QUICKSTART.md`: install, run, debug hooks, tools
+- `CHANGELOG.md`: version history, newest first
+- `ASSET_MANIFEST.md`: every shipped asset and its licence status
+
+## Run it
+
+```
+npm install
+npm run dev      # open the printed URL (usually http://localhost:5173)
+npm test         # 397 unit tests, no browser needed
+npm run build    # static build in dist/
+```
+
+## Controls
+
+Press **H** in a match for the full panel (it pauses the game). The essentials:
+
+| Key | Action |
+| --- | --- |
+| Space / click | Swing (batting), release (bowling), start a match or innings |
+| W / A / D (hold) | Batting: loft / aim leg side / aim off side |
+| S (hold) | Defend |
+| Shift (hold) | Step down the pitch (more power, risk of a stumping) |
+| Q / E | Batting: stance (Defend, Balanced, Attack). Bowling: pace, or flight for a spinner |
+| F | Batting: field radar. Bowling: field preset (Auto, Attack, Balanced, Defend, Death) |
+| A / D, W / S | Bowling: line (leg, middle, off) and length (yorker, full, good, short) |
+| Z / X | Bowling: the ball and how much it does (spin: stock, arm ball, wrong'un; pace: stock, away, in, cutter, slower) |
+| 1 / 2 | Toss: heads or tails, then bat or bowl |
+| R | Replay the last ball (also plays itself after a wicket, four or six) |
+| C | Camera: Classic or Broadcast |
+| T | Day, dusk or night |
+| M | Mute |
+| L | Frame-time and latency overlay |
+| P | Pause (shows the wagon wheel and pitch map) |
+| G | Show or hide the live wagon wheel and pitch map |
+| Esc | Back to the menu |
+
+Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.
+
+## What is in the game
+
+- **Toss, two innings, target and chase, result card, super over**, and your record saved in the browser. Easy, Medium and Hard change the AI's batting, fielding and your windows.
+- **Batting depth (v8.0):** timing decides direction, power and elevation; footwork and the ball's length decide how well a shot works; batters have strengths (front foot, back foot, pace, spin, power, defence); a feedback line says why a shot worked or failed. Batters move differently on the front foot, back foot and stepping out (v8.0.3).
+- **Bowling depth (v8.1):** a release meter, then choose pace, line, length and the ball itself (swing, seam, cutter, slower ball, spin variations). Trying more costs accuracy and only works at the right length; every bowler has a specialty. After each ball you get a verdict and where it pitched against your aim, and a hint about the batter before you bowl.
+- **Conditions and set-ups (v8.1.1):** each ground's pitch (swing, seam, turn, bounce, pace) and the weather you pick (Clear, Overcast, Light rain, Fog; drawn since v8.1.2 as dimmer light, a grey sky, fog and rain streaks) change the ball by at most 20%. Changing length, line or pace after a run of the same "sets a batter up", for you and for the AI bowler; a Set-up indicator in the bowling panel says what to try next.
+- **AI:** batters read your field and aim at gaps, play to a style, read the match and the chase; the AI captain sets its field from the match and your batter, and puts a leg slip, short cover or silly point in for a batter's weak spot (v8.2).
+- **Fielding depth (v8.2):** a lunge or a full dive for a catch, throws that can miss and overthrow, run-outs with a verdict, a keeper who stands up to spin and medium pace and back to the quicks, and fielders who stop, scoop or catch with ratings that matter (misfields happen).
+- **Players and practice (v8.6):** code-made players with faces, hair, beards, turbans, heights and builds; pitch wear; an International | IPL switch with ten fictional franchises; a how-to-play tutorial the first time you bat and bowl; a weather and pitch report and the opening batters' cards in the intro; coaching hints in the nets (switch them off in the nets panel). Keyboard only: touch input does not exist until v11.
+- **Decision review (v8.5):** a fallible umpire, and one review per innings per side for lbw (ball tracking, with umpire's call) and caught behind (an edge trace). Press R in the short window after a decision. Rules tab: On or Off.
+- **Charts and cards (v8.5):** a wagon wheel and a pitch map on the result card, the innings-break card, the pause panel and a small live card after each ball (G hides it); TV-style cards for a new batter or bowler, a wicket, fifties and hundreds, three and five wicket hauls and hat-tricks, and a projected total (Rules: Broadcast cards).
+- **Forty grounds (v8.5):** sixteen new cities, a ground picker sorted by continent and country, and a short map animation that zooms from the country to the city when you pick one. The chasing AI now goes for it at the end of a steep chase.
+- **Match depth (v8.3):** a powerplay that scales with the match (at most two fielders outside the circle; PP shows on the scoreboard), the current partnership under the score with a strip at 50 and 100, and batters who turn back from a risky run when the fielder is going to win (rare).
+- **Pacing and polish (v8.2):** a Broadcast pace, a pre-ball ritual and longer holds after a wicket, four or six; mistimed shots (early, late, edges, beaten) each look different; match setup is three tabs (Teams, Ground, Rules) with help lines; the ball is in the bowler's hand through the run-up and leaves it at release.
+- **Animation:** a pose for every shot, five bowling actions (left-arm and round the wicket too), fielders that run, gather, throw and dive, and varied reactions after a dismissal (batter moods, bowler, keeper and close fielders), plus a different cutscene for an innings break, a win, a loss and a tie.
+- **Presentation:** 55 fictional grounds with their own stadiums and skylines, a crowd that reacts, Classic and Broadcast cameras, a last-ball replay, synthesised sound, nets for practice.
+- Every match is seeded and logged (`?seed=N`; `?replay=last` plays the last match back exactly). Graphics quality: Auto, Low, Standard or High (`?quality=`).
+
+## Share it (GitHub Pages)
+The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from any folder, and `.github/workflows/pages.yml` deploys it.
+1. Create an empty GitHub repo named `cricket-game` (no README) and, in this folder: `git init -b main`, `git add .`, `git commit -m "Arcade Cricket"`, `git remote add origin https://github.com/<you>/cricket-game.git`, `git push -u origin main`.
+2. In the repo: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
+3. Each push to `main` runs the tests, builds and publishes to `https://<you>.github.io/cricket-game/`. You can also run it by hand from the Actions tab.
+
+**Keyboard only:** there is no touch input until v11, so the shared page needs a keyboard (phones and tablets cannot play it yet). Open the built `dist/index.html` from a web server, not by double-clicking it (browsers block module scripts on `file://`).
+
+## Credits and licences
+
+- No third-party model or file ships: the players, stadiums, crowd, skylines, kit and sound are all generated in code (v8.6 removed the unverified Xbot model; see `ASSET_MANIFEST.md`).
+- Everything else (stadiums, crowd, skylines, kit, sound) is generated in code.
+
+## Layout
+
+```
+src/main.js        game loop, state machine, match flow, input, HUD (not unit tested: check the console after edits)
+src/match.js       toss, innings, target and result, difficulty, AI batting plan, user bowling error (pure)
+src/ai.js          AI batter styles, gap reading, captain, run choice (pure)
+src/batting.js     length bands, footwork fit, batter strengths, timing effects, shot explanations (pure)
+src/physics.js     ball flight, the shot model, fielding runs (pure)
+src/bowling.js     bowler styles, variations, risk and reward, bowler gifts (pure)
+src/bowlfeedback.js  the rating line and batter hints (pure)
+src/bowlmeter.js   release meter and pace (pure)
+src/bowlstyle.js   bowling actions and reactions (pure)
+src/keeping.js, gather.js, fieldplan.js  keeper stance, stop/collect/catch, per-batter field tweaks (pure)
+src/mistime.js, pacing.js, menuinfo.js   mistimed-shot flaws, ritual and hold times, menu text (pure)
+src/powerplay.js, partnership.js   powerplay length and circle rule, the current stand (pure)
+src/reactions.js   dismissal moods and who reacts how (pure, visual only)
+src/pressure.js    ball quality, pressure, win probability (pure)
+src/rules.js, shots.js, umpire.js, fielding.js, edges.js, stats.js, teams.js ...  more pure logic
+src/animation.js   batter, bowler and fielder animation
+src/humanoid.js    IK character rig; skinned.js loads the glTF character
+src/stadium.js     stadium, crowd, big screen; backdrop.js, skyline.js, stadiumshape.js, venues.js (55 grounds)
+src/cutscene.js    intro and outro camera paths
+src/ui.js          menus; audio.js synthesised sound; version.js version label
+test/              node:test files (npm test)
+tools/             headless balance, determinism and contact-sheet tools (see QUICKSTART.md)
+```

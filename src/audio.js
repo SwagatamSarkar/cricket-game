@@ -1,0 +1,265 @@
+// Synthesized sound effects and crowd ambience (Web Audio). No audio files needed.
+// The AudioContext can only start after a user gesture, so call init() from an input handler.
+
+export class SoundFX {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.analyser = null;
+    this.crowdGain = null;
+    this.noise = null;
+    this.muted = false;
+    this.volume = 0.8;
+  }
+
+  get ready() { return !!this.ctx; }
+
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = (this.ctx = new AC());
+    this.master = ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : this.volume;
+    const comp = ctx.createDynamicsCompressor();
+    this.master.connect(comp);
+    comp.connect(ctx.destination);
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 1024;
+    this.master.connect(this.analyser);
+
+    const len = ctx.sampleRate * 2;
+    this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this._startCrowd();
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
+    return this.muted;
+  }
+
+  // Peak level of what is currently being output (0..1); handy for tests.
+  level() {
+    if (!this.analyser) return 0;
+    const buf = new Float32Array(this.analyser.fftSize);
+    this.analyser.getFloatTimeDomainData(buf);
+    let m = 0;
+    for (const v of buf) m = Math.max(m, Math.abs(v));
+    return m;
+  }
+
+  // ------------------------------------------------------------ building blocks
+  _noise(t0, dur, { type = 'bandpass', f = 1000, f2 = null, q = 1, gain = 0.3, attack = 0.003 } = {}) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const flt = ctx.createBiquadFilter();
+    flt.type = type;
+    flt.Q.value = q;
+    flt.frequency.setValueAtTime(f, t0);
+    if (f2) flt.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(attack, dur * 0.9));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(flt).connect(g).connect(this.master);
+    src.start(t0, Math.random() * 1.5);
+    src.stop(t0 + dur + 0.05);
+  }
+
+  _tone(t0, dur, { f = 200, f2 = null, type = 'sine', gain = 0.3, attack = 0.003 } = {}) {
+    const ctx = this.ctx;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(attack, dur * 0.9));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(this.master);
+    o.start(t0);
+    o.stop(t0 + dur + 0.05);
+  }
+
+  // A long, smooth (pink-ish) noise bed with a crossfaded loop point, so the crowd has no
+  // hiss and no audible 2-second repeat (the old white-noise bed was the "static").
+  _crowdBuffer() {
+    const ctx = this.ctx;
+    const sr = ctx.sampleRate, len = Math.floor(sr * 8), fade = Math.floor(sr * 0.5);
+    const raw = new Float32Array(len + fade);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856;
+      b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+      raw[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+    }
+    const buf = ctx.createBuffer(1, len, sr);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = raw[i];
+    for (let i = 0; i < fade; i++) { // blend the tail into the head
+      const k = i / fade;
+      d[i] = raw[i] * k + raw[len + i] * (1 - k);
+    }
+    return buf;
+  }
+
+  _startCrowd() {
+    const ctx = this.ctx;
+    const buf = this._crowdBuffer();
+    const mk = (flts, gain) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      let node = src;
+      for (const [type, f, q] of flts) {
+        const flt = ctx.createBiquadFilter();
+        flt.type = type; flt.frequency.value = f; flt.Q.value = q;
+        node.connect(flt); node = flt;
+      }
+      const g = ctx.createGain(); g.gain.value = gain;
+      node.connect(g);
+      src.start(0, Math.random() * 6);
+      return g;
+    };
+    this.ambience = this.ambience ?? 1;
+    this.crowdGain = ctx.createGain();
+    this.crowdGain.gain.value = 0.03 * this.ambience;
+    const murmur = mk([['highpass', 90, 0.7], ['lowpass', 1400, 0.7], ['lowpass', 1400, 0.7]], 1.0);
+    const hush = mk([['lowpass', 320, 0.7]], 0.8);
+    murmur.connect(this.crowdGain);
+    hush.connect(this.crowdGain);
+    this.crowdGain.connect(this.master);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.11;
+    const lg = ctx.createGain();
+    lg.gain.value = 0.006 * this.ambience;
+    lfo.connect(lg).connect(this.crowdGain.gain);
+    lfo.start();
+  }
+
+  // 0 = off, 1 = normal; scales the crowd bed (cheers still use setExcite).
+  setAmbience(a) {
+    this.ambience = Math.max(0, Math.min(1.5, a));
+    this._excite = this._excite ?? 0.1;
+    this.setExcite(this._excite);
+  }
+
+  // v7.5: the crowd-noise floor follows match pressure (a tight chase is louder than a dead rubber). Bursts still win while they last.
+  setPressure(base) {
+    this._base = Math.max(0, Math.min(0.6, base));
+    if (!this._hotUntil || Date.now() > this._hotUntil) this.setExcite(this._base);
+  }
+
+  setExcite(x) {
+    this._excite = x;
+    if (!this.ctx) return;
+    const e = Math.min(1, Math.max(0, x));
+    const amb = this.ambience ?? 1;
+    this.crowdGain.gain.setTargetAtTime((0.03 + 0.12 * e) * (0.2 + 0.8 * amb), this.ctx.currentTime, 0.25);
+  }
+
+  _t(delay = 0) { return this.ctx.currentTime + delay; }
+
+  // ------------------------------------------------------------ effects
+  ui(high = false) {
+    if (!this.ctx) return;
+    this._tone(this._t(), 0.07, { f: high ? 880 : 620, type: 'triangle', gain: 0.12 });
+  }
+
+  step() {
+    if (!this.ctx) return;
+    this._noise(this._t(), 0.07, { type: 'lowpass', f: 260, q: 0.7, gain: 0.1 });
+  }
+
+  whoosh() {
+    if (!this.ctx) return;
+    this._noise(this._t(), 0.2, { type: 'bandpass', f: 350, f2: 1700, q: 1.2, gain: 0.13, attack: 0.08 });
+  }
+
+  // quality 0..1; mishit gives a dull "thock", good timing a sharp crack.
+  // v6.1: `fx` = { pitch, weight } (0..1, from the connect tier in src/connect.js) makes the crack higher and the
+  // body heavier from edge to perfect; a perfect hit adds a bright ring. Without it the sound is as before.
+  batHit(quality = 0.8, mishit = false, fx = null) {
+    if (!this.ctx) return;
+    const t = this._t();
+    const q = Math.max(0.2, quality);
+    const pitch = fx ? fx.pitch : 0.6, weight = fx ? fx.weight : 0.6;
+    if (mishit) {
+      this._noise(t, 0.09, { type: 'bandpass', f: 900, q: 1.5, gain: 0.3 });
+      this._tone(t, 0.11, { f: 150, f2: 80, gain: 0.3 });
+    } else {
+      this._noise(t, 0.07, { type: 'bandpass', f: 1700 + 1000 * pitch, f2: 1100 + 700 * pitch, q: 1.4, gain: 0.35 + 0.35 * q });
+      this._noise(t, 0.05, { type: 'highpass', f: 3500, q: 0.7, gain: 0.12 * q });
+      this._tone(t, 0.14 + 0.05 * weight, { f: 190 + 40 * pitch, f2: 85, gain: 0.3 + 0.3 * weight });
+      if (fx && fx.pitch >= 0.95) this._tone(t, 0.12, { f: 3300, f2: 2700, type: 'triangle', gain: 0.07 });
+    }
+  }
+
+  // v6.1: the sound of the ball leaving the bowler's hand. pitch/weight 0..1 from the release tier.
+  releaseSnap(fx = { pitch: 0.5, weight: 0.5 }) {
+    if (!this.ctx) return;
+    const t = this._t();
+    this._noise(t, 0.09, { type: 'bandpass', f: 700 + 1300 * fx.pitch, f2: 400 + 500 * fx.pitch, q: 1.1, gain: 0.08 + 0.12 * fx.weight });
+    this._tone(t, 0.08, { f: 260 + 160 * fx.pitch, f2: 140, gain: 0.05 + 0.1 * fx.weight });
+  }
+
+  bounce(vol = 1) {
+    if (!this.ctx) return;
+    const t = this._t();
+    this._tone(t, 0.09, { f: 150, f2: 65, gain: 0.22 * vol });
+    this._noise(t, 0.05, { type: 'lowpass', f: 450, q: 0.8, gain: 0.12 * vol });
+  }
+
+  stumps() {
+    if (!this.ctx) return;
+    const t = this._t();
+    this._noise(t, 0.1, { type: 'bandpass', f: 2800, q: 1.2, gain: 0.35 });
+    for (let i = 0; i < 6; i++) {
+      this._tone(t + i * 0.03 + Math.random() * 0.02, 0.09, {
+        f: 700 + Math.random() * 1600, f2: 400, type: 'triangle', gain: 0.1,
+      });
+    }
+    this._tone(t, 0.12, { f: 200, f2: 90, gain: 0.25 });
+  }
+
+  clap(n = 8, span = 0.9) {
+    if (!this.ctx) return;
+    const t = this._t();
+    for (let i = 0; i < n; i++) {
+      this._noise(t + Math.random() * span, 0.05, { type: 'bandpass', f: 1500 + Math.random() * 1200, q: 2, gain: 0.07 + Math.random() * 0.05 });
+    }
+  }
+
+  // level 0..1 — a swelling roar plus applause
+  cheer(level = 0.5) {
+    if (!this.ctx) return;
+    const t = this._t();
+    const dur = 1.2 + level * 1.8;
+    this._noise(t, dur, { type: 'bandpass', f: 700, f2: 1500, q: 0.6, gain: 0.12 + 0.28 * level, attack: 0.3 });
+    this._noise(t + 0.05, dur * 0.8, { type: 'bandpass', f: 1800, f2: 2600, q: 0.9, gain: 0.05 + 0.12 * level, attack: 0.35 });
+    this._tone(t, dur * 0.7, { f: 300, f2: 420, type: 'sawtooth', gain: 0.012 + 0.02 * level, attack: 0.3 });
+    this.clap(Math.round(6 + level * 16), dur);
+    this.setExcite(0.4 + 0.6 * level);
+    this._hotUntil = Date.now() + dur * 1000 + 600;
+    setTimeout(() => this.setExcite(this._base ?? 0.1), dur * 1000 + 600);
+  }
+
+  groan() {
+    if (!this.ctx) return;
+    const t = this._t();
+    this._noise(t, 1.1, { type: 'lowpass', f: 600, f2: 280, q: 0.8, gain: 0.22, attack: 0.15 });
+    this._tone(t, 0.9, { f: 330, f2: 170, type: 'sawtooth', gain: 0.03, attack: 0.15 });
+    this.setExcite(0.35);
+    this._hotUntil = Date.now() + 1500;
+    setTimeout(() => this.setExcite(this._base ?? 0.1), 1500);
+  }
+}

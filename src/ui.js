@@ -1,0 +1,502 @@
+import { teamsOf, teamById, makeRoster, flagDataURL, LEAGUES, LEAGUE_LABEL, normalizeLeague, leagueOf, homeGroundOf } from './teams.js';
+import { VERSION_LABEL } from './version.js';
+import { DIFFICULTY_IDS, difficultyOf, winPercent } from './match.js';
+import { nextScreen, menuKeyAction, splashModel, setupSummary, MODE_CARDS } from './screens.js';
+import { QUALITY_SETTINGS, QUALITY_LABEL } from './quality.js';
+import { VENUES, venueById, normalizeVenue, groupVenues, continentOf } from './venues.js';
+import { playMapZoom } from './mapzoom.js';
+import { sceneSvg, venueTags, matchesQuery } from './venuecard.js';
+import { WEATHER, WEATHER_IDS, normalizeWeather } from './weather.js';
+import { conditionTags } from './conditions.js';
+import { CAMERAS, CAMERA_LABEL } from './broadcast.js';
+import { CROWD_DETAILS, CROWD_DETAIL_LABEL } from './crowd.js';
+import { MARKER_SETTINGS, MARKER_LABEL, normalizeMarker } from './landing.js';
+
+// Team-select menu. Pure DOM; the game supplies callbacks.
+//   onStart(config)  – user pressed Play. config = { user, opp, overs, time, difficulty }
+//   getRecord()      – the saved win/loss record (shown on the menu)
+//   onPreview(time)  – day/dusk/night preview while choosing
+//   sound            – SoundFX instance (for click blips and the mute toggle)
+
+const ROLE = { bat: 'BAT', keeper: 'WK', allrounder: 'AR', bowler: 'BWL' };
+const stars = (s) => {
+  const n = Math.max(1, Math.min(5, Math.round((s - 0.6) * 20)));
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+};
+
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('cricket-cfg') || 'null'); } catch { return null; } },
+  set(v) { try { localStorage.setItem('cricket-cfg', JSON.stringify(v)); } catch {} },
+};
+
+function prefersReducedMotion() {
+  try { return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+}
+
+import { PACES, PACE_LABEL, normalizePace } from './pacing.js';
+import { DRS_SETTINGS, DRS_LABEL, normalizeDrs } from './drs.js';
+import { GFX_SETTINGS, GFX_LABEL, normalizeGfx } from './gfx.js';
+import { groundReport, squadReport, OPTION_HELP, weatherHelp, tipAt, TIPS } from './menuinfo.js';
+
+export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
+  const root = document.getElementById('menu');
+  const saved = store.get() || {};
+  // v8.6: International or IPL sides; both teams come from the chosen league (saved settings from before it are international)
+  const league0 = teamById(saved.user) ? leagueOf(saved.user) : normalizeLeague(saved.league);
+  const inLeague = (id, lg) => teamById(id) && leagueOf(id) === lg;
+  const cfg = {
+    league: league0,
+    user: inLeague(saved.user, league0) ? saved.user : (league0 === 'ipl' ? 'MUM' : 'IND'),
+    opp: inLeague(saved.opp, league0) ? saved.opp : (league0 === 'ipl' ? 'CHE' : 'AUS'),
+    overs: [2, 5, 10].includes(saved.overs) ? saved.overs : 5,
+    time: ['day', 'dusk', 'night'].includes(saved.time) ? saved.time : 'day',
+    venue: saved.venue == null ? 'random' : normalizeVenue(saved.venue), // v7.2: a city, or 'random' (remembered)
+    weather: normalizeWeather(saved.weather), // v8.1.1: changes the ball (swing, seam, turn, bounce), not yet how the ground looks
+    difficulty: DIFFICULTY_IDS.includes(saved.difficulty) ? saved.difficulty : 'medium',
+    crowd: ['off', 'low', 'normal'].includes(saved.crowd) ? saved.crowd : 'low',
+    // v6.1: Landing marker (batting) and bowling aids: Auto = Easy only. Motion: Reduced halves shake and flash.
+    marker: normalizeMarker(saved.marker),
+    pace: normalizePace(saved.pace),
+    drs: normalizeDrs(saved.drs), // v8.4: decision review
+    gfx: normalizeGfx(saved.gfx), // v8.4: broadcast cards
+    motion: ['full', 'reduced'].includes(saved.motion) ? saved.motion : (prefersReducedMotion() ? 'reduced' : 'full'),
+  };
+  const CROWD = { off: 0, low: 0.6, normal: 1 };
+  const applyCrowd = () => sound?.setAmbience?.(CROWD[cfg.crowd]);
+  if (sound) sound.ambience = CROWD[cfg.crowd];
+  if (cfg.opp === cfg.user) cfg.opp = teamsOf(cfg.league).find((t) => t.id !== cfg.user).id;
+
+  const ICON = {
+    quick: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14"/><path d="M13 17c6 3 6 11 0 14M35 17c-6 3-6 11 0 14"/></svg>',
+    'nets-bat': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
+    'nets-bowl': '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="30" r="9"/><path d="M8 12l12 8M6 22l10 4M12 5l6 11"/></svg>',
+    controls: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="14" width="38" height="22" rx="4"/><path d="M12 22h4M20 22h4M28 22h4M16 29h16"/></svg>',
+    settings: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14h32M8 24h32M8 34h32"/><circle cx="17" cy="14" r="3.5"/><circle cx="31" cy="24" r="3.5"/><circle cx="21" cy="34" r="3.5"/></svg>',
+  };
+  const card = (id) => { const c = MODE_CARDS.find((m) => m.id === id); return { ...c, icon: ICON[id] }; };
+  const modeBtn = (id, domId) => { const c = card(id); return `
+          <button class="mode" id="${domId}"><span class="mi">${c.icon}</span><span class="mt">${c.title}</span><span class="mb">${c.blurb}</span>${c.key ? `<kbd>${c.key}</kbd>` : ''}</button>`; };
+  const TITLE = 'ARCADE CRICKET';
+  root.innerHTML = `
+    <div class="splash" id="m-splash">
+      <div class="sp-title" aria-label="Arcade Cricket">${[...TITLE].map((ch, i) => `<span class="sp-l${ch === ' ' ? ' sp' : ''}" data-i="${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</div>
+      <div class="sp-line"><i></i></div>
+      <div class="sp-tag">Fictional players · Real rivalries</div>
+      <div class="sp-load"><div class="sp-bar"><i id="m-sp-bar"></i></div><div class="sp-prompt" id="m-sp-prompt">Loading</div></div>
+      <div class="sp-ver">${VERSION_LABEL}</div>
+    </div>
+    <div class="mwrap">
+      <section class="scr scr-home">
+        <header>
+          <h1>ARCADE CRICKET <span class="ver">${VERSION_LABEL}</span></h1>
+          <div class="tag">Fictional players · Real rivalries</div>
+        </header>
+        <div class="modes">
+          <div class="mode quick" id="m-quick">
+            <div class="q-teams"><img id="m-q-a" alt="" /><span>v</span><img id="m-q-b" alt="" /></div>
+            <div class="q-info"><span class="mt">Quick match</span><span class="q-sum" id="m-q-sum"></span></div>
+            <div class="q-btns"><div id="m-qleague" class="seg" role="group" aria-label="Team type"></div><select id="m-qvenue" class="sel venue-sel" aria-label="Ground"></select><button id="m-play" class="play">Play match <kbd>Space</kbd></button><button id="m-setup" class="seg-btn">Change setup</button></div>
+          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
+        </div>
+        <div id="m-record" class="rec"></div>
+      </section>
+      <section class="scr scr-setup">
+        <div class="shead"><button class="back" id="m-back-setup">&larr; Back</button><h1>Match setup</h1>
+          <div class="tabs" id="m-tabs" role="tablist"><button data-tab="teams" class="on" role="tab"><kbd>1</kbd> Teams</button><button data-tab="ground" role="tab"><kbd>2</kbd> Ground</button><button data-tab="rules" role="tab"><kbd>3</kbd> Rules</button></div>
+        </div>
+        <div class="pane" data-pane="teams">
+          <div class="cols">
+            <section class="left">
+              <div id="m-league" class="seg" role="group" aria-label="Team type"></div>
+              <h2>Your team</h2>
+              <div id="m-teams" class="grid"></div>
+              <h2>Opponent</h2>
+              <div id="m-opp" class="chips"></div>
+              <h2>Who to watch</h2>
+              <div id="m-keys" class="keys"></div>
+            </section>
+            <section class="right">
+              <h2 id="m-squad-title">Squad</h2>
+              <table id="m-squad"></table>
+              <div class="legend">BAT = timing window · PWR = shot power · BWL = bowling quality</div>
+            </section>
+          </div>
+        </div>
+        <div class="pane" data-pane="ground">
+          <div class="gwrap">
+            <div class="gcard">
+              <div class="gart" id="m-gart"></div>
+              <div class="gmeta"><b id="m-gname"></b><span id="m-gsub"></span><div class="gtags" id="m-gtags"></div>
+                <div class="opt"><span>Ground</span><select id="m-venue" class="sel venue-sel" aria-label="Ground"></select></div></div>
+            </div>
+            <div class="gcol">
+              <div class="orow"><div class="oh"><b>Time of day</b><small id="h-time"></small></div><div id="m-time" class="seg"></div></div>
+              <div class="orow"><div class="oh"><b>Weather</b><small id="h-weather"></small></div><div id="m-weather" class="seg" title="Weather changes the swing, seam, turn and bounce, and the light, sky and rain."></div></div>
+              <h2>What the pitch does to the ball</h2>
+              <div id="m-gauges" class="gauges"></div>
+              <div id="m-gline" class="gline"></div>
+            </div>
+          </div>
+        </div>
+        <div class="pane" data-pane="rules">
+          <div class="rules">
+            <div class="orow"><div class="oh"><b>Overs</b><small id="h-overs"></small></div><div id="m-overs" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Difficulty</b><small id="h-diff"></small></div><div id="m-diff" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Pace between balls</b><small id="h-pace"></small></div><div id="m-pace" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Decision review (DRS)</b><small id="h-drs"></small></div><div id="m-drs" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Broadcast cards</b><small id="h-gfx"></small></div><div id="m-gfx" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Landing marker</b><small id="h-marker"></small></div><div id="m-marker" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Camera</b><small id="h-camera"></small></div><div id="m-camera" class="seg"></div></div>
+          </div>
+        </div>
+        <footer class="sumbar">
+          <div class="sumtext"><div id="m-sum" class="sum"></div><button type="button" id="m-tip" class="tipline" title="Next tip"></button></div>
+          <button id="m-play2" class="play">Play match <kbd>Space</kbd></button>
+        </footer>
+      </section>
+      <section class="scr scr-settings">
+        <div class="shead"><button class="back" id="m-back-settings">&larr; Back</button><h1>Settings</h1></div>
+        <div class="setlist">
+          <div class="srow"><div><b>Sound</b><small>Effects and crowd. M toggles it anywhere.</small></div><div class="seg"><button id="m-sound"></button></div></div>
+          <div class="srow"><div><b>Crowd</b><small>Volume of the crowd noise.</small></div><div id="m-crowd" class="seg"></div></div>
+          <div class="srow"><div><b>Crowd detail</b><small>How lively the stands look: sides stand and groan, flags, waves. Low draws fewer people and no flags. Separate from graphics quality.</small></div><div id="m-cdetail" class="seg"></div></div>
+          <div class="srow"><div><b>Ground</b><small>Which of the stadiums you play in, or Random. Each city also suggests its own time of day.</small></div><select id="m-svenue" class="sel venue-sel" aria-label="Ground"></select></div>
+          <div class="srow"><div><b>Graphics quality</b><small>Auto picks for your computer and steps down if frames get slow. L shows the frame-time overlay in a match.</small></div><div id="m-quality" class="seg"></div></div>
+          <div class="srow"><div><b>Motion</b><small>Reduced halves camera shake and flashes.</small></div><div id="m-motion" class="seg"></div></div>
+        </div>
+      </section>
+    </div>`;
+
+  const $ = (id) => root.querySelector(id);
+
+  function renderTeams() {
+    $('#m-teams').innerHTML = teamsOf(cfg.league).map((t) => `
+      <button class="card ${t.id === cfg.user ? 'on' : ''}" data-id="${t.id}" aria-pressed="${t.id === cfg.user}">
+        <img src="${flagDataURL(t.id)}" alt="${t.name} flag" />
+        <span class="nm">${t.name}</span>
+        <span class="st">${stars(t.strength)}</span>
+      </button>`).join('');
+  }
+  function renderOpp() {
+    $('#m-opp').innerHTML = teamsOf(cfg.league).map((t) => `
+      <button class="chip ${t.id === cfg.opp ? 'on' : ''}" data-id="${t.id}" ${t.id === cfg.user ? 'disabled' : ''}
+        title="${t.name}" aria-label="${t.name}" aria-pressed="${t.id === cfg.opp}">
+        <img src="${flagDataURL(t.id)}" alt="" /><span>${t.id}</span>
+      </button>`).join('');
+  }
+  function renderSquad() {
+    const { team, players } = makeRoster(cfg.user);
+    $('#m-squad-title').innerHTML = `<img class="mini" src="${flagDataURL(team.id)}" alt="" /> ${team.name} squad <small>(batting order)</small>`;
+    const bar = (v) => `<span class="bar" style="--v:${v}%"><i>${v}</i></span>`;
+    $('#m-squad').innerHTML =
+      '<tr><th></th><th>Player</th><th>Role</th><th>BAT</th><th>PWR</th><th>BWL</th></tr>' +
+      players.map((p, i) => `<tr><td class="n">${i + 1}</td><td class="pn">${p.name}</td><td class="r">${ROLE[p.role]}${p.type ? ' · ' + p.type : ''}</td>` +
+        `<td>${bar(p.bat)}</td><td>${bar(p.power)}</td><td>${bar(p.bowl)}</td></tr>`).join('');
+    renderSetupInfo();
+  }
+  // ---- v8.2: the setup screen explains the depth: who to watch, what the ground does, what each option changes, a tip
+  let setupTab = 'teams', tipIdx = Math.floor(Math.random() * TIPS.length);
+  function setTab(t) {
+    if (!['teams', 'ground', 'rules'].includes(t)) return;
+    setupTab = t;
+    root.querySelectorAll('#m-tabs button').forEach((b) => { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+    root.querySelectorAll('.scr-setup .pane').forEach((p) => { p.hidden = p.dataset.pane !== t; });
+  }
+  function keysHtml(id) {
+    const r = squadReport(makeRoster(id)); if (!r) return '';
+    const t = teamById(id);
+    const bowlers = r.attack.slice(0, 5).map((a) => `<li><b>${a.short}</b> <small>${a.type}${a.gift ? ' · ' + a.gift.toLowerCase() : ''}</small></li>`).join('');
+    return `<div class="key"><div class="kh"><img src="${flagDataURL(id)}" alt="" /> <b>${t.name}</b></div>` +
+      `<div class="kl">Best bat: <b>${r.bestBat.short}</b> (BAT ${r.bestBat.bat}) · Hardest hitter: <b>${r.power.short}</b> (PWR ${r.power.power})</div>` +
+      `<div class="kl">Attack: ${r.line}</div><ul>${bowlers}</ul></div>`;
+  }
+  function renderSetupInfo() {
+    const keys = $('#m-keys'); if (!keys) return;
+    keys.innerHTML = keysHtml(cfg.user) + keysHtml(cfg.opp);
+    // ground card and what the pitch does
+    const v = venueById(cfg.venue), rep = groundReport(cfg.venue, cfg.weather);
+    $('#m-gart').innerHTML = v ? sceneSvg(v, cfg.time) : '<div class="grand">🎲</div>';
+    $('#m-gname').textContent = v ? v.city : 'Random ground';
+    $('#m-gsub').textContent = v ? `${v.name} · ${v.country}` : 'A different ground each match';
+    $('#m-gtags').innerHTML = v ? [...venueTags(v), cfg.time].map((t) => `<i>${t}</i>`).join('') : '';
+    $('#m-gauges').innerHTML = rep.random ? '<div class="gnone">Pick a ground to see its swing, seam, turn, bounce and pace.</div>' : rep.gauges.map((g) => {
+      const half = Math.abs(g.fill - 0.5) * 100, side = g.pct >= 0 ? 'pos' : 'neg';
+      return `<div class="gauge"><span class="gl">${g.label}</span><span class="gb"><i class="mid"></i><i class="gf ${side}" style="${g.pct >= 0 ? 'left:50%' : `right:50%`};width:${half}%"></i></span><span class="gv">${g.pct > 0 ? '+' : ''}${g.pct}%</span></div>`;
+    }).join('');
+    $('#m-gline').textContent = [rep.line, rep.weatherLine].filter(Boolean).join(' ');
+    $('#h-time').textContent = OPTION_HELP.time[cfg.time] || '';
+    $('#h-weather').textContent = weatherHelp(cfg.weather);
+    $('#h-overs').textContent = OPTION_HELP.overs[cfg.overs] || '';
+    $('#h-diff').textContent = OPTION_HELP.difficulty[cfg.difficulty] || '';
+    $('#h-pace').textContent = OPTION_HELP.pace[cfg.pace] || '';
+    $('#h-drs').textContent = OPTION_HELP.drs[cfg.drs] || '';
+    $('#h-gfx').textContent = OPTION_HELP.gfx[cfg.gfx] || '';
+    $('#h-marker').textContent = OPTION_HELP.marker[cfg.marker] || '';
+    $('#h-camera').textContent = OPTION_HELP.camera[getCamera ? getCamera() : 'classic'] || '';
+    $('#m-sum').textContent = setupSummary(cfg, (d) => difficultyOf(d).label) + ' · ' + (v ? v.city : 'Random ground') + ' · ' + cfg.time + (cfg.weather !== 'clear' ? ' · ' + WEATHER[cfg.weather].label : '');
+    $('#m-tip').textContent = 'Tip: ' + tipAt(tipIdx);
+  }
+  function seg(el, items, current, set) {
+    el.innerHTML = items.map(([v, label]) => `<button data-v="${v}" class="${String(v) === String(current) ? 'on' : ''}">${label}</button>`).join('');
+    el.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      sound?.init(); sound?.ui();
+      set(b.dataset.v);
+    };
+  }
+
+  // ---- v7.8: ground picker (card grid with a painted preview of each ground)
+  let pickerEl = null;
+  function openVenuePicker(sel) {
+    if (!pickerEl) {
+      const st = document.createElement('style');
+      st.textContent = `
+        .venue-btn{display:flex;align-items:baseline;gap:8px;min-width:190px;padding:8px 12px;background:var(--glass);color:#fff;border:1px solid var(--line);border-radius:10px;font:600 14px system-ui,sans-serif;cursor:pointer;text-align:left}
+        .venue-btn:hover{border-color:var(--accent)}.venue-btn small{opacity:.65;font-weight:500}.venue-btn i{margin-left:auto;font-style:normal;opacity:.7}
+        #vp{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(4,8,16,.72);backdrop-filter:blur(6px)}
+        #vp.open{display:flex}
+        #vp .vp-box{width:min(980px,94vw);max-height:90vh;display:flex;flex-direction:column;background:#0f1724;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);color:#fff}
+        #vp .vp-head{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+        #vp .vp-head h3{margin:0;font:700 18px system-ui,sans-serif;flex:none}
+        #vp input{flex:1;min-width:0;padding:9px 12px;background:#18243a;color:#fff;border:1px solid var(--line);border-radius:10px;font:500 14px system-ui,sans-serif}
+        #vp .vp-x{background:transparent;color:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;font:600 13px system-ui,sans-serif}
+        #vp .vp-grid{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:16px 18px 20px;overflow:auto}
+        #vp .vp-card{flex:none;display:flex;flex-direction:column;padding:0;background:#16213a;color:#fff;border:2px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;font:inherit;transition:transform .12s,border-color .12s}
+        #vp .vp-card:hover,#vp .vp-card:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}
+        #vp .vp-card.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(120,230,160,.25)}
+        #vp .vp-art{flex:none;width:100%;aspect-ratio:16/9;overflow:hidden}#vp .vp-art svg{display:block;width:100%;height:100%}
+        #vp .vp-rand{flex:none;aspect-ratio:16/9;width:100%;display:flex;align-items:center;justify-content:center;font-size:44px;background:linear-gradient(135deg,#243a66,#3b2a5e)}
+        #vp .vp-meta{padding:9px 11px 11px}#vp .vp-meta b{display:block;font:700 15px system-ui,sans-serif}
+        #vp .vp-meta span{display:block;opacity:.7;font:500 12px system-ui,sans-serif;margin-top:2px}
+        #vp .vp-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+        #vp .vp-cond i{background:rgba(120,190,255,.2)}
+        #vp .vp-tags i{font-style:normal;font:600 10.5px system-ui,sans-serif;letter-spacing:.04em;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.1)}
+        #vp .vp-cont{grid-column:1/-1;margin:10px 0 0;padding-bottom:5px;border-bottom:1px solid var(--line);font:700 15px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+        #vp .vp-country{grid-column:1/-1;margin:2px 0 -2px;font:600 13px system-ui,sans-serif;opacity:.75}
+        #vp .vp-none{padding:30px;opacity:.7;text-align:center;grid-column:1/-1}`;
+      document.head.appendChild(st);
+      pickerEl = document.createElement('div');
+      pickerEl.id = 'vp';
+      pickerEl.innerHTML = '<div class="vp-box"><div class="vp-head"><h3>Choose a ground</h3><input type="search" placeholder="Search city, country or ground" aria-label="Search grounds"><button class="vp-x" type="button">Close <kbd>Esc</kbd></button></div><div class="vp-grid"></div></div>';
+      document.body.appendChild(pickerEl);
+    }
+    const grid = pickerEl.querySelector('.vp-grid'), input = pickerEl.querySelector('input');
+    const close = () => { pickerEl.classList.remove('open'); document.removeEventListener('keydown', onKey, true); };
+    const choose = (id) => {
+      sel.value = id; close(); sel.dispatchEvent(new Event('change'));
+      const v = venueById(id); // v8.4: fly down from the country map to the city (not for Random)
+      if (v) playMapZoom(v, { reduced: cfg.motion === 'reduced' });
+    };
+    const draw = () => {
+      const q = input.value, cards = [];
+      if (matchesQuery({ city: 'random', country: 'surprise', name: 'any ground', id: 'random' }, q)) {
+        cards.push(`<button class="vp-card ${cfg.venue === 'random' ? 'on' : ''}" data-id="random" type="button"><div class="vp-rand">🎲</div><div class="vp-meta"><b>Random ground</b><span>A different ground each match</span></div></button>`);
+      }
+      const card = (v) => `<button class="vp-card ${cfg.venue === v.id ? 'on' : ''}" data-id="${v.id}" type="button"><div class="vp-art">${sceneSvg(v)}</div><div class="vp-meta"><b>${v.city}</b><span>${v.name} · ${v.country}</span><div class="vp-tags">${venueTags(v).map((t) => `<i>${t}</i>`).join('')}<i>${(v.defaultTime || 'day')}</i></div><div class="vp-tags vp-cond">${conditionTags(v).map((t) => `<i>${t}</i>`).join('')}</div></div></button>`;
+      // v8.4: grouped by continent, then country, each A to Z
+      for (const g of groupVenues(VENUES.filter((x) => matchesQuery({ ...x, continent: continentOf(x) }, q)))) {
+        cards.push(`<h4 class="vp-cont">${g.label}</h4>`);
+        for (const c of g.countries) { cards.push(`<h5 class="vp-country">${c.country}</h5>`); for (const v of c.venues) cards.push(card(v)); }
+      }
+      grid.innerHTML = cards.join('') || '<div class="vp-none">No ground matches that search.</div>';
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.target !== input) e.stopPropagation(); // the menu's own keys (Space, digits) must not fire behind the picker
+    };
+    input.value = '';
+    input.oninput = draw;
+    input.onkeydown = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
+    input.onkeyup = (e) => e.stopPropagation();
+    pickerEl.querySelector('.vp-x').onclick = close;
+    pickerEl.onclick = (e) => { if (e.target === pickerEl) close(); const c = e.target.closest('.vp-card'); if (c) { sound?.ui(); choose(c.dataset.id); } };
+    draw();
+    document.addEventListener('keydown', onKey, true);
+    pickerEl.classList.add('open');
+    setTimeout(() => input.focus(), 30);
+  }
+  function renderOptions() {
+    seg($('#m-overs'), [[2, '2'], [5, '5'], [10, '10']], cfg.overs, (v) => { cfg.overs = Number(v); persist(); renderOptions(); renderRecord(); });
+    seg($('#m-diff'), DIFFICULTY_IDS.map((id) => [id, difficultyOf(id).label]), cfg.difficulty, (v) => { cfg.difficulty = v; persist(); renderOptions(); renderRecord(); });
+    // v7.4: the Ground picker lives on the Quick match card, in Match setup and in Settings; all three stay in step
+    document.querySelectorAll('select.venue-sel').forEach((sel) => {
+      if (!sel.options.length) {
+        sel.innerHTML = '<option value="random">Random ground</option>' + groupVenues(VENUES).map((g) => `<optgroup label="${g.label}">` + g.countries.flatMap((c) => c.venues.map((v) => `<option value="${v.id}">${c.country} · ${v.city} · ${v.name}</option>`)).join('') + '</optgroup>').join('');
+        sel.onchange = () => {
+          sound?.init(); sound?.ui();
+          cfg.venue = normalizeVenue(sel.value);
+          const v = venueById(cfg.venue);
+          if (v) cfg.time = v.defaultTime; // each ground suggests its own time of day; the Time buttons still override
+          persist(); renderOptions(); onVenue?.(cfg.venue); onWeather?.(cfg.weather); onPreview?.(cfg.time);
+        };
+        sel.addEventListener('click', (e) => e.stopPropagation());
+        sel.addEventListener('keydown', (e) => e.stopPropagation()); // arrow keys and Space belong to the dropdown, not the menu
+        // v7.8: the native dropdown is replaced by a button that opens a card grid; the select stays as the hidden source of truth
+        sel.style.display = 'none';
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'venue-btn';
+        btn.addEventListener('click', (e) => { e.stopPropagation(); sound?.init(); sound?.ui(); openVenuePicker(sel); });
+        btn.addEventListener('keydown', (e) => e.stopPropagation());
+        sel.after(btn);
+      }
+      sel.value = cfg.venue;
+      if (sel.nextElementSibling && sel.nextElementSibling.classList.contains('venue-btn')) {
+        const v = venueById(cfg.venue);
+        sel.nextElementSibling.innerHTML = v ? `<b>${v.city}</b><small>${v.country}</small><i>▾</i>` : '<b>Random ground</b><small>surprise me</small><i>▾</i>';
+      }
+    });
+    seg($('#m-time'), [['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']], cfg.time, (v) => {
+      cfg.time = v; persist(); renderOptions(); onPreview?.(v);
+    });
+    { // v8.1.1: only the weather this ground allows (any, when the ground is random: it is cut down to what the draw allows at the start)
+      const vv = venueById(cfg.venue), ok = vv ? vv.weather : WEATHER_IDS;
+      cfg.weather = normalizeWeather(cfg.weather, ok);
+      seg($('#m-weather'), ok.map((id) => [id, WEATHER[id].label]), cfg.weather, (v) => { cfg.weather = normalizeWeather(v, ok); persist(); renderOptions(); onWeather?.(cfg.weather); });
+    }
+    seg($('#m-crowd'), [['off', 'Off'], ['low', 'Low'], ['normal', 'Normal']], cfg.crowd, (v) => {
+      cfg.crowd = v; persist(); applyCrowd(); renderOptions();
+    });
+    if (getCrowdDetail) seg($('#m-cdetail'), CROWD_DETAILS.map((v) => [v, CROWD_DETAIL_LABEL[v]]), getCrowdDetail(), (v) => { onCrowdDetail?.(v); renderOptions(); });
+    seg($('#m-marker'), MARKER_SETTINGS.map((v) => [v, MARKER_LABEL[v]]), cfg.marker, (v) => { cfg.marker = normalizeMarker(v); persist(); renderOptions(); });
+    seg($('#m-gfx'), GFX_SETTINGS.map((v) => [v, GFX_LABEL[v]]), cfg.gfx, (v) => { cfg.gfx = normalizeGfx(v); persist(); renderOptions(); });
+    seg($('#m-drs'), DRS_SETTINGS.map((v) => [v, DRS_LABEL[v]]), cfg.drs, (v) => { cfg.drs = normalizeDrs(v); persist(); renderOptions(); });
+    seg($('#m-pace'), PACES.map((v) => [v, PACE_LABEL[v]]), cfg.pace, (v) => { cfg.pace = normalizePace(v); persist(); renderOptions(); });
+    if (getCamera) seg($('#m-camera'), CAMERAS.map((v) => [v, CAMERA_LABEL[v]]), getCamera(), (v) => { onCamera?.(v); renderOptions(); });
+    if (getQuality) seg($('#m-quality'), QUALITY_SETTINGS.map((v) => [v, QUALITY_LABEL[v]]), getQuality(), (v) => { onQuality?.(v); renderOptions(); });
+    seg($('#m-motion'), [['full', 'Full'], ['reduced', 'Reduced']], cfg.motion, (v) => { cfg.motion = v === 'reduced' ? 'reduced' : 'full'; persist(); renderOptions(); });
+    $('#m-sound').textContent = sound?.muted ? 'Off' : 'On';
+    $('#m-sound').className = sound?.muted ? '' : 'on';
+    renderSetupInfo();
+  }
+  const persist = () => { store.set(cfg); try { renderHome(); } catch {} };
+
+  function renderRecord() {
+    const r = getRecord ? getRecord() : null;
+    if (!r || !r.played) {
+      $('#m-record').innerHTML = '<h2>Your record</h2><div class="recline">No matches played yet. Win the toss, set a target, chase one down.</div>';
+      return;
+    }
+    const st = r.streak > 0 ? `W${r.streak}` : r.streak < 0 ? `L${-r.streak}` : '-';
+    const d = r.byDifficulty[cfg.difficulty];
+    $('#m-record').innerHTML = '<h2>Your record</h2>' +
+      `<div class="recgrid"><div><b>${r.played}</b>Played</div><div><b>${r.won}</b>Won</div><div><b>${r.lost}</b>Lost</div><div><b>${r.tied}</b>Tied</div><div><b>${winPercent(r)}%</b>Win rate</div></div>` +
+      `<div class="recline">Streak ${st} · ${difficultyOf(cfg.difficulty).label}: ${d.won}W ${d.lost}L ${d.tied}T · best score (${cfg.overs} ov): <b>${r.best[String(cfg.overs)] || 0}</b></div>`;
+  }
+
+  $('#m-teams').onclick = (e) => {
+    const b = e.target.closest('.card'); if (!b) return;
+    sound?.init(); sound?.ui(true);
+    cfg.user = b.dataset.id;
+    if (cfg.opp === cfg.user) cfg.opp = teamsOf(cfg.league).find((t) => t.id !== cfg.user).id;
+    persist(); renderTeams(); renderOpp(); renderSquad();
+    if (suggestHome()) refreshGround();
+  };
+  // an IPL side suggests its home ground (the ground picker still overrides it)
+  function suggestHome() {
+    const hv = venueById(homeGroundOf(cfg.user));
+    if (!hv) return false;
+    cfg.venue = hv.id; cfg.time = hv.defaultTime; persist();
+    return true;
+  }
+  function refreshGround() { renderOptions(); onVenue?.(cfg.venue); onWeather?.(cfg.weather); onPreview?.(cfg.time); }
+  const picks = {};
+  function setLeague(v) {
+    const lg = normalizeLeague(v); if (lg === cfg.league) return;
+    picks[cfg.league] = { user: cfg.user, opp: cfg.opp }; // each league remembers its own pair while the menu is open
+    cfg.league = lg;
+    const list = teamsOf(lg), was = picks[lg];
+    cfg.user = was ? was.user : list[0].id;
+    cfg.opp = was ? was.opp : list[1].id;
+    const moved = suggestHome();
+    persist(); renderLeague(); renderTeams(); renderOpp(); renderSquad();
+    if (moved) refreshGround();
+  }
+  function renderLeague() {
+    for (const id of ['#m-league', '#m-qleague']) seg($(id), LEAGUES.map((l) => [l, LEAGUE_LABEL[l]]), cfg.league, setLeague);
+  }
+  $('#m-opp').onclick = (e) => {
+    const b = e.target.closest('.chip'); if (!b || b.disabled) return;
+    sound?.init(); sound?.ui();
+    cfg.opp = b.dataset.id; persist(); renderOpp(); renderSetupInfo();
+  };
+  $('#m-tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; sound?.init(); sound?.ui(); setTab(b.dataset.tab); };
+  $('#m-tip').onclick = () => { tipIdx++; sound?.ui(); renderSetupInfo(); };
+  $('#m-help').onclick = () => { sound?.init(); sound?.ui(); onHelp?.(); };
+  $('#m-sound').onclick = () => {
+    sound?.init();
+    sound?.toggleMute();
+    sound?.ui();
+    renderOptions();
+  };
+  const startNets = (mode) => { sound?.init(); sound?.ui(true); persist(); onPractice?.({ ...cfg }, mode); };
+  $('#m-nets-bat').addEventListener('click', () => startNets('bat'));
+  $('#m-nets-bowl').addEventListener('click', () => startNets('bowl'));
+  const start = () => { sound?.init(); sound?.ui(true); persist(); onStart({ ...cfg }); };
+  $('#m-play').onclick = start;
+  $('#m-play2').onclick = start;
+
+  const renderHome = () => {
+    const a = $('#m-q-a'), b2 = $('#m-q-b');
+    a.src = flagDataURL(cfg.user); b2.src = flagDataURL(cfg.opp);
+    { const v = venueById(cfg.venue); $('#m-q-sum').textContent = setupSummary(cfg, (d) => difficultyOf(d).label) + ' · ' + (v ? v.city : 'Random ground'); }
+  };
+  let screen = 'home';
+  let splashT0 = 0, splashRaf = 0, splashReady = false, splashDone = false;
+  const go = (action) => {
+    const to = nextScreen(screen, action);
+    if (to === screen) return;
+    screen = to;
+    root.dataset.screen = screen;
+    document.body.classList.toggle('splashing', screen === 'splash');
+    if (screen === 'home') { renderHome(); renderRecord(); }
+    if (screen !== 'splash') cancelAnimationFrame(splashRaf);
+  };
+  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } };
+  const splashLetters = [...root.querySelectorAll('.sp-l')];
+  function splashFrame(now) {
+    if (screen !== 'splash') return;
+    if (!splashT0) splashT0 = now;
+    const m = splashModel((now - splashT0) / 1000, { ready: splashReady, reduced: cfg.motion === 'reduced', letters: splashLetters.length });
+    splashLetters.forEach((el, i) => el.classList.toggle('in', i < m.reveal));
+    $('#m-sp-bar').style.width = `${Math.round(m.progress * 100)}%`;
+    if (m.canContinue && !splashDone) { splashDone = true; $('#m-sp-prompt').textContent = 'Press any key or click'; root.classList.add('sp-ready'); }
+    splashRaf = requestAnimationFrame(splashFrame);
+  }
+  const startSplash = () => {
+    setScreen('splash'); splashDone = false; splashT0 = 0; root.classList.remove('sp-ready');
+    $('#m-sp-prompt').textContent = 'Loading';
+    splashRaf = requestAnimationFrame(splashFrame);
+  };
+  $('#m-splash').addEventListener('click', () => { if (splashDone) { sound?.init(); sound?.ui(true); go('continue'); } });
+  $('#m-setup').onclick = () => { sound?.init(); sound?.ui(); go('setup'); };
+  $('#m-settings').onclick = () => { sound?.init(); sound?.ui(); go('settings'); };
+  $('#m-back-setup').onclick = () => { sound?.ui(); go('back'); };
+  $('#m-back-settings').onclick = () => { sound?.ui(); go('back'); };
+
+  renderLeague(); renderTeams(); renderOpp(); renderSquad(); renderOptions(); renderRecord(); renderHome(); setTab('teams');
+  root.dataset.screen = 'home';
+  onPreview?.(cfg.time);
+  onWeather?.(cfg.weather);
+
+  return {
+    get config() { return { ...cfg }; },
+    get screen() { return screen; },
+    start,
+    // 'splash' | 'home' | 'setup' | 'settings'
+    go: (name) => (name === 'splash' ? startSplash() : setScreen(name)),
+    setReady() { splashReady = true; },
+    // Menu key handling: returns true when the key was used (Space/Enter plays, Escape goes back, any key ends the splash).
+    onKey(key) {
+      if (screen === 'setup' && ['1', '2', '3'].includes(key)) { setTab(['teams', 'ground', 'rules'][+key - 1]); sound?.ui(); return true; }
+      const a = menuKeyAction(screen, key);
+      if (a === 'continue') { if (splashDone) { sound?.init(); sound?.ui(true); go('continue'); } return true; }
+      if (a === 'play') { start(); return true; }
+      if (a === 'back') { sound?.ui(); go('back'); return true; }
+      return false;
+    },
+    show() { root.classList.add('show'); document.body.classList.add('in-menu'); if (screen !== 'splash') setScreen('home'); renderOptions(); renderRecord(); renderHome(); },
+    hide() { root.classList.remove('show'); document.body.classList.remove('in-menu'); },
+    refresh: renderOptions,
+    setTime(v) { cfg.time = v; persist(); renderOptions(); },
+  };
+}

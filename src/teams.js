@@ -1,0 +1,270 @@
+import { rand } from './rng.js';
+// Major international sides with simplified SVG flags and procedurally generated
+// *fictional* squads. Pure data/logic (no DOM) so it can be unit tested in node.
+// All player names are invented combinations; any resemblance to real people is coincidental.
+
+// ---------------------------------------------------------------- SVG helpers
+function star(cx, cy, R, n = 5, fill = '#fff', stroke = 'none', sw = 0) {
+  const r = n === 5 ? R * 0.382 : R * 0.45;
+  const pts = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / n;
+    const rad = i % 2 === 0 ? R : r;
+    pts.push(`${(cx + Math.cos(a) * rad).toFixed(2)},${(cy + Math.sin(a) * rad).toFixed(2)}`);
+  }
+  return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+}
+
+function unionJack(x, y, w, h) {
+  return (
+    `<g transform="translate(${x} ${y}) scale(${w / 60} ${h / 30})">` +
+    `<rect width="60" height="30" fill="#012169"/>` +
+    `<path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/>` +
+    `<path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="2"/>` +
+    `<path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/>` +
+    `<path d="M30 0V30M0 15H60" stroke="#c8102e" stroke-width="6"/></g>`
+  );
+}
+
+const svg = (body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">${body}</svg>`;
+
+function indiaFlag() {
+  let spokes = '';
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    spokes += `<line x1="30" y1="20" x2="${(30 + Math.cos(a) * 4.6).toFixed(2)}" y2="${(20 + Math.sin(a) * 4.6).toFixed(2)}" stroke="#000080" stroke-width="0.4"/>`;
+  }
+  return svg(
+    `<rect width="60" height="13.4" fill="#ff9933"/><rect y="13.3" width="60" height="13.4" fill="#fff"/>` +
+    `<rect y="26.6" width="60" height="13.4" fill="#138808"/>` +
+    `<circle cx="30" cy="20" r="4.8" fill="none" stroke="#000080" stroke-width="0.8"/>${spokes}`
+  );
+}
+
+const FLAGS = {
+  IND: indiaFlag,
+  AUS: () =>
+    svg(
+      `<rect width="60" height="40" fill="#012169"/>${unionJack(0, 0, 30, 20)}` +
+      star(15, 31, 5.5, 7) + star(44, 9, 2.4, 7) + star(52, 18, 2.4, 7) + star(44, 30, 2.4, 7) +
+      star(37, 19, 2.4, 7) + star(46, 20, 1.2, 5)
+    ),
+  ENG: () =>
+    svg(`<rect width="60" height="40" fill="#fff"/><rect x="25.5" width="9" height="40" fill="#ce1124"/><rect y="15.5" width="60" height="9" fill="#ce1124"/>`),
+  PAK: () =>
+    svg(
+      `<rect width="60" height="40" fill="#01411c"/><rect width="15" height="40" fill="#fff"/>` +
+      `<circle cx="38" cy="20" r="10" fill="#fff"/><circle cx="41.5" cy="18" r="8.6" fill="#01411c"/>` +
+      star(45, 14, 3.4, 5)
+    ),
+  RSA: () =>
+    svg(
+      `<rect width="60" height="20" fill="#de3831"/><rect y="20" width="60" height="20" fill="#002395"/>` +
+      `<path d="M0 0L24 20L0 40M24 20H60" fill="none" stroke="#fff" stroke-width="12"/>` +
+      `<path d="M0 0L24 20L0 40M24 20H60" fill="none" stroke="#007a4d" stroke-width="7"/>` +
+      `<polygon points="0,3 0,37 17,20" fill="#ffb612"/><polygon points="0,7 0,33 12.5,20" fill="#000"/>`
+    ),
+  NZL: () =>
+    svg(
+      `<rect width="60" height="40" fill="#012169"/>${unionJack(0, 0, 30, 20)}` +
+      star(45, 8, 3, 5, '#cc142b', '#fff', 0.7) + star(38, 19, 2.8, 5, '#cc142b', '#fff', 0.7) +
+      star(54, 17, 2.8, 5, '#cc142b', '#fff', 0.7) + star(45, 31, 3.4, 5, '#cc142b', '#fff', 0.7)
+    ),
+  SRI: () =>
+    svg(
+      `<rect width="60" height="40" fill="#ffbe29"/><rect x="1.6" y="1.6" width="56.8" height="36.8" fill="#8d153a"/>` +
+      `<rect x="4" y="5" width="6" height="30" fill="#00534e"/><rect x="10" y="5" width="6" height="30" fill="#eb7400"/>` +
+      `<circle cx="38" cy="20" r="9.5" fill="#ffbe29"/><circle cx="38" cy="20" r="6.2" fill="#8d153a"/>` +
+      `<circle cx="38" cy="20" r="3.2" fill="#ffbe29"/>`
+    ),
+  BAN: () =>
+    svg(`<rect width="60" height="40" fill="#006a4e"/><circle cx="26" cy="20" r="9" fill="#f42a41"/>`),
+  WIN: () =>
+    svg(
+      `<rect width="60" height="40" fill="#7b0041"/><circle cx="30" cy="20" r="13" fill="#ffd100"/>` +
+      `<path d="M30 33V19M30 19L21 14M30 19L39 14M30 19L23 23M30 19L37 23M30 19V10" stroke="#17703a" stroke-width="2.2" stroke-linecap="round" fill="none"/>`
+    ),
+  AFG: () =>
+    svg(
+      `<rect width="20" height="40" fill="#000"/><rect x="20" width="20" height="40" fill="#d32011"/><rect x="40" width="20" height="40" fill="#007a36"/>` +
+      `<circle cx="30" cy="20" r="7" fill="none" stroke="#fff" stroke-width="1.4"/><rect x="27" y="17" width="6" height="5" fill="#fff"/>` +
+      `<rect x="29" y="14" width="2" height="3" fill="#fff"/>`
+    ),
+};
+
+// v8.6: franchise league ("IPL" mode). Every name, crest and player is invented; the crests are generated here, not copied.
+const CREST_STYLES = ['diagonal', 'band', 'chevron', 'split', 'sash', 'rays'];
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+function crest(t, style) {
+  const p = hex(t.primary), q = hex(t.secondary);
+  const deco = {
+    diagonal: `<polygon points="0,40 0,22 60,0 60,18" fill="${q}"/>`,
+    band: `<rect y="26" width="60" height="9" fill="${q}"/>`,
+    chevron: `<path d="M0 30L30 12L60 30V40L30 22L0 40Z" fill="${q}"/>`,
+    split: `<rect x="30" width="30" height="40" fill="${q}"/>`,
+    sash: `<polygon points="0,0 16,0 60,34 60,40 44,40 0,6" fill="${q}"/>`,
+    rays: [0, 1, 2, 3, 4, 5, 6].map((i) => `<polygon points="30,40 ${(i * 10).toFixed(0)},0 ${(i * 10 + 5).toFixed(0)},0" fill="${q}"/>`).join(''),
+  }[style];
+  return svg(`<rect width="60" height="40" fill="${p}"/>${deco}<circle cx="30" cy="20" r="11" fill="#101418" fill-opacity="0.82" stroke="#fff" stroke-width="1.2"/>` +
+    `<text x="30" y="24" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-weight="800" font-size="11" fill="#fff">${t.id}</text>`);
+}
+
+export const flagSvg = (id) => FLAGS[id]();
+export const flagDataURL = (id) => 'data:image/svg+xml;utf8,' + encodeURIComponent(flagSvg(id));
+
+// ---------------------------------------------------------------- teams
+// primary/secondary are kit colours; strength sets the overall rating level (0..1).
+export const TEAMS = [
+  { id: 'IND', name: 'India', primary: 0x1f6fe0, secondary: 0xff9933, strength: 0.82 },
+  { id: 'AUS', name: 'Australia', primary: 0xf2c200, secondary: 0x0b6b3a, strength: 0.84 },
+  { id: 'ENG', name: 'England', primary: 0x14306b, secondary: 0xd32030, strength: 0.80 },
+  { id: 'PAK', name: 'Pakistan', primary: 0x0b7a3b, secondary: 0xffffff, strength: 0.76 },
+  { id: 'RSA', name: 'South Africa', primary: 0x0a7a4a, secondary: 0xf4b400, strength: 0.78 },
+  { id: 'NZL', name: 'New Zealand', primary: 0x1b1b1f, secondary: 0xdcdcdc, strength: 0.76 },
+  { id: 'SRI', name: 'Sri Lanka', primary: 0x1b3f9a, secondary: 0xf2b705, strength: 0.70 },
+  { id: 'BAN', name: 'Bangladesh', primary: 0x0a8a5a, secondary: 0xe0303c, strength: 0.66 },
+  { id: 'WIN', name: 'West Indies', primary: 0x7b1b3c, secondary: 0xf2c200, strength: 0.68 },
+  { id: 'AFG', name: 'Afghanistan', primary: 0x1d4fb0, secondary: 0xd32011, strength: 0.70 },
+];
+// v8.6: ten invented franchises. Colours echo the real league's feel without copying any crest or name.
+export const IPL_TEAMS = [
+  { id: 'MUM', name: 'Mumbai Mariners', primary: 0x1c5fd0, secondary: 0xf2b300, strength: 0.80, home: 'mumbai' },
+  { id: 'CHE', name: 'Chennai Golden Lions', primary: 0xf6c31c, secondary: 0x1b4fa0, strength: 0.80, home: 'chennai' },
+  { id: 'KOL', name: 'Kolkata Night Hawks', primary: 0x4a2a7a, secondary: 0xe0b040, strength: 0.77, home: 'kolkata' },
+  { id: 'BLR', name: 'Bengaluru Red Falcons', primary: 0xc4161c, secondary: 0x1a1a1a, strength: 0.76, home: 'bangalore' },
+  { id: 'DEL', name: 'Delhi Dynamos', primary: 0x1f4fa8, secondary: 0xd02030, strength: 0.75, home: 'newdelhi' },
+  { id: 'HYD', name: 'Hyderabad Sunbirds', primary: 0xf08a1c, secondary: 0x1a1a1a, strength: 0.76, home: 'hyderabad' },
+  { id: 'PBK', name: 'Punjab Lancers', primary: 0xd02a34, secondary: 0xc8ccd2, strength: 0.74, home: 'mohali' },
+  { id: 'RAJ', name: 'Rajasthan Regals', primary: 0xe0508c, secondary: 0x2a4aa0, strength: 0.75, home: 'jaipur' },
+  { id: 'GUJ', name: 'Gujarat Thunder', primary: 0x1a2a52, secondary: 0x2ab0b8, strength: 0.78, home: 'ahmedabad' },
+  { id: 'LKO', name: 'Lucknow Nawabs', primary: 0x0f8f8a, secondary: 0xf08a2a, strength: 0.75, home: 'lucknow' },
+];
+IPL_TEAMS.forEach((t, i) => { FLAGS[t.id] = () => crest(t, CREST_STYLES[i % CREST_STYLES.length]); });
+
+export const LEAGUES = ['intl', 'ipl'];
+export const LEAGUE_LABEL = { intl: 'International', ipl: 'IPL' };
+export const normalizeLeague = (v) => (LEAGUES.includes(v) ? v : 'intl');
+/** The sides of one league (the menu lists only these). */
+export const teamsOf = (league) => (league === 'ipl' ? IPL_TEAMS : TEAMS);
+export const leagueOf = (id) => (IPL_TEAMS.some((t) => t.id === id) ? 'ipl' : 'intl');
+export const teamById = (id) => TEAMS.find((t) => t.id === id) || IPL_TEAMS.find((t) => t.id === id);
+/** The ground an IPL side suggests when you pick it (null for an international side). */
+export const homeGroundOf = (id) => (IPL_TEAMS.find((t) => t.id === id) || {}).home || null;
+
+// v8.6: invented shirt sponsors (no real brands), one per team, drawn on the chest by the code-made figures.
+export const SPONSORS = { IND: 'NOVAPAY', AUS: 'KORVEX', ENG: 'LUMENCO', PAK: 'ZEDRA', RSA: 'TALVIA', NZL: 'FERNOX', SRI: 'ORIBA', BAN: 'MERIDIA', WIN: 'SOLVANT', AFG: 'KAYRO',
+  MUM: 'AQUAVEX', CHE: 'SOLARA', KOL: 'NEXORA', BLR: 'VELTRIX', DEL: 'ORBITEL', HYD: 'LUMIQ', PBK: 'ZENTRA', RAJ: 'PRISMO', GUJ: 'KYNETA', LKO: 'DYNAVO' };
+export const sponsorFor = (id) => SPONSORS[id] || '';
+
+const NAMES = {
+  IND: ['Aarav Devansh Ishaan Kabir Mihir Nikhil Rudra Tanay Yash Vihaan Advait Parth Sahil Neel',
+        'Chandak Dhanraj Eknath Gadre Hegde Jagdale Kulkarni Lakhani Marathe Nadkarni Pathare Raikar Tendle Upadhye Wagle Zaveri Bhosale'],
+  AUS: ['Callum Declan Flynn Harlan Jarrah Lachlan Nash Riley Seth Tyson Zane Brodie Hayden Mitchell',
+        'Ashcroft Bellamy Carmody Dunstan Fairlie Gresham Hollis Kerrigan Marlowe Pemberton Quigley Rennick Sutherby Trevena Whitlock Yeoman'],
+  ENG: ['Alfie Barnaby Callan Digby Edmund Freddie Gideon Hugo Jasper Kit Linus Monty Rufus Toby',
+        'Ainsley Blackwood Cartmel Dunmore Everard Fenwick Garside Hartnell Ingleby Kettering Lambourne Merriweather Netherby Penrose Radley Stanhope Thorncroft'],
+  PAK: ['Adeel Danyal Faizan Hamza Jawad Mubashir Nauman Owais Sufyan Talha Waleed Zeeshan Kashif Shoaib',
+        'Abbasi Chaudhry Dastgir Gondal Hashmi Janjua Kakar Lodhi Mirza Niazi Qureshi Rajput Sethi Tanoli Warraich Bugti Cheema'],
+  RSA: ['Bram Cornelis Dewald Eben Francois Gerhard Hennie Jaco Kobus Lungile Mpho Neo Pieter Sipho Themba Wian',
+        'Coetzer Drotsky Engelbrecht Fourie Grobler Hattingh Joubert Kruger Lourens Mabaso Ndlovu Oosthuizen Prinsloo Retief Steenkamp Viljoen'],
+  NZL: ['Blair Cameron Dylan Ethan Finn Hemi Isaac Jamie Kaleb Liam Manu Nikau Rawiri Tane Wiremu',
+        'Ashby Brennan Carrington Dalziel Edmonds Gallagher Harawira Kereama Lindsay McAllister Pomare Rangihuna Toomey Whaanga Nathan Rowley'],
+  SRI: ['Chamath Dhanush Eshan Hasaru Isuru Janith Kavindu Lakshan Minod Nuwan Oshada Pasindu Ravindu Sadeera',
+        'Abeyratne Bandara Dissanayake Edirisinghe Fonseka Gunasekara Jayakody Karunathilake Liyanage Madugalle Nanayakkara Seneviratne Thilakaratne Weerakoon Wickramage'],
+  BAN: ['Arif Badhon Farhan Habib Imran Jubayer Kawsar Masud Naeem Rakib Shafin Tanvir Yeasin Zahid',
+        'Akhand Biswas Chowdhury Dewan Fakir Gazi Hawlader Khondaker Majumder Pramanik Talukdar Uddin Bhuiyan Mallick Sikder Mridha'],
+  WIN: ['Akeem Brandon Cordell Delroy Everton Fitzroy Garfield Jerome Kendal Lennox Marlon Nevin Orlando Tyrone Winston',
+        'Alleyne Boyce Daley Edghill Forde Gittens Ifill Jeffers Knight Lashley Millington Nurse Phillip Sealy Thorne Greaves'],
+  AFG: ['Abdullah Bashir Fawad Gul Ikram Javed Karim Latif Nasir Qais Rahmat Sediq Wafa Zalmai',
+        'Ahmadzai Barakzai Durrani Faizi Ghilzai Hotak Lodin Mangal Popalzai Rawan Safi Tokhi Wardak Zazai Sultani Mohmand'],
+};
+// v8.6: franchise squads mix home and overseas players; every name is an invented combination.
+const IPL_POOL = [
+  'Aarav Advait Arjun Dhruv Ishaan Kabir Mihir Nikhil Rudra Tanay Yash Vihaan Parth Sahil Neel Rohan Karan Varun Siddharth Aniket Callum Declan Riley Zane Bram Dewald Finn Hemi Akeem Jerome Qais Rahmat Lungile Kit Jasper Hamza Danyal',
+  'Chandak Dhanraj Gadre Hegde Jagdale Kulkarni Lakhani Marathe Nadkarni Pathare Raikar Tendle Upadhye Wagle Zaveri Bhosale Deshmukh Iyengar Naidu Rastogi Sethi Tomar Venkat Ashcroft Bellamy Carmody Coetzer Fourie Kruger Ndlovu Edghill Lashley Durrani Safi Penrose Stanhope Warraich Janjua',
+];
+for (const t of ['MUM', 'CHE', 'KOL', 'BLR', 'DEL', 'HYD', 'PBK', 'RAJ', 'GUJ', 'LKO']) NAMES[t] = IPL_POOL;
+
+// ---------------------------------------------------------------- rosters
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// Squad of 11 (5 batters, keeper, 2 all-rounders, 3 bowlers), sorted into a batting order,
+// plus a 5-man bowling attack (best bowlers first). Deterministic per team.
+export function makeRoster(teamId) {
+  const team = teamById(teamId);
+  if (!team) throw new Error(`Unknown team ${teamId}`);
+  const rnd = mulberry32(hashStr('roster:' + teamId));
+  const r = (lo, hi) => lo + rnd() * (hi - lo);
+  const [firstStr, lastStr] = NAMES[teamId];
+  const firsts = firstStr.split(' ');
+  const lasts = lastStr.split(' ');
+  // shuffle surnames so each player gets a unique one
+  for (let i = lasts.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [lasts[i], lasts[j]] = [lasts[j], lasts[i]];
+  }
+  const base = team.strength * 100;
+  const spec = [
+    ...Array(5).fill('bat'), 'keeper', 'allrounder', 'allrounder', 'bowler', 'bowler', 'bowler',
+  ];
+  let bowlerIdx = 0;
+  const players = spec.map((role, i) => {
+    const first = firsts[Math.floor(rnd() * firsts.length)];
+    const last = lasts[i];
+    let bat, power, bowl, type = null;
+    if (role === 'bat') { bat = base + 8 + r(-8, 8); power = base + r(-14, 12); bowl = r(8, 30); }
+    else if (role === 'keeper') { bat = base + r(-8, 6); power = base - 6 + r(-10, 8); bowl = r(5, 15); }
+    else if (role === 'allrounder') { bat = base - 6 + r(-8, 8); power = base - 4 + r(-10, 10); bowl = base - 4 + r(-8, 8); type = rnd() < 0.5 ? 'pace' : 'spin'; }
+    else { bat = r(15, 35); power = r(25, 50); bowl = base + 6 + r(-8, 8); type = bowlerIdx++ < 2 ? 'pace' : 'spin'; }
+    return {
+      name: `${first} ${last}`,
+      short: `${first[0]}. ${last}`,
+      role,
+      bat: Math.round(clamp(bat, 12, 96)),
+      power: Math.round(clamp(power, 12, 96)),
+      bowl: Math.round(clamp(bowl, 5, 96)),
+      type,
+    };
+  });
+  const order = [...players].sort((a, b) => b.bat - a.bat);
+  const attack = players.filter((p) => p.type).sort((a, b) => b.bowl - a.bowl);
+  return { team, players: order, attack };
+}
+
+// Bowling parameters for one delivery, derived from a bowler's rating (0..100) and type.
+export function bowlerProfile(p, rnd = rand) {
+  const a = p.bowl / 100;
+  const pace = p.type === 'pace';
+  return {
+    speed: pace ? 21 + 8 * a + (rnd() - 0.5) * 3 : 15 + 6 * a + (rnd() - 0.5) * 2,
+    lineSpread: 1.6 - 0.9 * a,                 // wider spread = less accurate
+    wideChance: 0.2 - 0.17 * a,
+    lengthMin: pace ? 2.2 : 3.0,
+    lengthMax: pace ? 8.2 : 6.2,
+  };
+}
+
+// Pick a kit colour for the fielding side that is distinguishable from the batting side.
+export function kitFor(team, other) {
+  const d = (a, b) => {
+    const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+    const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+    return Math.hypot(ar - br, ag - bg, ab - bb);
+  };
+  const shirt = d(team.primary, other.primary) > 90 ? team.primary : team.secondary;
+  return { shirt, helmet: shirt === team.primary ? team.secondary : team.primary };
+}

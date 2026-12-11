@@ -1,0 +1,22 @@
+{
+  "name": "cricket-game",
+  "version": "8.6.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "vite": "^8.4.0"
+  },
+  "allowScripts": {
+    "fsevents@2.3.3": true
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

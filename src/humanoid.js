@@ -1,0 +1,632 @@
+import * as THREE from 'three';
+import { finite, headLookAngles, stepHead } from './safe.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { stubbleColor } from './looks.js';
+
+// v7.1: every character registers a detail switch so the quality tier can change them all at once.
+let characterDetail = true;
+const rigDetail = new Set();
+export function setCharacterDetail(on) { characterDetail = !!on; for (const f of rigDetail) f(characterDetail); }
+
+// Articulated low-poly human. Torso/head are a normal hierarchy; arms and legs are
+// solved each frame with two-bone IK so hands can grip a bat and feet can stay planted.
+//
+// Local frame of `root`: +z = the way the figure faces, +x = the figure's LEFT, +y = up.
+
+const UP = new THREE.Vector3(0, 1, 0);
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+
+function placeLimb(mesh, a, b) {
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  _a.subVectors(b, a);
+  const len = _a.length();
+  const g = mesh.userData.g || 1;
+  mesh.scale.set(g, Math.max(len, 1e-4), g);
+  mesh.quaternion.setFromUnitVectors(UP, _a.normalize());
+}
+
+// Two-bone IK. Writes the (possibly clamped) end point into `hand` and the joint into `elbow`.
+function solveTwoBone(S, T, l1, l2, pole, elbow, hand) {
+  _a.subVectors(T, S);
+  let d = _a.length();
+  const maxD = l1 + l2 - 1e-3;
+  const minD = Math.abs(l1 - l2) + 1e-3;
+  d = Math.min(Math.max(d, minD), maxD);
+  const dir = _a.normalize().clone();
+  hand.copy(S).addScaledVector(dir, d);
+  const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  _b.copy(pole).addScaledVector(dir, -pole.dot(dir));
+  if (_b.lengthSq() < 1e-6) _b.set(0, -1, 0);
+  _b.normalize();
+  elbow.copy(S).addScaledVector(dir, along).addScaledVector(_b, h);
+}
+
+let _contactMat = null;
+function contactMat() { // a radial dark fade shared by every figure
+  if (_contactMat) return _contactMat;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+  grd.addColorStop(0, 'rgba(0,0,0,0.42)'); grd.addColorStop(0.55, 'rgba(0,0,0,0.2)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  _contactMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  return _contactMat;
+}
+
+// Soft rim light so the figures separate from the pitch and the crowd. v8.6 shading: the direct light also wraps a little past the
+// terminator (a half-Lambert, WRAP = 0.3), so the shadowed side of a body, limb or shirt is not flat and dark. `softLit` below gives
+// every other figure material the same treatment, so kit, hair and boots match.
+const WRAP = 0.3;
+const softOff = typeof location !== 'undefined' && /[?&]flatlight\b/.test(location.search); // `?flatlight` puts the old hard light back (a debugging aid)
+function addRim(mat, strength = 0.22) {
+  mat.userData.soft = true;
+  mat.onBeforeCompile = (sh) => {
+    if (!softOff) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>',
+      THREE.ShaderChunk.lights_lambert_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );',
+        `float dotNL = saturate( ( dot( geometryNormal, directLight.direction ) + ${WRAP.toFixed(2)} ) / ${(1 + WRAP).toFixed(2)} );`));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
+      `float rimF = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.5);
+       outgoingLight += vec3(1.0, 0.93, 0.82) * rimF * ${strength.toFixed(2)};
+       #include <opaque_fragment>`);
+  };
+  return mat;
+}
+
+// Canvas texture for the shirt back: surname over a big number.
+function drawBack(canvas, number, name, color) {
+  const g = canvas.getContext('2d');
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.fillStyle = color;
+  g.textAlign = 'center';
+  g.font = '700 26px system-ui, sans-serif';
+  g.fillText((name || '').toUpperCase().slice(0, 10), canvas.width / 2, 34);
+  g.font = '800 92px system-ui, sans-serif';
+  g.fillText(String(number ?? ''), canvas.width / 2, 120);
+}
+
+export function createHumanoid(scene, {
+  shirt = 0x2255cc, pants = 0xf2f2f2, skin = 0xe0b48f,
+  helmet = null, pads = false, shoes = 0x222222, gloves = false, hat = null,
+  hair = 0x2a1b12, trim = 0xffffff, number = null, name = '', beard = false,
+} = {}) {
+  const matShirt = addRim(new THREE.MeshLambertMaterial({ color: shirt }));
+  const matPants = addRim(new THREE.MeshLambertMaterial({ color: pants }));
+  const matSkin = addRim(new THREE.MeshLambertMaterial({ color: skin }), 0.14);
+  const matPad = addRim(new THREE.MeshLambertMaterial({ color: 0xf6f6f6 }), 0.1);
+  const matShoe = new THREE.MeshLambertMaterial({ color: shoes });
+  const matSole = new THREE.MeshLambertMaterial({ color: 0xf2f2f2 });
+  const matTrim = new THREE.MeshLambertMaterial({ color: trim });
+  const matHair = new THREE.MeshLambertMaterial({ color: hair });
+  const matEye = new THREE.MeshBasicMaterial({ color: 0x15100d });
+  const matStrap = new THREE.MeshLambertMaterial({ color: 0x2a2a2e });
+  // batters wear white gloves, keepers big cream ones, everyone else bare hands
+  const matGlove = new THREE.MeshLambertMaterial({ color: gloves ? 0xf2efe6 : pads ? 0xf4f4f4 : skin });
+  const cast = (m) => { m.castShadow = true; return m; };
+
+  const L = { upperArm: 0.38, foreArm: 0.36, thigh: 0.46, shin: 0.46 };
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const hips = new THREE.Group();
+  hips.position.y = 0.88;
+  root.add(hips);
+  const pelvis = cast(new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12), matPants));
+  pelvis.scale.set(1.15, 0.8, 0.85);
+  hips.add(pelvis);
+
+  const torso = new THREE.Group();
+  torso.rotation.order = 'YXZ';
+  hips.add(torso);
+  // v8.6 stylised body: a tapered chest (broad shoulders, narrower waist), round shoulders, a shirt hem over the trousers.
+  // Everything that should fatten with the player's build lives in `shell` (scaled in x and z).
+  const shell = new THREE.Group();
+  torso.add(shell);
+  const chest = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.5, 18), matShirt));
+  chest.position.y = 0.36;
+  chest.scale.set(1.1, 1, 0.72);
+  shell.add(chest);
+  const yoke = cast(new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), matShirt));
+  yoke.position.y = 0.61; yoke.scale.set(1.1, 0.4, 0.72);
+  shell.add(yoke);
+  const hem = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.19, 0.15, 18), matShirt));
+  hem.position.y = 0.14; hem.scale.set(1.1, 1, 0.74);
+  shell.add(hem);
+  const shoulderBalls = [-1, 1].map((sx) => {
+    const m = cast(new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 10), matShirt));
+    m.position.set(sx * 0.24, 0.585, 0); shell.add(m); return m;
+  });
+  // collar and two hoops of trim colour, plus the shirt back
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 6, 14), matTrim);
+  collar.position.y = 0.66; collar.rotation.x = Math.PI / 2; collar.scale.set(1.1, 1, 0.9);
+  torso.add(collar);
+  for (const y of [0.3, 0.37]) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.16 + (y - 0.11) / 0.5 * 0.06 + 0.004, 0.01, 4, 28), matTrim);
+    hoop.position.y = y; hoop.rotation.x = Math.PI / 2; hoop.scale.set(1.1, 0.73, 1);
+    shell.add(hoop);
+  }
+  // v8.6 slice 4: a V-neck placket in the trim colour on the chest front
+  for (const sx of [-1, 1]) {
+    const vb = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.11, 0.012), matTrim);
+    vb.position.set(sx * 0.034, 0.585, 0.157); vb.rotation.z = -sx * 0.5;
+    shell.add(vb);
+  }
+  const backCanvas = document.createElement('canvas');
+  backCanvas.width = 128; backCanvas.height = 128;
+  const backTex = new THREE.CanvasTexture(backCanvas);
+  backTex.colorSpace = THREE.SRGBColorSpace;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24),
+    new THREE.MeshBasicMaterial({ map: backTex, transparent: true, depthWrite: false }));
+  back.position.set(0, 0.44, -0.152);
+  back.rotation.y = Math.PI;
+  back.visible = number != null;
+  torso.add(back);
+  let backColor = '#ffffff';
+  if (number != null) { drawBack(backCanvas, number, name, backColor); backTex.needsUpdate = true; }
+
+  // v8.6 slice 4: a (fictional) sponsor across the chest, bent to follow the chest surface (radius about 0.2 at this height)
+  const spCanvas = document.createElement('canvas');
+  spCanvas.width = 256; spCanvas.height = 72;
+  const spTex = new THREE.CanvasTexture(spCanvas);
+  spTex.colorSpace = THREE.SRGBColorSpace;
+  const spGeo = new THREE.PlaneGeometry(0.27, 0.075, 12, 1);
+  { const pos = spGeo.attributes.position; // chest radius at y = 0.42, x scale 1.1, z scale 0.72
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i); pos.setZ(i, 0.72 * Math.sqrt(Math.max(0, 0.2 * 0.2 - (x / 1.1) ** 2)) + 0.004); }
+    spGeo.computeVertexNormals(); }
+  const sponsor = new THREE.Mesh(spGeo, new THREE.MeshBasicMaterial({ map: spTex, transparent: true, depthWrite: false }));
+  sponsor.position.y = 0.46; sponsor.visible = false;
+  shell.add(sponsor);
+  let sponsorText = '', sponsorColor = '#ffffff';
+  const drawSponsor = () => {
+    const g = spCanvas.getContext('2d');
+    g.clearRect(0, 0, 256, 72);
+    g.fillStyle = sponsorColor; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 54px system-ui, sans-serif';
+    g.fillText(sponsorText, 128, 38, 246);
+    spTex.needsUpdate = true;
+  };
+
+  const head = new THREE.Group();
+  head.position.y = 0.815;
+  head.scale.setScalar(1.24); // stylised: a bigger head reads better from the broadcast camera (v8.6 faces: 1.14 to 1.24)
+  head.rotation.order = 'YXZ';
+  torso.add(head);
+  head.add(cast(new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), matSkin)));
+  // ---- v7.1 face, hair and headgear. Features are merged per material so a character adds only a few draw calls.
+  const matWhite = new THREE.MeshBasicMaterial({ color: 0xf4f1ea });
+  const matMouth = new THREE.MeshBasicMaterial({ color: 0x4a1f1d });
+  const matBrow = new THREE.MeshLambertMaterial({ color: new THREE.Color(hair).multiplyScalar(0.6) }); // brows a shade darker than the hair so they read on pale and dark skin
+  const matStubble = new THREE.MeshLambertMaterial({ color: skin });
+  const matGrille = new THREE.MeshLambertMaterial({ color: 0x8a8f96 });
+  const matHairCap = new THREE.MeshLambertMaterial({ color: hair });
+  const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const at = (geo, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => {
+    _m4.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, 0, rz)), _s.set(sx, sy, sz));
+    return geo.clone().applyMatrix4(_m4);
+  };
+  // always returns a plain BufferGeometry (the body-swap code looks for TorusGeometry by type)
+  const merged = (geos) => mergeGeometries(geos.map((g) => (g.index ? g : g.toNonIndexed())));
+  const sph = (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const part = (geo, mat, parent = head) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
+
+  const eyes = new THREE.Group();
+  head.add(eyes);
+  // v8.6 faces: bolder features (about 30% bigger eyes and pupils, thicker brows, a wider mouth) so a head still reads at 15 to 20 m
+  part(merged([at(sph(0.031, 10, 8), -0.048, 0.0, 0.103, 1, 0.9, 0.55), at(sph(0.031, 10, 8), 0.048, 0.0, 0.103, 1, 0.9, 0.55)]), matWhite, eyes);
+  part(merged([at(sph(0.0165, 8, 6), -0.048, -0.002, 0.117), at(sph(0.0165, 8, 6), 0.048, -0.002, 0.117)]), matEye, eyes);
+  // v8.6 expressions: each brow is its own mesh so they can tilt and lift (inner end up = worried or sad, inner end down = angry or focused)
+  const brows = new THREE.Group(); head.add(brows);
+  const browL = new THREE.Mesh(box(0.066, 0.02, 0.016), matBrow), browR = new THREE.Mesh(box(0.066, 0.02, 0.016), matBrow);
+  browL.position.set(-0.05, 0.04, 0.111); browR.position.set(0.05, 0.04, 0.111);
+  browL.rotation.z = 0.14; browR.rotation.z = -0.14;
+  brows.add(browL, browR);
+  const mouthGeo = {
+    neutral: merged([at(box(0.052, 0.011, 0.012), 0, -0.058, 0.116)]),
+    smile: merged([at(new THREE.TorusGeometry(0.032, 0.007, 4, 8, Math.PI), 0, -0.04, 0.117, 1, 1, 1, 0, Math.PI)]),
+    // expression mouths (not personalities): a wide grin, an open roar, a frown and a tight line
+    grin: merged([at(new THREE.TorusGeometry(0.043, 0.009, 4, 10, Math.PI), 0, -0.034, 0.115, 1, 1, 1, 0, Math.PI)]),
+    open: merged([at(sph(0.034, 10, 8), 0, -0.062, 0.108, 1.15, 1.0, 0.35)]),
+    frown: merged([at(new THREE.TorusGeometry(0.03, 0.008, 4, 8, Math.PI), 0, -0.07, 0.116, 1, 1, 1, 0, 0)]),
+    tight: merged([at(box(0.036, 0.01, 0.012), 0, -0.058, 0.116)]),
+  };
+  const mouth = part(mouthGeo.neutral, matMouth);
+  let mouthBase = 'neutral';
+  part(merged([at(sph(0.025, 6, 5), -0.124, -0.005, -0.005, 0.5, 1, 0.8), at(sph(0.025, 6, 5), 0.124, -0.005, -0.005, 0.5, 1, 0.8)]), matSkin);
+  const nose = part(merged([at(sph(0.022, 8, 6), 0, 0, 0)]), matSkin);
+  nose.position.set(0, -0.02, 0.122);
+  const nape = new THREE.Mesh(new THREE.SphereGeometry(0.128, 12, 8, 0, Math.PI * 2, Math.PI * 0.32, Math.PI * 0.3), matHair);
+  nape.position.set(0, 0.0, -0.012);
+  nape.rotation.x = 0.35;
+  head.add(nape);
+  const stubble = part(new THREE.SphereGeometry(0.1275, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.3), matStubble);
+  stubble.position.set(0, 0, 0.004);
+  stubble.visible = false;
+  const beardMesh = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.32), matHair);
+  beardMesh.position.set(0, -0.015, 0.03);
+  beardMesh.visible = !!beard;
+  head.add(beardMesh);
+  // v8.6 beard styles besides the full beard: a goatee and a moustache
+  const goateeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), matHair);
+  goateeMesh.scale.set(1, 1.3, 0.9); goateeMesh.position.set(0, -0.088, 0.1); goateeMesh.visible = false;
+  head.add(goateeMesh);
+  const mousMesh = part(merged([at(box(0.04, 0.014, 0.014), -0.02, -0.032, 0.119, 1, 1, 1, 0, 0.18), at(box(0.04, 0.014, 0.014), 0.02, -0.032, 0.119, 1, 1, 1, 0, -0.18)]), matHair);
+  mousMesh.visible = false;
+  // hair: a cap of hair plus a few shapes per style; the cap is hidden under a helmet
+  const hairCap = part(new THREE.SphereGeometry(0.1305, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), matHairCap);
+  hairCap.position.y = 0.004;
+  // every head wears something (helmet, cap or hat), so styles show below the rim: sideburns, a longer back, or curls
+  const sideburns = [at(box(0.012, 0.06, 0.03), -0.12, -0.01, 0.045), at(box(0.012, 0.06, 0.03), 0.12, -0.01, 0.045)];
+  const curls = [];
+  for (let k = 0; k < 9; k++) { const a = (Math.PI * 0.4) + (k / 8) * Math.PI * 1.2; curls.push(at(sph(0.036, 6, 5), Math.sin(a) * 0.118, 0.0 + (k % 2) * 0.012, Math.cos(a) * 0.118)); }
+  const hairGeo = {
+    crop: merged(sideburns),
+    parted: merged([...sideburns, at(box(0.15, 0.075, 0.035), 0, -0.012, -0.118)]),
+    curly: merged([...sideburns, ...curls]),
+    long: merged([...sideburns, at(box(0.17, 0.16, 0.05), 0, -0.07, -0.108)]),
+    shaved: merged([at(box(0.001, 0.001, 0.001), 0, 0, 0)]),
+  };
+  const hairExtra = part(hairGeo.crop, matHair);
+  let hairStyle = 'crop';
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.14, 16), matSkin);
+  neck.position.y = 0.67;
+  torso.add(neck);
+  let helmetMat = null, capGroup = null, turbanGroup = null;
+  if (helmet !== null) {
+    const hm = new THREE.MeshLambertMaterial({ color: helmet });
+    helmetMat = hm;
+    const dome = cast(new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hm));
+    dome.position.y = 0.015;
+    head.add(dome);
+    // an open grille (peak, side rails and bars) so the face shows through; the old solid block hid it completely
+    const bars = [];
+    for (const y of [-0.02, -0.052, -0.084]) bars.push(at(box(0.17, 0.008, 0.01), 0, y, 0.132));
+    for (const x of [-0.04, 0.04]) bars.push(at(box(0.008, 0.075, 0.01), x, -0.052, 0.134));
+    for (const x of [-0.09, 0.09]) bars.push(at(box(0.01, 0.07, 0.03), x, -0.04, 0.115, 1, 1, 1, 0, x > 0 ? -0.35 : 0.35));
+    part(merged(bars), matGrille);
+    const peak = part(merged([at(box(0.2, 0.012, 0.06), 0, 0.062, 0.125, 1, 1, 1, -0.3)]), hm);
+    peak.castShadow = true;
+  } else if (hat !== null) {
+    const hm = new THREE.MeshLambertMaterial({ color: hat });
+    const brim = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.012, 16), hm));
+    brim.position.y = 0.07;
+    const crown = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.09, 14), hm));
+    crown.position.y = 0.115;
+    head.add(brim, crown);
+  } else {
+    capGroup = new THREE.Group(); head.add(capGroup);
+    const cap = cast(new THREE.Mesh(
+      new THREE.SphereGeometry(0.135, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), matShirt));
+    cap.position.y = 0.05; // v8.6: 3.5 cm higher so the forehead and brows show under it
+    capGroup.add(cap);
+    // a peak in the trim colour, and a trim band
+    const halfDisc = new THREE.CylinderGeometry(0.115, 0.115, 0.01, 12, 1, false, 0, Math.PI).rotateY(-Math.PI / 2);
+    part(merged([at(halfDisc, 0, 0.1, 0.1, 1, 1, 0.9, -0.2), at(new THREE.TorusGeometry(0.134, 0.006, 4, 16), 0, 0.088, 0, 1, 1, 1, Math.PI / 2)]), matTrim, capGroup); // v8.6: band and peak move up with the cap
+    // v8.6 turban (team colour): a wrapped dome with crossing bands and a front knot; shown instead of the cap by setKit({ headwear: 'turban' })
+    turbanGroup = new THREE.Group(); turbanGroup.visible = false; head.add(turbanGroup);
+    const tdome = cast(new THREE.Mesh(new THREE.SphereGeometry(0.142, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), matShirt));
+    tdome.scale.set(1.06, 1.12, 1.1); tdome.position.y = 0.04;
+    turbanGroup.add(tdome);
+    const bandGeos = [];
+    [[0.062, 0.14], [0.092, 0.132], [0.12, 0.112]].forEach(([y, r], k) => bandGeos.push(at(new THREE.TorusGeometry(r, 0.017, 6, 20), 0, y, 0.004, 1.02, 1.08, 1, Math.PI / 2 + (k % 2 ? 0.14 : -0.14), k % 2 ? 0.2 : -0.2)));
+    cast(part(merged(bandGeos), matShirt, turbanGroup));
+    part(merged([at(sph(0.042, 8, 6), 0, 0.15, 0.1, 1, 0.8, 0.7), at(new THREE.TorusGeometry(0.139, 0.005, 4, 16), 0, 0.052, 0.004, 1.02, 1.08, 1, Math.PI / 2)]), matTrim, turbanGroup);
+  }
+
+  // ---- look application (called from setKit; every field optional)
+  const mix3 = (a, b, t) => {
+    const ca = new THREE.Color(a), cb = new THREE.Color(b);
+    return ca.lerp(cb, t);
+  };
+  let skinNow = skin, hairNow = hair;
+  function applyFace() {
+    matStubble.color.set(stubbleColor(skinNow, hairNow, stubble.userData.level || 1));
+    matHairCap.color.copy(hairStyle === 'shaved' ? mix3(skinNow, hairNow, 0.45) : new THREE.Color(hairNow));
+  }
+  function setLook({ hairStyle: hs, stubble: st, brow, eyeGap, noseSize, mouth: mo } = {}) {
+    if (hs !== undefined && hairGeo[hs]) { hairStyle = hs; hairExtra.geometry = hairGeo[hs]; hairCap.scale.setScalar(hs === 'shaved' ? 0.975 : hs === 'curly' ? 1.06 : 1); }
+    if (st !== undefined) { stubble.userData.level = st; stubble.visible = st > 0 && detailOn && !beardMesh.visible; }
+    if (brow !== undefined) brows.scale.y = brow;
+    if (eyeGap !== undefined) eyes.scale.x = eyeGap;
+    if (noseSize !== undefined) nose.scale.setScalar(noseSize);
+    if (mo !== undefined && mouthGeo[mo]) { mouthBase = mo; if (faceNow === 'neutral') mouth.geometry = mouthGeo[mo]; }
+    hairCap.visible = false; // always under headgear; styles are drawn by hairExtra
+    applyFace();
+  }
+  // v7.1 quality: Low skips the fine face detail (whites of the eyes, stubble, hair shapes, mouth)
+  let detailOn = characterDetail;
+  function setDetail(on) {
+    detailOn = !!on;
+    eyes.children[0].visible = detailOn;
+    mouth.visible = detailOn;
+    hairExtra.visible = detailOn;
+    stubble.visible = detailOn && (stubble.userData.level || 0) > 0 && !beardMesh.visible;
+  }
+  rigDetail.add(setDetail);
+  setDetail(detailOn);
+
+  const shoulderLocal = { R: new THREE.Vector3(-0.24, 0.6, 0), L: new THREE.Vector3(0.24, 0.6, 0) };
+  const hipLocal = { R: new THREE.Vector3(-0.12, 0, 0), L: new THREE.Vector3(0.12, 0, 0) };
+
+  // v8.6 smoothing: limbs are lathes with a shaped profile (t = 0 at the start joint, 1 at the end joint; the mesh's +y runs
+  // start to end, and placeLimb scales y by the segment length), 16 sides, smooth normals.
+  const limb = (r, mat, shape) => {
+    const pts = [new THREE.Vector2(0, -0.5)];
+    const N = 8;
+    for (let i = 0; i <= N; i++) { const t = i / N; pts.push(new THREE.Vector2(r * (typeof shape === 'function' ? shape(t) : shape), t - 0.5)); }
+    pts.push(new THREE.Vector2(0, 0.5));
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 12), mat); m.castShadow = true; scene.add(m); return m;
+  };
+  const PROFILE = {
+    upperArm: (t) => 1 - 0.28 * t + 0.1 * Math.sin(Math.PI * Math.min(1, t * 1.2)),   // deltoid, a little biceps, slim above the elbow
+    foreArm: (t) => 0.98 - 0.36 * t + 0.14 * Math.sin(Math.PI * Math.min(1, t * 1.15)), // fuller near the elbow, narrow at the wrist
+    thigh: (t) => 1 - 0.3 * t + 0.06 * Math.sin(Math.PI * t),                         // wide at the hip, narrowing to the knee
+    shin: (t) => 0.82 + 0.3 * Math.sin(Math.PI * Math.min(1, t * 1.9)) * (1 - 0.35 * t) - 0.3 * t * t, // calf, then the ankle
+    pad: (t) => 0.9 + 0.1 * Math.sin(Math.PI * t),                                    // a batter's pad: nearly straight
+  };
+  const ball = (r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), mat); m.castShadow = true; scene.add(m); return m; };
+  const handR_ = gloves ? 0.105 : 0.078;
+  const parts = {
+    upperArmR: limb(0.075, matShirt, PROFILE.upperArm), foreArmR: limb(0.062, matSkin, PROFILE.foreArm), handR: ball(handR_, matGlove),
+    upperArmL: limb(0.075, matShirt, PROFILE.upperArm), foreArmL: limb(0.062, matSkin, PROFILE.foreArm), handL: ball(handR_, matGlove),
+    thighR: limb(0.108, matPants, PROFILE.thigh), shinR: limb(pads ? 0.1 : 0.084, pads ? matPad : matPants, pads ? PROFILE.pad : PROFILE.shin),
+    thighL: limb(0.108, matPants, PROFILE.thigh), shinL: limb(pads ? 0.1 : 0.084, pads ? matPad : matPants, pads ? PROFILE.pad : PROFILE.shin),
+  };
+  // elbow and knee balls hide the gap where two tapered segments meet
+  const joint = (r, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat); m.castShadow = true; scene.add(m); return m; };
+  const jointBalls = {
+    elbowR: joint(0.062, matSkin), elbowL: joint(0.062, matSkin),
+    kneeR: joint(pads ? 0.001 : 0.082, matPants), kneeL: joint(pads ? 0.001 : 0.082, matPants),
+  };
+  if (pads) { jointBalls.kneeR.visible = false; jointBalls.kneeL.visible = false; }
+  // v8.6 slice 4: a sleeve trim band at the end of each upper arm, and (for players without pads) a trouser side stripe on thigh and shin
+  for (const ua of [parts.upperArmR, parts.upperArmL]) {
+    const cuffTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.059, 0.1, 14), matTrim);
+    cuffTrim.position.y = 0.4;
+    ua.add(cuffTrim);
+  }
+  const stripes = {};
+  if (!pads) {
+    for (const k of ['thighR', 'shinR', 'thighL', 'shinL']) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.014, 1, 0.034), matTrim);
+      scene.add(m); stripes[k] = m;
+    }
+  }
+  const bootGeo = () => mergeGeometries([
+    new THREE.BoxGeometry(0.125, 0.085, 0.2).translate(0, 0, -0.03).toNonIndexed(),
+    new THREE.SphereGeometry(0.0625, 10, 8).scale(1, 0.8, 1.35).translate(0, -0.003, 0.085).toNonIndexed(),
+  ]);
+  const shoeR = cast(new THREE.Mesh(bootGeo(), matShoe));
+  const shoeL = cast(new THREE.Mesh(bootGeo(), matShoe));
+  for (const sh of [shoeR, shoeL]) {
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.3), matSole);
+    sole.position.set(0, -0.045, 0.02);
+    sh.add(sole);
+  }
+  scene.add(shoeR, shoeL);
+  const matGuard = addRim(new THREE.MeshLambertMaterial({ color: 0xd9d2bd }), 0.1); // cream, so the thigh guard shows against white trousers
+  if (pads) { // straps and a knee roll so the pads read as pads
+    for (const sh of [parts.shinR, parts.shinL]) {
+      for (const y of [-0.2, 0.05]) {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.05, 0.235), matStrap);
+        strap.position.y = y;
+        sh.add(strap);
+      }
+      const roll = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.14, 0.2), matPad);
+      roll.position.y = 0.4;
+      sh.add(roll);
+      // v8.6 slice 4: a dark toe cap, a third strap and a trim band so the pad has an end and a top
+      const toeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.1, 0.07, 14), matStrap);
+      toeCap.position.y = -0.47;
+      const strap3 = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.05, 0.235), matStrap);
+      strap3.position.y = 0.26;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.104, 0.102, 0.06, 14), matTrim);
+      band.position.y = 0.16;
+      sh.add(toeCap, strap3, band);
+    }
+    // thigh guard: a pale sleeve over the upper thigh, with a dark top edge
+    for (const th of [parts.thighR, parts.thighL]) {
+      const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.11, 0.5, 14), matGuard);
+      guard.position.y = 0.08;
+      const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.118, 0.04, 14), matStrap);
+      edge.position.y = 0.33;
+      th.add(guard, edge);
+    }
+  }
+  if (pads || gloves) { // glove cuffs: a flared dark-banded cuff at the wrist end of each forearm
+    for (const fa of [parts.foreArmR, parts.foreArmL]) {
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.26, 14), matGlove);
+      cuff.position.y = 0.4;
+      const bandC = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.071, 0.05, 14), matStrap);
+      bandC.position.y = 0.28;
+      fa.add(cuff, bandC);
+    }
+  }
+
+  const poleArmR = new THREE.Vector3(-0.7, -0.7, -0.2);
+  const poleArmL = new THREE.Vector3(0.7, -0.7, -0.2);
+  const tmp = {
+    S: new THREE.Vector3(), T: new THREE.Vector3(), E: new THREE.Vector3(),
+    H: new THREE.Vector3(), P: new THREE.Vector3(), Q: new THREE.Quaternion(),
+  };
+
+  const joints = { armL: { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() }, armR: { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() }, legL: { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() }, legR: { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() } };
+
+  function solveArm(side, target) {
+    const S = tmp.S.copy(shoulderLocal[side]);
+    torso.localToWorld(S);
+    if (target) tmp.T.copy(target); // already world
+    else tmp.T.set(side === 'R' ? -0.12 : 0.12, -0.62, 0.05).applyMatrix4(torso.matrixWorld).setY(S.y - 0.6);
+    torso.getWorldQuaternion(tmp.Q);
+    tmp.P.copy(side === 'R' ? poleArmR : poleArmL).applyQuaternion(tmp.Q);
+    solveTwoBone(S, tmp.T, L.upperArm, L.foreArm, tmp.P, tmp.E, tmp.H);
+    { const j = joints['arm' + side]; j.a.copy(S); j.b.copy(tmp.E); j.c.copy(tmp.H); }
+    placeLimb(parts['upperArm' + side], S, tmp.E);
+    placeLimb(parts['foreArm' + side], tmp.E, tmp.H);
+    parts['hand' + side].position.copy(tmp.H);
+    jointBalls['elbow' + side].position.copy(tmp.E);
+  }
+
+  // v8.6: a thin trim strip along the outer side of a leg segment (a, b in world space; tmp.Q is the root's world rotation)
+  const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _sm = new THREE.Matrix4();
+  function placeStripe(m, a, b, side, off, g) {
+    _sy.subVectors(b, a); const len = _sy.length(); _sy.normalize();
+    _sx.set(side === 'R' ? -1 : 1, 0, 0).applyQuaternion(tmp.Q);
+    _sx.addScaledVector(_sy, -_sx.dot(_sy)).normalize();
+    _sz.crossVectors(_sx, _sy);
+    _sm.makeBasis(_sx, _sy, _sz);
+    m.quaternion.setFromRotationMatrix(_sm);
+    m.position.copy(a).add(b).multiplyScalar(0.5).addScaledVector(_sx, off * g);
+    m.scale.set(1, Math.max(len, 1e-4), 1);
+  }
+
+  function solveLeg(side, footWorld, poleWorld) {
+    const Hh = tmp.S.copy(hipLocal[side]);
+    hips.localToWorld(Hh);
+    const ankle = tmp.T.copy(footWorld).setY(footWorld.y + 0.07);
+    solveTwoBone(Hh, ankle, L.thigh, L.shin, poleWorld, tmp.E, tmp.H);
+    { const j = joints['leg' + side]; j.a.copy(Hh); j.b.copy(tmp.E); j.c.copy(tmp.H); }
+    placeLimb(parts['thigh' + side], Hh, tmp.E);
+    placeLimb(parts['shin' + side], tmp.E, tmp.H);
+    jointBalls['knee' + side].position.copy(tmp.E);
+    if (stripes['thigh' + side]) {
+      root.getWorldQuaternion(tmp.Q);
+      placeStripe(stripes['thigh' + side], Hh, tmp.E, side, 0.092, parts['thigh' + side].userData.g || 1);
+      placeStripe(stripes['shin' + side], tmp.E, tmp.H, side, 0.082, parts['shin' + side].userData.g || 1);
+    }
+    const shoe = side === 'R' ? shoeR : shoeL;
+    shoe.position.set(tmp.H.x, Math.max(0.035, footWorld.y + 0.035), tmp.H.z);
+    shoe.quaternion.copy(root.quaternion);
+  }
+
+  const wp = { handR: new THREE.Vector3(), handL: new THREE.Vector3(), footR: new THREE.Vector3(), footL: new THREE.Vector3(), pole: new THREE.Vector3() };
+
+  // pose fields (all in root-local space): hipsY, hipsX, yaw, pitch, roll,
+  // handR / handL (Vector3 or null), footR / footL (Vector3), lookAt (world Vector3 or null)
+  let headYaw = 0, headPitch = 0;
+  // v8.6 expressions. `setFace(name)` picks a target; brows and eyes ease toward it in `update`, the mouth swaps at once.
+  //  r: brow tilt (+ inner end up, - inner end down), dy: brow lift, sy: eye openness (a squint for joy, anger and focus).
+  const FACES = {
+    neutral: { r: 0.14, dy: 0, sy: 1, mouth: null },
+    joy: { r: 0.04, dy: 0.012, sy: 0.82, mouth: 'grin' },
+    roar: { r: -0.32, dy: -0.004, sy: 0.7, mouth: 'open' },
+    sad: { r: 0.38, dy: 0.004, sy: 0.95, mouth: 'frown' },
+    focus: { r: -0.1, dy: -0.006, sy: 0.8, mouth: 'tight' },
+  };
+  let faceNow = 'neutral';
+  const faceCur = { r: 0.14, dy: 0, sy: 1 };
+  function setFace(name) {
+    if (!FACES[name] || name === faceNow) return;
+    faceNow = name;
+    const f = FACES[name];
+    mouth.geometry = mouthGeo[f.mouth || mouthBase];
+  }
+  function faceStep(dt) {
+    const f = FACES[faceNow], k = 1 - Math.exp(-dt * 14);
+    faceCur.r += (f.r - faceCur.r) * k; faceCur.dy += (f.dy - faceCur.dy) * k; faceCur.sy += (f.sy - faceCur.sy) * k;
+    browL.rotation.z = faceCur.r; browR.rotation.z = -faceCur.r;
+    browL.position.y = browR.position.y = 0.04 + faceCur.dy;
+    eyes.scale.y = faceCur.sy;
+  }
+
+  function update(pose) {
+    faceStep(Number.isFinite(pose.dt) && pose.dt > 0 ? Math.min(pose.dt, 0.1) : 1 / 60);
+    // Every pose value is checked: a single NaN would otherwise stick in the rig and make a body part vanish.
+    hips.position.set(finite(pose.hipsX), finite(pose.hipsY, 0.88), finite(pose.hipsZ));
+    torso.rotation.set(finite(pose.pitch), finite(pose.yaw), finite(pose.roll));
+    root.updateMatrixWorld(true);
+
+    let look = null;
+    if (pose.lookAt) look = headLookAngles(torso.worldToLocal(tmp.P.copy(pose.lookAt)), head.position.y);
+    // smooth the head so it tracks rather than snaps
+    ({ yaw: headYaw, pitch: headPitch } = stepHead({ yaw: headYaw, pitch: headPitch }, look, pose.dt));
+    head.rotation.set(headPitch, headYaw, 0);
+    root.updateMatrixWorld(true);
+
+    solveArm('R', pose.handR ? root.localToWorld(wp.handR.copy(pose.handR)) : null);
+    solveArm('L', pose.handL ? root.localToWorld(wp.handL.copy(pose.handL)) : null);
+
+    root.localToWorld(wp.footR.copy(pose.footR));
+    root.localToWorld(wp.footL.copy(pose.footL));
+    // Knees point the way the figure faces (+z local), slightly outward.
+    root.getWorldQuaternion(tmp.Q);
+    wp.pole.set(-0.15, 0.1, 1).applyQuaternion(tmp.Q);
+    solveLeg('R', wp.footR, wp.pole);
+    wp.pole.set(0.15, 0.1, 1).applyQuaternion(tmp.Q);
+    solveLeg('L', wp.footL, wp.pole);
+  }
+
+  // v8.6 build: height scales the whole figure (root, bone lengths, shoes and the scene-level limbs), girth fattens the
+  // chest, arms, legs and hands. Both are small (height 0.95..1.06, girth 0.9..1.15) and come from the player's name.
+  const L0 = { ...L };
+  let heightNow = 1, girthNow = 1;
+  function applyBuild(h = heightNow, g = girthNow) {
+    heightNow = h; girthNow = g;
+    root.scale.setScalar(h);
+    for (const k of Object.keys(L0)) L[k] = L0[k] * h;
+    shell.scale.set(g, 1, g);
+    back.position.z = -0.152 * g;
+    shoulderLocal.R.x = -0.24 * g; shoulderLocal.L.x = 0.24 * g;
+    for (const k of Object.keys(parts)) {
+      const m = parts[k];
+      if (k.startsWith('hand')) m.scale.setScalar(h * (0.7 + 0.3 * g));
+      else m.userData.g = h * g;
+    }
+    for (const m of Object.values(jointBalls)) m.scale.setScalar(h * g);
+    shoeR.scale.setScalar(h); shoeL.scale.setScalar(h);
+  }
+
+  // Recolour the kit at runtime (any field optional). Hex numbers or CSS colours.
+  function setKit({ shirt: s, pants: p, helmet: h, skin: k, hair: hr, trim: tr, number: n, name: nm, beard: bd, numColor, hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth, height, girth, headwear, beardStyle, sponsor: sp } = {}) {
+    if (height !== undefined || girth !== undefined) applyBuild(height ?? heightNow, girth ?? girthNow);
+    if (s !== undefined) matShirt.color.set(s);
+    if (p !== undefined) matPants.color.set(p);
+    if (h !== undefined && helmetMat) helmetMat.color.set(h);
+    if (k !== undefined) { matSkin.color.set(k); skinNow = k; if (!gloves && !pads) matGlove.color.set(k); }
+    if (hr !== undefined) { matHair.color.set(hr); matBrow.color.set(hr).multiplyScalar(0.6); hairNow = hr; }
+    if (tr !== undefined) matTrim.color.set(tr);
+    if (bd !== undefined) beardMesh.visible = !!bd;
+    if (beardStyle !== undefined) { beardMesh.visible = beardStyle === 'full'; goateeMesh.visible = beardStyle === 'goatee'; mousMesh.visible = beardStyle === 'moustache'; }
+    if (headwear !== undefined && capGroup) { capGroup.visible = headwear !== 'turban'; turbanGroup.visible = headwear === 'turban'; }
+    setLook({ hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth });
+    if (numColor !== undefined) backColor = numColor;
+    if (sp !== undefined || numColor !== undefined) {
+      if (sp !== undefined) sponsorText = sp;
+      if (numColor !== undefined) sponsorColor = typeof numColor === 'number' ? '#' + numColor.toString(16).padStart(6, '0') : numColor;
+      sponsor.visible = !!sponsorText;
+      if (sponsorText) drawSponsor();
+    }
+    if (n !== undefined || nm !== undefined || numColor !== undefined) {
+      if (n !== undefined) number = n;
+      if (nm !== undefined) name = nm;
+      back.visible = number != null;
+      if (number != null) { drawBack(backCanvas, number, name, backColor); backTex.needsUpdate = true; }
+    }
+  }
+
+  // v7.2: hide or show the whole character. The limbs and shoes live in the scene, not under `root`, so hiding the root alone
+  // left floating arms and legs behind (seen in the nets).
+  // v8.6 shading: every figure material gets the soft light, and a faint contact shadow sits under the feet so players are grounded
+  // even where the sun shadow falls away from them.
+  const soften = (o) => { if (o.material && o.material.isMeshLambertMaterial && !o.material.userData.soft) addRim(o.material); };
+  root.traverse(soften);
+  for (const m of [...Object.values(parts), ...Object.values(jointBalls), ...Object.values(stripes), shoeR, shoeL]) { soften(m); m.traverse(soften); }
+  {
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0).rotateX(-Math.PI / 2), contactMat());
+    blob.position.y = 0.03; blob.renderOrder = 1; blob.userData.contact = true;
+    root.add(blob);
+  }
+  let shown = true;
+  const sceneMeshes = [...Object.values(parts), ...Object.values(jointBalls), ...Object.values(stripes), shoeR, shoeL];
+  function setVisible(on) {
+    if (on === shown) return;
+    shown = on; root.visible = on;
+    for (const m of sceneMeshes) { if (!on) { m.userData.wasVisible = m.visible; m.visible = false; } else m.visible = m.userData.wasVisible !== false; }
+  }
+
+  return { root, hips, torso, head, update, setKit, setFace, get face() { return faceNow; }, setVisible, sceneMeshes, lengths: L, joints };
+}
