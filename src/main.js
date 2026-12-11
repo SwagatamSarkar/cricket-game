@@ -7,7 +7,7 @@ import { batterMood, walkStyle, fielderWicketMode, bowlerWicketStyle, groanCrew,
 import { createStadium, TIMES } from './stadium.js';
 import { SoundFX } from './audio.js';
 import { TUTORIAL, TUTORIAL_KEY, normalizeRole, parseSeen, tutorialDue, stepAfter } from './tutorial.js';
-import { teamById, makeRoster, bowlerProfile, kitFor, flagDataURL, sponsorFor } from './teams.js';
+import { teamById, makeRoster, bowlerProfile, kitFor, flagDataURL, sponsorFor, patternFor } from './teams.js';
 import { pickVariation, displayKmh, userSpinVariation, userPaceVariation, paceRisk, bowlerGifts, giftText, PACE_KINDS, PACE_BALL_LABEL, SPIN_KINDS, SPIN_AMOUNTS, SPIN_LABEL, AMOUNT_LABEL, FLIGHT_LABEL, stepList } from './bowling.js';
 import { deliveryRating, batterHint } from './bowlfeedback.js';
 import { NetCoach, hintsEnabled } from './nethints.js';
@@ -58,6 +58,8 @@ import { strengthsFor, battingFit, explainShot, lengthBand, NEUTRAL_STRENGTHS } 
 import { aiMoveEdgeOf } from './edges.js';
 import { MatchStats, oversFromBalls, dismissalText } from './stats.js';
 import { chartRecord, chartTiles } from './charts.js';
+import { boundaryLevel, wicketReaction, milestoneLevel, bowlerMilestoneLevel, noiseLevel, suspenseSeconds } from './crowdaudio.js';
+import { normalizeCommentary, ballLine, overLine } from './commentary.js';
 import { normalizeGfx, HatTrick, batMilestone, bowlMilestone, wicketCard, batMilestoneCard, bowlMilestoneCard, hatTrickCard, batterIntroCard, bowlerIntroCard, projectedScore } from './gfx.js';
 import { mountCharts, renderLive } from './chartpanel.js';
 import { paceWall } from './framepace.js';
@@ -712,6 +714,16 @@ const innings = new Innings({ overs: 5, wickets: WICKETS });
 const hatTrick = new HatTrick(); // v8.4
 const gfxOn = () => !practiceOn && !!cfg && cfg.gfx !== 'off' && !(dbg.v8off && dbg.v8off.gfx);
 const showCard = (c) => showLower(c.k, c.t, c.s, c);
+// v8.7: the commentary ticker (display only: wall-clock timers are fine, nothing here reaches the sim)
+const commentaryOn = () => !practiceOn && !!cfg && cfg.commentary !== 'off' && !(dbg.v8off && dbg.v8off.commentary);
+let tickerTimer = 0;
+function say(text) {
+  const el = $('ticker');
+  if (!el || !text) return;
+  el.textContent = text; el.classList.add('show');
+  clearTimeout(tickerTimer);
+  tickerTimer = setTimeout(() => el.classList.remove('show'), 6500);
+}
 const stand = new Partnership(); // v8.3: the current stand and the best of the innings
 // v8.4: decision review. drsLeft: reviews left this innings for the batting side (against an out) and the fielding side (against a not-out)
 let drsLeft = freshReviews(), drsRun = null;
@@ -891,9 +903,9 @@ function setupSides() {
   battingRoster = makeRoster(batId);
   bowlingRoster = makeRoster(fieldId);
 
-  for (const b of batters) b.setKit({ shirt: battingTeam.primary, helmet: battingTeam.secondary, trim: battingTeam.secondary, numColor: battingTeam.secondary, sponsor: sponsorFor(battingTeam.id) });
+  for (const b of batters) b.setKit({ shirt: battingTeam.primary, helmet: battingTeam.secondary, trim: battingTeam.secondary, numColor: battingTeam.secondary, sponsor: sponsorFor(battingTeam.id), pattern: patternFor(battingTeam.id) });
   const fk = kitFor(fieldingTeam, battingTeam);
-  const fkit = { shirt: fk.shirt, trim: fieldingTeam.secondary, numColor: fieldingTeam.secondary, sponsor: sponsorFor(fieldingTeam.id) };
+  const fkit = { shirt: fk.shirt, trim: fieldingTeam.secondary, numColor: fieldingTeam.secondary, sponsor: sponsorFor(fieldingTeam.id), pattern: patternFor(fieldingTeam.id) };
   bowlerAnim.setKit(fkit);
   const squad = bowlingRoster.players;
   const wk = squad.find((p) => p.role === 'keeper') || squad[10];
@@ -929,7 +941,7 @@ function setupSides() {
 function newMatch(c) {
   practiceOn = false;
   hideNets();
-  cfg = { ...c, difficulty: DIFFICULTIES[c.difficulty] ? c.difficulty : 'medium', pace: normalizePace(c.pace), drs: normalizeDrs(c.drs), gfx: normalizeGfx(c.gfx) };
+  cfg = { ...c, difficulty: DIFFICULTIES[c.difficulty] ? c.difficulty : 'medium', pace: normalizePace(c.pace), drs: normalizeDrs(c.drs), gfx: normalizeGfx(c.gfx), commentary: normalizeCommentary(c.commentary) };
   loadVenue(resolveVenue(normalizeVenue(c.venue), () => 0)); // beginRun already made it concrete
   { const vv = venueById(resolveVenue(normalizeVenue(c.venue), () => 0)); cfg.weather = normalizeWeather(c.weather, vv ? vv.weather : ['clear']); condMul = conditionMuls(vv, cfg.weather); wearRateNow = wearRate(vv, cfg.weather); wearBalls = 0; updateWear(); stadium.setWeather(cfg.weather); }
   stance = 'balanced';
@@ -1243,6 +1255,7 @@ function beginOverBreak() {
     (bs && curBowler ? `<div class="row">${curBowler.short}  ${bs.wickets}-${bs.runs} (${oversFromBalls(bs.balls)})</div>` : '') + chase +
     `<div class="hint">Space to continue</div><div class="bar"><i id="obbar"></i></div>`;
   $('overcard').classList.add('show');
+  if (commentaryOn()) say(overLine({ over: n, runs: sum.runs, wickets: sum.wickets, maiden: sum.maiden, score: { runs: innings.runs, wickets: innings.wickets }, need, balls: innings.maxOvers * innings.ballsPerOver - innings.legalBalls }));
   stadium.wave(4);
 }
 // v7.3: broadcast-style splash at the start of each innings. Purely visual (CSS animation, never blocks play).
@@ -1666,6 +1679,7 @@ function prepareDelivery(choice, rel) {
   const nb = lastBatterChanged;
   lastBatterChanged = false;
   ritualLeft = practiceOn || dbg.v8off && dbg.v8off.ritual ? 0 : ritualTime(cfg.pace, { newOver: innings.legalBalls % innings.ballsPerOver === 0, newBatter: nb, tense: isTenseNow(), jitter: jitterOf(innings.legalBalls, innings.runs, innings.wickets, simCamKey()) });
+  if (!practiceOn) { const ss = suspenseSeconds(isTenseNow(), ritualLeft); if (ss > 0) sound.suspense(ss); } // v8.7
   startRecording();
   ai = userBatting ? null : planAI();
 }
@@ -1833,6 +1847,7 @@ function finishDelivery(o0) {
   if (bowlReact === 'wicket') { bowlStyle = bowlerWicketStyle({ celebration: traitsFor(curBowler.name).celebration, how: oShown.how, last: lastReact.bowl }); lastReact.bowl = [bowlStyle, (lastReact.bowl || [])[0] || null]; }
   bowlerAnim.react(bowlReact, bowlStyle);
   // v8.0.3: a batter beaten or a catch put down: the keeper and the nearest fielders groan
+  if (!practiceOn && !o.wicket) { const nl = noiseLevel({ beaten: bowlReact === 'miss', edge: !!(hitInfo && hitInfo.edge) }); if (nl > 0) sound.ooh(nl); } // v8.7
   if ((bowlReact === 'miss' || bowlReact === 'drop') && !practiceOn) {
     const dist = allFielders.map((f) => (f.anim.mode === 'ready' || f.anim.mode === 'crouch' ? Math.hypot(f.mesh.position.x, f.mesh.position.z - BAT_Z) : 99));
     for (const i of groanCrew(dist, { chance: bowlReact === 'drop' ? 0.8 : 0.5 })) { const k = groanKind(), fi = allFielders[i]; fi.anim.setMode(k); }
@@ -1894,6 +1909,19 @@ function finishDelivery(o0) {
     if (credit && htRun >= 3) showCard(hatTrickCard({ name: curBowler.short }));
     else if (credit && bowlMilestone(bst.wickets - 1, bst.wickets)) showCard(bowlMilestoneCard({ m: bowlMilestone(bst.wickets - 1, bst.wickets), name: curBowler.short, wickets: bst.wickets, runs: bst.runs, balls: bst.balls, overs: oversFromBalls(bst.balls) }));
   }
+  if (commentaryOn()) { // v8.7: one line for the moments worth it
+    const bst2 = stats.bowler(curBowlerIdx), credit2 = !!o.wicket && o.how !== 'run out';
+    const bm = credit2 ? bowlMilestone(bst2.wickets - 1, bst2.wickets) : 0, sbat = stats.batter(strikerIdx);
+    say(ballLine({ runs: o.runs, wicket: !!o.wicket, how: o.how, extra: o.extra, saved: !!o.saved, noBall: noBallNow, batter: battingRoster.players[o.wicket ? dismissedIdx : strikerIdx].short, bowler: curBowler.short,
+      seed: innings.legalBalls + innings.runs, milestone: !o.wicket ? batMilestone(batBefore, sbat.runs) : 0, bowlMilestone: bm, hatTrick: credit2 && hatTrick.run.get(curBowlerIdx) >= 3,
+      score: { runs: innings.runs, wickets: innings.wickets } }));
+  }
+  if (!practiceOn) { // v8.7: milestones: applause for a fifty or hundred, a swell for a hat-trick or a wicket haul
+    const ours = userBatting, bb = !o.wicket ? batMilestone(batBefore, stats.batter(strikerIdx).runs) : 0;
+    const bst3 = stats.bowler(curBowlerIdx), cr3 = !!o.wicket && o.how !== 'run out';
+    const lv = Math.max(milestoneLevel(bb, ours), bowlerMilestoneLevel({ m: cr3 ? bowlMilestone(bst3.wickets - 1, bst3.wickets) : 0, hatTrick: cr3 && hatTrick.run.get(curBowlerIdx) >= 3 }, !ours));
+    if (lv > 0) setTimeout(() => { sound.cheer(lv); sound.clap?.(24, 3); }, 700);
+  }
   tracker.record({ runs: o.runs, wicket: o.wicket, extra: o.extra, quality: lastQuality });
   if (o.extra !== 'wide' && setupNow.rec && !practiceOn) histOf(strikerIdx).push(setupNow.rec); // v8.1.1: he has now faced it
   dbg.log.push({ ctx: !userBatting && !practiceOn ? aiCtx : null, text: o.text, runs: o.runs, wicket: !!o.wicket, how: o.how || null, extra: o.extra || null, variation: variation && variation.name,
@@ -1923,7 +1951,7 @@ function boundaryReactions(runs) {
 function react(o) {
   const where = o.where || { x: ball.x, z: ball.z };
   if (o.wicket) {
-    sound.groan();
+    { const wr = wicketReaction(userBatting); if (wr.groan) sound.groan(); else { sound.gasp(); setTimeout(() => sound.cheer(wr.roar), 350); } } // v8.7: the crowd is on the user's side
     mood.hit('wicket');
     stadium.celebrate('wicket', where);
     umpire.setMode('out');
@@ -1945,12 +1973,12 @@ function react(o) {
   } else if (o.runs === 6 || o.runs === 4) {
     boundaryReactions(o.runs);
     if (o.runs === 6) {
-    sound.cheer(1);
+    sound.cheer(boundaryLevel(6, userBatting));
     mood.hit('six');
     stadium.celebrate('six', where);
     umpire.setMode('six');
     } else {
-    sound.cheer(0.65);
+    sound.cheer(boundaryLevel(4, userBatting));
     mood.hit('four');
     stadium.celebrate('four', where);
     umpire.setMode('four');
@@ -2144,6 +2172,7 @@ function stepPass(dt) {
 // the AI's choice), the tracking or edge trace, the verdict, and then done(finalOut) commits the outcome as before.
 function drsWho(side) { return side === 'bat' ? (userBatting ? 'You' : battingTeam.name) : (userBatting ? fieldingTeam.name : 'You'); }
 function beginReview(r) {
+  sound.ooh(noiseLevel({ review: true })); // v8.7
   const side = r.onFieldOut ? 'bat' : 'field';
   const userSide = (side === 'bat') === userBatting;
   const left = drsLeft[side];

@@ -1,13 +1,13 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.6.0 (code-made players with faces, hair and turbans; Xbot removed; pitch wear; IPL mode with fictional franchises; 55 grounds; first-run tutorial; weather report and opening cards in the intro; nets hints; fatigue dropped) on top of v8.5.0 (forty grounds, continent menu, map fly-down, chase slog, DRS, wagon wheel and pitch map, broadcast cards; named v8.4 in the plan until 2026-12-10, when Sego renumbered it v8.5 and moved Players and pitch to v8.6) on top of v8.3.0 (match depth: powerplay scaled to the match with a two-outside-the-circle rule, the current partnership and its small effect, turn-back running; v8.2.0: fielding depth: dive catch, throws and run-outs, keeper stance, stop/collect/catch with ratings; varied reactions, pacing, mistimed shots, a three-tab match setup, the ball in the bowler's hand, AI field tweaks per batter; v8.1.2: weather drawn, softer hit effects; v8.1.1: venue and weather conditions on the ball, setting a batter up; v8.1.0: batting depth, bowling depth: choose your pace delivery, risk and reward, bowler specialties, delivery feedback; varied dismissal reactions and cutscenes; 24 grounds). Built on v7.0 Foundations (seeded matches, event log, quality tiers, L overlay, registries). The next release is v8.2 (fielding and match depth).
+**Current version:** v8.7.0 (commentary ticker, reactive crowd audio, lighting pass, cheap look polish, GitHub Pages; before that v8.6.0: code-made players with faces, hair and turbans; Xbot removed; pitch wear; IPL mode with fictional franchises; 55 grounds; first-run tutorial; weather report and opening cards in the intro; nets hints; fatigue dropped) on top of v8.5.0 (forty grounds, continent menu, map fly-down, chase slog, DRS, wagon wheel and pitch map, broadcast cards; named v8.4 in the plan until 2026-12-10, when Sego renumbered it v8.5 and moved Players and pitch to v8.6) on top of v8.3.0 (match depth: powerplay scaled to the match with a two-outside-the-circle rule, the current partnership and its small effect, turn-back running; v8.2.0: fielding depth: dive catch, throws and run-outs, keeper stance, stop/collect/catch with ratings; varied reactions, pacing, mistimed shots, a three-tab match setup, the ball in the bowler's hand, AI field tweaks per batter; v8.1.2: weather drawn, softer hit effects; v8.1.1: venue and weather conditions on the ball, setting a batter up; v8.1.0: batting depth, bowling depth: choose your pace delivery, risk and reward, bowler specialties, delivery feedback; varied dismissal reactions and cutscenes; 24 grounds). Built on v7.0 Foundations (seeded matches, event log, quality tiers, L overlay, registries). The next release is v8.2 (fielding and match depth).
 **Last updated:** 2026-12-10 (v8.5.0). Current state, rules and next steps are in `HANDOFF.md`; this file holds the architecture and the roadmap.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`.
-2. `npm install && npm test` (expect 456 passing at v8.6.0).
+2. `npm install && npm test` (expect 467 passing at v8.7.0).
 3. Skim `src/main.js` (state machine and match flow), `src/match.js` (pure match logic) and the module you will change.
 4. Ask Sego scope questions, then pick the next unchecked item in the roadmap below. Keep pure logic separate from rendering and add unit tests for it.
 
@@ -62,7 +62,7 @@
 | `src/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
 | `src/cutscene.js` | Intro flyover; `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`. Pure. |
 | `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config |
-| `test/*.test.js` | 456 tests at v8.6.0 (one `vNN.test.js` per release since v6, plus the older module files). Older breakdown: `teams`, `rules`, `physics`, `realism`, `match` (190 total at v6.6.2; `v662` 7 (Easy grading, catching, pacing, intent, radar); `v66` 7 (direction-key shots, interceptor fielding, nets picker); `v65` 4 (contact timing); `v64` 6 (screens, splash, pause); `v63` 15 (shot choice, edges, slips, hit camera); `v62` 9 (practice machine); `match` is 31; `v6` 26 (meter, bowlers, extras, super over); `v61` 26 (aids, effects, aim camera); `framing` 5; `timing`, `safe`, `cutscene_stats` also present) |
+| `test/*.test.js` | 467 tests at v8.7.0 (one `vNN.test.js` per release since v6, plus the older module files). Older breakdown: `teams`, `rules`, `physics`, `realism`, `match` (190 total at v6.6.2; `v662` 7 (Easy grading, catching, pacing, intent, radar); `v66` 7 (direction-key shots, interceptor fielding, nets picker); `v65` 4 (contact timing); `v64` 6 (screens, splash, pause); `v63` 15 (shot choice, edges, slips, hit camera); `v62` 9 (practice machine); `match` is 31; `v6` 26 (meter, bowlers, extras, super over); `v61` 26 (aids, effects, aim camera); `framing` 5; `timing`, `safe`, `cutscene_stats` also present) |
 
 Key design decisions:
 - Rosters are generated from a seeded hash per team, so squads are stable between runs.
@@ -147,7 +147,7 @@ How to read this: each phase has a **goal**, a checklist, and a **done when** li
 | v8.3 | Match depth | **Built (v8.3.0)**: powerplay and its circle rule, partnership under the score with a small effect, turn-back running (built but rarely fires); hand-play owed | A powerplay that scales with the match, a stand you can watch grow, batters who turn back |
 | v8.5 | Venues, DRS and match graphics | **Built (v8.5.0, 2026-12-10; hand-play owed for DRS, charts and cards)**: 40 grounds, continent menu, map fly-down, chase slog, DRS, wagon wheel and pitch map, broadcast cards; **next: v8.6** | A bigger world, reviews that matter, and charts that show where the game was won |
 | v8.6 | Players and pitch | **Built (v8.6.0, 2026-12-10; hand-play owed except the body and the tutorial)**: code-made players, Xbot removed, pitch wear, IPL, 55 grounds, tutorial, weather report, opening cards, nets hints; fatigue dropped; GitHub Pages sharing still to do | More player models and better looking players, pitch wear, fatigue and workload |
-| v8.7 | **Show-ready look (cheap, first)** | Planned (reordered 2026-12-10: Sego wants it to look good at first glance, cheap stages first, heavy work later) | Share a build (GitHub Pages), commentary ticker, reactive crowd audio, a lighting / colour / shadow pass at Standard, cheap stadium, crowd and kit polish |
+| v8.7 | **Show-ready look (cheap, first)** | **Built (v8.7.0, 2026-12-11; hand-play owed for the ticker, crowd audio and polish)**: lighting pass, GitHub Pages, commentary ticker, crowd audio, cheap look polish (reordered 2026-12-10: Sego wants it to look good at first glance, cheap stages first, heavy work later) | Share a build (GitHub Pages), commentary ticker, reactive crowd audio, a lighting / colour / shadow pass at Standard, cheap stadium, crowd and kit polish |
 | v9 | Presentation, medium | Planned | Highlights and replay extensions (last wicket or boundary, DRS replay, end-of-match reel), the venue graphics upgrade |
 | v9.5 | **Gameplay feel** | Planned (Sego: looks first, feel next) | Driven by his hand-play notes on v8.5 / v8.6: controls, timing feel, pacing, animation poses not yet checked, balance leftovers |
 | v9.9 | High quality tier (heavy) | Planned last of the presentation work; needs an M2 frame-rate reading per change | Post-processing, ambient occlusion, bloom, image-based lighting, higher-resolution textures and models, an automatic pick |
@@ -245,11 +245,11 @@ Start with a short audit of `createFielder` in `src/animation.js` and the fieldi
 
 #### v8.7 Show-ready look (planned; cheap stages first)
 **Order (Sego, 2026-12-10): it has to look good at first glance; gameplay feel comes next; cheap stages before heavy ones.** Estimates are working sessions.
-- [ ] **GitHub Pages build** (about 0.5): Sego creates the repo; Vite `base` path, deploy workflow and commands; I push nothing; say that input is keyboard only until v11.
-- [ ] **Lighting, tone mapping, colour and shadow pass at Standard** (about 1 to 2): the biggest first-glance gain for the least code; each change checked against the `L` overlay on the M2.
-- [ ] **Commentary ticker** (about 1 to 2): text lines from match events (shot, wicket, milestone, over summary). No synthesised voice.
-- [ ] **Reactive crowd audio** (about 1): swells on boundaries and wickets, a hush in a tight chase.
-- [ ] **Cheap polish** (about 1): crowd variety, sponsor boards, kit patterns, stadium details.
+- [x] **GitHub Pages build** (done, live) (about 0.5): Sego creates the repo; Vite `base` path, deploy workflow and commands; I push nothing; say that input is keyboard only until v11.
+- [x] **Lighting (done), tone mapping, colour and shadow pass at Standard** (about 1 to 2): the biggest first-glance gain for the least code; each change checked against the `L` overlay on the M2.
+- [x] **Commentary ticker** (built 2026-12-11, `src/commentary.js`; strip under the scorebug, key moments only, Rules On / Off; hand-play owed). No synthesised voice.
+- [x] **Reactive crowd audio** (built 2026-12-11, `src/crowdaudio.js`; user-side bias, wicket gasp and roar, near-miss ooh, milestone applause, tense-ball suspense; no new option, follows Crowd; not heard by ear).
+- [x] **Cheap polish** (built 2026-12-11): crowd widths and hats, thicker ad boards, sightscreens, shirt patterns; hand-play owed.
 
 #### v9 Presentation, medium (planned)
 - [ ] Highlights and replay extensions (about 2): last wicket or boundary, DRS on the replay, an end-of-match reel.
@@ -260,6 +260,18 @@ Start with a short audit of `createFielder` in `src/animation.js` and the fieldi
 
 #### v9.9 High quality tier (planned; the heavy item, last)
 - [ ] `src/quality.js` still has High identical to Standard. Planned: post-processing (ambient occlusion, bloom), image-based lighting, higher-resolution textures and models, an automatic pick between Standard and High. About 2 to 4 sessions, paced by M2 frame-rate readings. The players are stylised code-made figures: no code-only work makes them look like a licensed TV game.
+
+#### Outside review, 2026-12-11 (future phase: Sego said do the planned v8.x items first)
+Three reviews pasted by Sego. None of it is scheduled; he picks after v8.7 is done. Unchecked claims are marked.
+- **Quick fixes (unchecked):** a stock delivery labelled "Good length" when it is short; "Forward defence" shown with back-foot advice; cards or controls covering the radar and stumps.
+- **Sixes camera:** keep the rope and crowd in frame (follow the ball, or follow then a wide replay). Today the ball can be a dot against sky.
+- **Scoring realism:** boundaries toward 15 to 20% (the test bot hits about a third; Hard AI is parked at 27 to 28%), fewer wickets, more ones and twos. Already parked in HANDOFF.
+- **Left-handed batters:** own release (animation, fields, shot directions, AI). Deferred earlier.
+- **Look, cheap:** subtler mowing stripes and wear on the outfield, a sightscreen, thicker advertising boards, floodlight glare, soft foot shadows, hazier distant skyline.
+- **Look, heavy:** one continuous bending body with smaller heads and helmets that read as helmets; crowd with heads and shoulders and empty seats. High-tier candidates.
+- **Stadiums and backdrops (v9 venue graphics):** two or three tiers with a shadowed gap, stairways, columns, roof trusses, a signature landmark per ground, layered backdrops, haze, lit windows at night. Perfect one ground first (a Kolkata spike was drafted: layered stands, a cantilever bridge, a marble memorial; branch `spike/kolkata-layering`, visual only, Kolkata only, not started), then turn it into settings for the rest.
+- **Menu and venue picker:** venue cards drawn by the stadium code, search and filters (country, pitch type, favourites, recent), map pins, a ground profile with live conditions, a lighter menu with a slow camera orbit, a match-day banner, record and recent results.
+- **Modes:** tournament mode (v10).
 
 #### Deferred on purpose
 More grounds and scenery (a venue graphics upgrade is wanted later), multiplayer, career and tournaments (v10), mobile and iOS (v11 to v13), large animation asset replacement. Pitch wear, fatigue, workload and more player models are now v8.6.

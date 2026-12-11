@@ -239,9 +239,40 @@ export class SoundFX {
     }
   }
 
+  // v8.7: the Crowd setting (Off / Low / Normal) scales every burst; Off is silent
+  _amb() { return Math.max(0, Math.min(1, this.ambience ?? 1)); }
+
+  // v8.7: a sharp intake of breath: a short rising band of noise
+  gasp() {
+    if (!this.ctx || this._amb() <= 0) return;
+    const t = this._t(), a = this._amb();
+    this._noise(t, 0.45, { type: 'bandpass', f: 900, f2: 2200, q: 1.2, gain: 0.16 * a, attack: 0.2 });
+  }
+
+  // v8.7: an 'ooh' for a near miss, an edge or a review (level 0..1)
+  ooh(level = 0.5) {
+    if (!this.ctx || this._amb() <= 0) return;
+    const t = this._t(), a = this._amb();
+    this._noise(t, 0.9 + level * 0.5, { type: 'bandpass', f: 500, f2: 800, q: 0.9, gain: (0.08 + 0.14 * level) * a, attack: 0.25 });
+    this._tone(t, 0.8, { f: 260, f2: 340, type: 'sawtooth', gain: 0.012 * a, attack: 0.25 });
+  }
+
+  // v8.7: the crowd dips, then builds as the bowler runs in (a tense ball); the next burst or the pressure floor takes over after `sec`
+  suspense(sec = 2) {
+    if (!this.ctx || this._amb() <= 0) return;
+    const now = this.ctx.currentTime, amb = this._amb(), g = this.crowdGain.gain, base = (0.03 + 0.12 * Math.min(1, this._base ?? 0.1)) * (0.2 + 0.8 * amb);
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(base * 0.35, now + 0.4);
+    g.linearRampToValueAtTime(base * 1.6, now + sec);
+    this._hotUntil = Date.now() + sec * 1000 + 400;
+    setTimeout(() => this.setExcite(this._base ?? 0.1), sec * 1000 + 400);
+  }
+
   // level 0..1 — a swelling roar plus applause
   cheer(level = 0.5) {
     if (!this.ctx) return;
+    level *= this._amb();
+    if (level <= 0) return;
     const t = this._t();
     const dur = 1.2 + level * 1.8;
     this._noise(t, dur, { type: 'bandpass', f: 700, f2: 1500, q: 0.6, gain: 0.12 + 0.28 * level, attack: 0.3 });
@@ -254,9 +285,9 @@ export class SoundFX {
   }
 
   groan() {
-    if (!this.ctx) return;
+    if (!this.ctx || this._amb() <= 0) return;
     const t = this._t();
-    this._noise(t, 1.1, { type: 'lowpass', f: 600, f2: 280, q: 0.8, gain: 0.22, attack: 0.15 });
+    this._noise(t, 1.1, { type: 'lowpass', f: 600, f2: 280, q: 0.8, gain: 0.22 * (0.4 + 0.6 * this._amb()), attack: 0.15 });
     this._tone(t, 0.9, { f: 330, f2: 170, type: 'sawtooth', gain: 0.03, attack: 0.15 });
     this.setExcite(0.35);
     this._hotUntil = Date.now() + 1500;

@@ -192,14 +192,17 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   bodies.frustumCulled = heads.frustumCulled = false;
   {
     const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    const HATS = [0xf2f2f2, 0x1b2a49, 0x2a2a2a, 0xb8352c, 0xc9b27a].map((c) => new THREE.Color(c));
     const skins = [0xf1c9a5, 0xe0b48f, 0xc68c5e, 0x9a6a45, 0x6f4a30, 0xffdcb8].map((c) => new THREE.Color(c));
     seats.forEach((s, i) => {
-      p.set(s.x, s.y, s.z); sc.setScalar(s.s);
+      { const w = 0.9 + 0.22 * ((s.ph * 37.3) % 1), d = 0.9 + 0.2 * ((s.ph * 53.7) % 1); sc.set(s.s * w, s.s, s.s * d); } // v8.7: wider and narrower spectators (from the seat phase, so no extra random draws)
+      p.set(s.x, s.y, s.z);
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-s.x, -s.z));
       m.compose(p, q, sc);
       bodies.setMatrixAt(i, m);
       heads.setMatrixAt(i, m);
       heads.setColorAt(i, skins[(rnd() * skins.length) | 0]);
+      { const hf = (s.ph * 91.7) % 1; if (hf < 0.13) heads.setColorAt(i, HATS[(hf * 100 | 0) % HATS.length]); } // v8.7: some wear a cap or hat
     });
   }
   const NEUTRALS = [0xeeeeee, 0x222222, 0xc0392b, 0x2980b9, 0xf1c40f, 0x27ae60].map((c) => new THREE.Color(c));
@@ -342,6 +345,24 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const led = new THREE.Mesh(new THREE.CylinderGeometry(boundary + 1.4, boundary + 1.4, 1.0, 128, 1, true), ledMat);
   led.position.y = 0.5;
   root.add(led);
+  { // v8.7: the boards get a top lip and a dark back so they read as a thick hoarding, not a painted strip
+    const rimMat = new THREE.MeshLambertMaterial({ color: 0x20252b, side: THREE.DoubleSide });
+    const lip = new THREE.Mesh(new THREE.RingGeometry(boundary + 1.38, boundary + 1.62, 128, 1), rimMat);
+    lip.rotation.x = -Math.PI / 2; lip.position.y = 1.0; root.add(lip);
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(boundary + 1.62, boundary + 1.62, 1.0, 64, 1, true), rimMat);
+    back.position.y = 0.5; root.add(back);
+  }
+  // v8.7: sightscreens behind the bowler's end and the batter's end: white by day, dark under floodlights
+  const sightMat = new THREE.MeshLambertMaterial({ color: 0xf2f2ee });
+  const frameMat = new THREE.MeshLambertMaterial({ color: 0x2a2f36 });
+  for (const sz of [-1, 1]) {
+    const g = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.BoxGeometry(13, 5.2, 0.3), sightMat); board.position.y = 3.2; g.add(board);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.25, 0.5), frameMat); top.position.y = 5.9; g.add(top);
+    for (const sx of [-6.2, 6.2]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 0.3), frameMat); leg.position.set(sx, 1.6, 0.3); g.add(leg); }
+    g.position.set(0, 0, sz * (boundary + 2.4)); g.rotation.y = sz < 0 ? 0 : Math.PI;
+    root.add(g);
+  }
 
   // ---------------------------------------------------------------- big screen
   const SW = 640, SH = 240;
@@ -611,6 +632,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     U.uNight.value = T.night;
     if (backdrop) backdrop.setTime({ ...T, fog: L.fog });
     ledMat.color.setScalar(0.65 + 0.35 * T.night * 1.0);
+    sightMat.color.setScalar(0.95 - 0.8 * T.night);
     scene.userData.nightFactor = T.night;
   }
   setTime('day');

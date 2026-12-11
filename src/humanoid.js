@@ -167,6 +167,23 @@ export function createHumanoid(scene, {
   let backColor = '#ffffff';
   if (number != null) { drawBack(backCanvas, number, name, backColor); backTex.needsUpdate = true; }
 
+  // v8.7 kit pattern: a thin shell over the chest with a drawn texture (pinstripe or a diagonal sash) in the trim colour
+  const patCanvas = document.createElement('canvas'); patCanvas.width = 128; patCanvas.height = 64;
+  const patTex = new THREE.CanvasTexture(patCanvas); patTex.colorSpace = THREE.SRGBColorSpace; patTex.wrapS = THREE.RepeatWrapping;
+  const patMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2155, 0.1655, 0.5, 24, 1, true), new THREE.MeshLambertMaterial({ map: patTex, transparent: true, depthWrite: false }));
+  patMesh.position.y = 0.36; patMesh.scale.set(1.1, 1, 0.72); patMesh.visible = false;
+  shell.add(patMesh);
+  let patName = 'plain', patColor = '#ffffff';
+  const drawPattern = () => {
+    const g = patCanvas.getContext('2d');
+    g.clearRect(0, 0, 128, 64);
+    g.fillStyle = patColor; g.strokeStyle = patColor;
+    if (patName === 'pinstripe') { for (let x = 4; x < 128; x += 8) g.fillRect(x, 0, 2, 64); }
+    else if (patName === 'sash') { g.lineWidth = 14; g.globalAlpha = 0.9; for (const o of [-128, 0, 128]) { g.beginPath(); g.moveTo(o, 64); g.lineTo(o + 128, 0); g.stroke(); } }
+    patTex.needsUpdate = true;
+    patMesh.visible = patName !== 'plain';
+  };
+
   // v8.6 slice 4: a (fictional) sponsor across the chest, bent to follow the chest surface (radius about 0.2 at this height)
   const spCanvas = document.createElement('canvas');
   spCanvas.width = 256; spCanvas.height = 72;
@@ -581,7 +598,7 @@ export function createHumanoid(scene, {
   }
 
   // Recolour the kit at runtime (any field optional). Hex numbers or CSS colours.
-  function setKit({ shirt: s, pants: p, helmet: h, skin: k, hair: hr, trim: tr, number: n, name: nm, beard: bd, numColor, hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth, height, girth, headwear, beardStyle, sponsor: sp } = {}) {
+  function setKit({ shirt: s, pants: p, helmet: h, skin: k, hair: hr, trim: tr, number: n, name: nm, beard: bd, numColor, hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth, height, girth, headwear, beardStyle, sponsor: sp, pattern } = {}) {
     if (height !== undefined || girth !== undefined) applyBuild(height ?? heightNow, girth ?? girthNow);
     if (s !== undefined) matShirt.color.set(s);
     if (p !== undefined) matPants.color.set(p);
@@ -589,6 +606,7 @@ export function createHumanoid(scene, {
     if (k !== undefined) { matSkin.color.set(k); skinNow = k; if (!gloves && !pads) matGlove.color.set(k); }
     if (hr !== undefined) { matHair.color.set(hr); matBrow.color.set(hr).multiplyScalar(0.6); hairNow = hr; }
     if (tr !== undefined) matTrim.color.set(tr);
+    if (pattern !== undefined || tr !== undefined) { if (pattern !== undefined) patName = pattern; if (tr !== undefined) patColor = typeof tr === 'number' ? '#' + tr.toString(16).padStart(6, '0') : tr; drawPattern(); }
     if (bd !== undefined) beardMesh.visible = !!bd;
     if (beardStyle !== undefined) { beardMesh.visible = beardStyle === 'full'; goateeMesh.visible = beardStyle === 'goatee'; mousMesh.visible = beardStyle === 'moustache'; }
     if (headwear !== undefined && capGroup) { capGroup.visible = headwear !== 'turban'; turbanGroup.visible = headwear === 'turban'; }
