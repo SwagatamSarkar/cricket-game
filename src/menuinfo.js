@@ -4,6 +4,7 @@ import { conditionMuls, pct } from './conditions.js';
 import { bowlerGifts, giftText } from './bowling.js';
 import { venueById } from './venues.js';
 import { WEATHER } from './weather.js';
+import { isLeft } from './hand.js';
 
 const LABEL = { swing: 'Swing', seam: 'Seam', turn: 'Turn', bounce: 'Bounce', pace: 'Pace' };
 const GAUGE_KEYS = ['swing', 'seam', 'turn', 'bounce', 'pace'];
@@ -47,7 +48,8 @@ export function squadReport(roster) {
   const mix = { pace: attack.filter((a) => a.type === 'pace').length, spin: attack.filter((a) => a.type === 'spin').length };
   const star = attack[0];
   const line = `${mix.pace} pace and ${mix.spin} spin` + (star ? `. Best: ${star.short}${star.gift ? ` (${star.gift.toLowerCase()})` : ''}.` : '.');
-  return { bestBat, power, keeper, attack, mix, line };
+  const lefties = roster.players.filter(isLeft).map((p) => p.short);
+  return { bestBat, power, keeper, attack, mix, line, lefties };
 }
 
 // What each option changes, in a short line (shown under the option).

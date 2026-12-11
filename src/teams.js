@@ -1,4 +1,5 @@
 import { rand } from './rng.js';
+import { assignHands } from './hand.js';
 // Major international sides with simplified SVG flags and procedurally generated
 // *fictional* squads. Pure data/logic (no DOM) so it can be unit tested in node.
 // All player names are invented combinations; any resemblance to real people is coincidental.
@@ -244,6 +245,8 @@ export function makeRoster(teamId) {
       type,
     };
   });
+  const hands = assignHands(teamId, players);
+  players.forEach((p, i) => { p.hand = hands[i]; });
   const order = [...players].sort((a, b) => b.bat - a.bat);
   const attack = players.filter((p) => p.type).sort((a, b) => b.bowl - a.bowl);
   return { team, players: order, attack };

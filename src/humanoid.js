@@ -479,7 +479,7 @@ export function createHumanoid(scene, {
     if (target) tmp.T.copy(target); // already world
     else tmp.T.set(side === 'R' ? -0.12 : 0.12, -0.62, 0.05).applyMatrix4(torso.matrixWorld).setY(S.y - 0.6);
     torso.getWorldQuaternion(tmp.Q);
-    tmp.P.copy(side === 'R' ? poleArmR : poleArmL).applyQuaternion(tmp.Q);
+    tmp.P.copy(side === 'R' ? poleArmR : poleArmL).transformDirection(torso.matrixWorld); // v8.9: matrix, not quaternion, so a mirrored (left-handed) rig keeps its elbows right
     solveTwoBone(S, tmp.T, L.upperArm, L.foreArm, tmp.P, tmp.E, tmp.H);
     { const j = joints['arm' + side]; j.a.copy(S); j.b.copy(tmp.E); j.c.copy(tmp.H); }
     placeLimb(parts['upperArm' + side], S, tmp.E);
@@ -492,7 +492,7 @@ export function createHumanoid(scene, {
   const _sx = new THREE.Vector3(), _sy = new THREE.Vector3(), _sz = new THREE.Vector3(), _sm = new THREE.Matrix4();
   function placeStripe(m, a, b, side, off, g) {
     _sy.subVectors(b, a); const len = _sy.length(); _sy.normalize();
-    _sx.set(side === 'R' ? -1 : 1, 0, 0).applyQuaternion(tmp.Q);
+    _sx.set(side === 'R' ? -1 : 1, 0, 0).transformDirection(root.matrixWorld);
     _sx.addScaledVector(_sy, -_sx.dot(_sy)).normalize();
     _sz.crossVectors(_sx, _sy);
     _sm.makeBasis(_sx, _sy, _sz);
@@ -571,19 +571,22 @@ export function createHumanoid(scene, {
     root.localToWorld(wp.footL.copy(pose.footL));
     // Knees point the way the figure faces (+z local), slightly outward.
     root.getWorldQuaternion(tmp.Q);
-    wp.pole.set(-0.15, 0.1, 1).applyQuaternion(tmp.Q);
+    wp.pole.set(-0.15, 0.1, 1).transformDirection(root.matrixWorld);
     solveLeg('R', wp.footR, wp.pole);
-    wp.pole.set(0.15, 0.1, 1).applyQuaternion(tmp.Q);
+    wp.pole.set(0.15, 0.1, 1).transformDirection(root.matrixWorld);
     solveLeg('L', wp.footL, wp.pole);
   }
 
   // v8.6 build: height scales the whole figure (root, bone lengths, shoes and the scene-level limbs), girth fattens the
   // chest, arms, legs and hands. Both are small (height 0.95..1.06, girth 0.9..1.15) and come from the player's name.
   const L0 = { ...L };
-  let heightNow = 1, girthNow = 1;
+  let heightNow = 1, girthNow = 1, mirrorNow = 1;
+  // v8.9: a left-hander is the same figure mirrored left to right (root scale.x = -1); heading and pose maths stay in the same local frame.
+  function setMirror(on) { const m = on ? -1 : 1; if (m === mirrorNow) return; mirrorNow = m; applyBuild(); }
   function applyBuild(h = heightNow, g = girthNow) {
     heightNow = h; girthNow = g;
-    root.scale.setScalar(h);
+    root.scale.set(h * mirrorNow, h, h);
+    back.scale.x = mirrorNow; // the shirt number reads the right way round on a mirrored figure
     for (const k of Object.keys(L0)) L[k] = L0[k] * h;
     shell.scale.set(g, 1, g);
     back.position.z = -0.152 * g;
@@ -646,5 +649,5 @@ export function createHumanoid(scene, {
     for (const m of sceneMeshes) { if (!on) { m.userData.wasVisible = m.visible; m.visible = false; } else m.visible = m.userData.wasVisible !== false; }
   }
 
-  return { root, hips, torso, head, update, setKit, setFace, get face() { return faceNow; }, setVisible, sceneMeshes, lengths: L, joints };
+  return { root, hips, torso, head, update, setKit, setMirror, get mirrored() { return mirrorNow < 0; }, setFace, get face() { return faceNow; }, setVisible, sceneMeshes, lengths: L, joints };
 }

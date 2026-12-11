@@ -91,7 +91,7 @@ export function stepBall(ball, dt) {
 export function computeShot({
   t, aim = 0, loft = false, ballSpeed = 24, power = 1, defend = false,
   ballY = 0.8, ballX = 0, spin = false, advance = 0, rnd = () => 0.999,
-  edgeFrom = 0.5, edgeMax = 0.55, pitchLen = null, move = 0, force = null, moveEdge = 0, moveDir = 0, strengths = null, v8off = null, setup = 0,
+  edgeFrom = 0.5, edgeMax = 0.55, pitchLen = null, move = 0, force = null, moveEdge = 0, moveDir = 0, moveEdgeMul = 1, strengths = null, v8off = null, setup = 0,
 }) {
   const off = v8off || {};   // v8.0 A/B switches for tools/balance.cjs (V8OFF=fit,timing,mishit): any key set switches that part off
   const tc = Math.max(-1, Math.min(1, t));
@@ -113,7 +113,7 @@ export function computeShot({
   // Edges: a thin nick behind the batter, more likely with poor timing, a ball outside off or a moving ball.
   // v7.9.1: plus movement edges (swing, seam, turn beating the bat), which do not need poor timing. One roll decides both.
   const ec = Math.min(edgeMax * 1.4, edgeChance({ tc, edgeFrom, edgeMax, ballX, move, defend }) * bf.edgeMul);
-  const me = moveEdgeChance({ tc, move, ballX, defend, spin, k: moveEdge }) * (1 + (bf.edgeMul - 1) * 0.5);
+  const me = moveEdgeChance({ tc, move, ballX, defend, spin, k: moveEdge }) * (1 + (bf.edgeMul - 1) * 0.5) * moveEdgeMul;
   if (ec > 0 || me > 0) {
     const r = rnd();
     const roll = edgeRoll(r, ec, me);

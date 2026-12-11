@@ -196,7 +196,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     const bar = (v) => `<span class="bar" style="--v:${v}%"><i>${v}</i></span>`;
     $('#m-squad').innerHTML =
       '<tr><th></th><th>Player</th><th>Role</th><th>BAT</th><th>PWR</th><th>BWL</th></tr>' +
-      players.map((p, i) => `<tr><td class="n">${i + 1}</td><td class="pn">${p.name}</td><td class="r">${ROLE[p.role]}${p.type ? ' · ' + p.type : ''}</td>` +
+      players.map((p, i) => `<tr><td class="n">${i + 1}</td><td class="pn">${p.name}${p.hand === 'L' ? ' <small title="left-handed batter">LH</small>' : ''}</td><td class="r">${ROLE[p.role]}${p.type ? ' · ' + p.type : ''}</td>` +
         `<td>${bar(p.bat)}</td><td>${bar(p.power)}</td><td>${bar(p.bowl)}</td></tr>`).join('');
     renderSetupInfo();
   }
@@ -214,6 +214,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     const bowlers = r.attack.slice(0, 5).map((a) => `<li><b>${a.short}</b> <small>${a.type}${a.gift ? ' · ' + a.gift.toLowerCase() : ''}</small></li>`).join('');
     return `<div class="key"><div class="kh"><img src="${flagDataURL(id)}" alt="" /> <b>${t.name}</b></div>` +
       `<div class="kl">Best bat: <b>${r.bestBat.short}</b> (BAT ${r.bestBat.bat}) · Hardest hitter: <b>${r.power.short}</b> (PWR ${r.power.power})</div>` +
+      `<div class="kl">Left-handers: ${r.lefties.length ? r.lefties.join(', ') : 'none'}</div>` +
       `<div class="kl">Attack: ${r.line}</div><ul>${bowlers}</ul></div>`;
   }
   function renderSetupInfo() {

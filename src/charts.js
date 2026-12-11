@@ -32,8 +32,20 @@ export function chartRecord(o) {
   o = o || {};
   return {
     bat: o.bat | 0, bowl: o.bowl | 0, runs: num(o.runs), wicket: !!o.wicket, extra: o.extra || null, hit: !!o.hit,
-    x: num(o.x), z: num(o.z, CHART_BAT_Z), px: Number.isFinite(o.px) ? o.px : null, pz: Number.isFinite(o.pz) ? o.pz : null,
+    hand: o.hand === 'L' ? 'L' : 'R', x: num(o.x), z: num(o.z, CHART_BAT_Z), px: Number.isFinite(o.px) ? o.px : null, pz: Number.isFinite(o.pz) ? o.pz : null,
   };
+}
+
+/** v8.9: the batting hand of the balls a chart shows ('L' or 'R'), or null when they are mixed or there are none.
+ *  key 'bat' or 'bowl' with idx (or null for everyone). Used to label the off and leg sides. */
+export function handOfBalls(balls, key = 'bat', idx = null) {
+  let h = null;
+  for (const b of balls || []) {
+    if (idx != null && b[key] !== idx) continue;
+    const x = b.hand === 'L' ? 'L' : 'R';
+    if (h === null) h = x; else if (h !== x) return null;
+  }
+  return h;
 }
 
 /** Wagon wheel points for one batter (idx) or everyone (null). Only balls the bat touched, plus wickets caught in the field. */
@@ -117,13 +129,20 @@ export function indicesOf(balls, key) {
   return [...s].sort((a, b) => a - b);
 }
 
+// v8.9: OFF / LEG tags for a chart of one batting hand. World +x is the right of the page; it is the off side for a right-hander.
+const sideTags = (hand, xl, xr, y) => {
+  if (hand !== 'L' && hand !== 'R') return '';
+  const [l, r] = hand === 'L' ? ['OFF', 'LEG'] : ['LEG', 'OFF'];
+  const t = (x, a, w) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="8" fill="rgba(255,255,255,.55)">${w}</text>`;
+  return t(xl, 'start', l) + t(xr, 'end', r);
+};
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 
 /**
  * The wagon wheel as an SVG string. `size` px square. `latest` marks the last point (the ball just played) with a ring.
  * The batter's end is at the bottom centre; the bowler is at the top.
  */
-export function wheelSVG(points, { size = 220, latest = false, label = 'Wagon wheel' } = {}) {
+export function wheelSVG(points, { size = 220, latest = false, label = 'Wagon wheel', hand = null } = {}) {
   const c = size / 2, R = size * 0.46, oy = c; // origin at the middle: the pitch is in the centre of the ground
   let s = `<svg class="chart wheel" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${label}">`;
   s += `<circle cx="${c}" cy="${c}" r="${f1(R)}" fill="rgba(20,70,40,.55)" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>`;
@@ -137,12 +156,12 @@ export function wheelSVG(points, { size = 220, latest = false, label = 'Wagon wh
     s += `<line x1="${f1(x0)}" y1="${f1(y0)}" x2="${f1(x1)}" y2="${f1(y1)}" stroke="${col}" stroke-width="${p.cls === 'four' || p.cls === 'six' ? 2 : 1.4}" stroke-linecap="round" opacity="${p.cls === 'dot' ? 0.55 : 0.95}"/>`;
     if (latest && i === points.length - 1) s += `<circle cx="${f1(x1)}" cy="${f1(y1)}" r="4.5" fill="none" stroke="#fff" stroke-width="1.8"/>`;
   });
-  s += `<text x="${c}" y="12" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.6)">BOWLER</text></svg>`;
+  s += `<text x="${c}" y="12" text-anchor="middle" font-size="9" fill="rgba(255,255,255,.6)">BOWLER</text>${sideTags(hand, 4, size - 4, size - 6)}</svg>`;
   return s;
 }
 
 /** The pitch map as an SVG string: the pitch seen from behind the bowler's arm, the batter's stumps at the bottom. */
-export function pitchSVG(points, { width = 150, height = 240, latest = false, label = 'Pitch map' } = {}) {
+export function pitchSVG(points, { width = 150, height = 240, latest = false, label = 'Pitch map', hand = null } = {}) {
   const padT = 6, padB = 18, w = width, h = height;
   const X = (x) => w / 2 + (x / PITCH_HALF_W) * (w / 2 - 6);
   const Y = (len) => h - padB - (Math.min(len, PITCH_LEN_MAX) / PITCH_LEN_MAX) * (h - padB - padT);
@@ -164,7 +183,7 @@ export function pitchSVG(points, { width = 150, height = 240, latest = false, la
     s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${p.cls === 'wicket' ? 4.6 : 3.4}" fill="${col}" stroke="rgba(0,0,0,.55)" stroke-width="0.8"/>`;
     if (latest && i === points.length - 1) s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none" stroke="#fff" stroke-width="1.6"/>`;
   });
-  s += `</svg>`;
+  s += `${sideTags(hand, 4, width - 4, 12)}</svg>`;
   return s;
 }
 

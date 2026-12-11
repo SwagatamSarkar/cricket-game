@@ -1,5 +1,5 @@
 // v8.4: the DOM side of the wagon wheel and pitch map. Draws into an element and wires its drop-downs; all numbers come from charts.js.
-import { wheelPoints, pitchPoints, wheelSVG, pitchSVG, wheelSummary, pitchSummary, indicesOf, legendHTML } from './charts.js';
+import { handOfBalls, wheelPoints, pitchPoints, wheelSVG, pitchSVG, wheelSummary, pitchSummary, indicesOf, legendHTML } from './charts.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -26,10 +26,10 @@ export function mountCharts(el, sources, { keep = false } = {}) {
       `<div class="ccols">` +
       `<div class="ccol"><div class="chead"><b>Wagon wheel</b><select data-bat>` +
       `<option value="all">All batters</option>${bi.map((i) => `<option value="${i}"${i === bat ? ' selected' : ''}>${esc(src.batNames[i] || `Batter ${i + 1}`)}</option>`).join('')}</select></div>` +
-      `${wheelSVG(wheelPoints(src.balls, bSel), { size: 210 })}<p class="csum">${esc(wheelSummary(src.balls, bSel))}</p></div>` +
+      `${wheelSVG(wheelPoints(src.balls, bSel), { size: 210, hand: handOfBalls(src.balls, 'bat', bSel) })}<p class="csum">${esc(wheelSummary(src.balls, bSel))}</p></div>` +
       `<div class="ccol"><div class="chead"><b>Pitch map</b><select data-bowl>` +
       `<option value="all">All bowlers</option>${wi.map((i) => `<option value="${i}"${i === bowl ? ' selected' : ''}>${esc(src.bowlNames[i] || `Bowler ${i + 1}`)}</option>`).join('')}</select></div>` +
-      `${pitchSVG(pitchPoints(src.balls, wSel), { width: 140, height: 220 })}<p class="csum">${esc(pitchSummary(src.balls, wSel))}</p></div>` +
+      `${pitchSVG(pitchPoints(src.balls, wSel), { width: 140, height: 220, hand: handOfBalls(src.balls.filter((b) => b.px != null), 'bowl', wSel) })}<p class="csum">${esc(pitchSummary(src.balls, wSel))}</p></div>` +
       `</div>${legendHTML()}`;
     el.querySelectorAll('[data-inn]').forEach((b) => b.addEventListener('click', () => { inn = Number(b.dataset.inn); bat = 'all'; bowl = 'all'; draw(); }));
     const sb = el.querySelector('[data-bat]'), sw = el.querySelector('[data-bowl]');
@@ -51,6 +51,6 @@ export function renderLive(el, balls) {
   // ring the last ball only when it is the last point of the filtered list
   const wLast = last.hit && !(last.extra && last.extra !== 'noball');
   const pLast = last.px != null && last.pz != null;
-  el.innerHTML = `<div class="lv"><span>Shots</span>${wheelSVG(w, { size: 120, latest: wLast })}</div><div class="lv"><span>Pitched</span>${pitchSVG(p, { width: 84, height: 120, latest: pLast })}</div>`;
+  el.innerHTML = `<div class="lv"><span>Shots</span>${wheelSVG(w, { size: 120, latest: wLast, hand: handOfBalls(balls, 'bat', last.bat) })}</div><div class="lv"><span>Pitched</span>${pitchSVG(p, { width: 84, height: 120, latest: pLast, hand: handOfBalls(balls.filter((b) => b.px != null), 'bowl', last.bowl) })}</div>`;
   el.classList.add('show');
 }
