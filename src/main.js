@@ -2850,9 +2850,14 @@ function startBallReplayInner() {
   hud.banner.classList.remove('show');
   return true;
 }
+const _fwd = new THREE.Vector3();
+function squareUp(o) { if (Math.abs(o.rotation.x) < 0.01 && Math.abs(o.rotation.z) < 0.01) return; _fwd.set(0, 0, 1).applyQuaternion(o.quaternion); o.rotation.set(0, Math.atan2(_fwd.x, _fwd.z), 0); }
 function endBallReplay() {
   if (!ballReplay) return;
   applyNodes(ballReplay.nodes, ballReplay.restore);
+  // v8.7.4: restoring a pose writes a quaternion, and three.js turns that back into Euler angles as (pi, y, pi) for any heading past 90 degrees; the game then sets
+  // `rotation.y` alone, so the keeper and slips (facing the bowler, 180 degrees) faced the wrong way after every replay or review. Put the figures back to a plain yaw.
+  for (const o of [...allFielders.map((f) => f.mesh), bowler, umpire.root, batters[0].root, batters[1].root]) squareUp(o);
   camera.position.copy(ballReplay.camPos); camera.quaternion.copy(ballReplay.camQuat); camera.fov = ballReplay.camFov; camera.updateProjectionMatrix();
   ballReplay = null;
   document.body.classList.remove('ballreplay');

@@ -1,5 +1,9 @@
 # Changelog
 
+## v8.7.4: keeper and slips faced the wrong way after a replay (2026-12-11)
+470 tests; visual only (determinism not re-run). Checked with a headless probe of the fielders' world facing across a rendered autoplay match: before, all four (keeper and three slips) faced the batter's side (+z) from the first replay or review on; after, they face the bowler in every state. Not hand-played.
+- **Cause:** the last-ball replay restores each figure from a quaternion; three.js turns a heading past 90 degrees (the keeper and slips face 180 degrees) into Euler angles (pi, y, pi), and the game then sets `rotation.y` alone, so the figures ended up facing the other way. `squareUp` in `src/main.js` (called at the end of `endBallReplay`) puts every fielder, the bowler, the umpire and both batters back to a plain yaw. Present since the replay was added; it only showed once the keeper and slips were looked at after a replay.
+
 ## v8.7.3: umpire behind the stumps, bowler runs in from the side (2026-12-11)
 470 tests; determinism not re-run for this change (visual only: the release point and the sim are untouched). Looked at in a rendered overhead run only; not hand-played. Branch `fix/umpire-runup-side`, stacked on v8.7.2.
 - The umpire stands directly behind the bowler-end stumps again (x = 0) and the step-aside from v8.7.2 is gone. Instead the run-up starts wide (`RUN_WIDE_PACE` 3.6 m, `RUN_WIDE_SPIN` 2.4 m, on the bowler's arm side) and converges on the unchanged release point, a slight diagonal like a real run-up, so he passes beside the umpire. `V8OFF=umpire` restores the old narrow run-up (he then runs through the umpire). The bowler's body still faces straight down the pitch on the diagonal: look for a crab-walk.
