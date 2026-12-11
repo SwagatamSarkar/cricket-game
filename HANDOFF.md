@@ -140,7 +140,7 @@ Sego said on 2026-12-10 that v8.2 and v8.3 hand-play looks good. Still not check
 - **Headless autoplay:** `dbg.noRender = true`, `dbg.fixedDt = 0.02`, `dbg.stepsPerTick = 80`, `dbg.autoplay = true`, `dbg.skipIntro = true`, `dbg.toss = { userWins: true, decision: 'bat' | 'bowl' }`, then `__cricket.start({...})`; Playwright flags `--use-gl=swiftshader --enable-unsafe-swiftshader --no-sandbox`. Rendered runs are slow (4 to 17 fps): use short matches and poll for state. When the user bowls, the test bot picks line, length, pace and ball itself; `dbg.bowlPlan = { line, length, pace, ball }` fixes them.
 - **Hooks:** `__cricket.dbg` (`catchLog`, `spills`, `noGapAI`, `aiTune`, `v8off`, `hitT`, `skipIntro`, `autoplay`, `toss`, `bowlPlan`), `.aiFieldReason`, `.fieldNow`, `.aiProfile`, `.aiCaptain`, `.batters`, `.strikerRig`, `.bowlerAnim`, `.bowlerPose`, `.lastRating`, `.pitchReport`, `.condMul`, `.setupNow`, `.setupHist`. More in `QUICKSTART.md`.
 - macOS: `sed -i` needs a suffix argument; use Python for multi-line edits.
-- `V8OFF` switches: `brace,turnease,wear,drs,fit,timing,mishit,elev,setup,throw,keeper,gather,catchmove,ritual,mistime,release,field,powerplay,partnership,turnback,commentary` (comma list for `tools/balance.cjs`; `dbg.v8off` in the page).
+- `V8OFF` switches: `brace,turnease,wear,drs,fit,timing,mishit,elev,setup,throw,keeper,gather,catchmove,ritual,mistime,release,field,powerplay,partnership,turnback,commentary,sixcam` (comma list for `tools/balance.cjs`; `dbg.v8off` in the page).
 - Balance noise is large for wicket counts (+-15 on 30 matches): compare two seeds before believing a difference.
 - Do not use `sleep` in the shell here (it is blocked); long runs go to the background and a Monitor.
 
