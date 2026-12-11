@@ -414,7 +414,7 @@ let strikerRig = batters[0], nonRig = batters[1];
 const bowlerAnim = createBowler(scene);
 const bowler = bowlerAnim.root;
 const umpire = createFielder(scene, { shirt: 0xf2f2f2, pants: 0x2a2a2a, hat: 0x1b1b1b });
-umpire.root.position.set(0, 0, BOWL_Z - 1.8); // v8.6: directly behind the bowler-end stumps; v8.7.2 he steps aside only while the bowler runs in
+umpire.root.position.set(0, 0, BOWL_Z - 1.8); // v8.6: directly behind the bowler-end stumps; v8.7.3: the bowler's run-up passes to the side of him (RUN_WIDE_*)
 umpire.setMode('stand');
 
 const ballVec = new THREE.Vector3();
@@ -429,6 +429,7 @@ let bowlerKind = 'pace';
 let bowlerAct = actionFor('x', 'pace', 50); // v7.12: this bowler's action (release shift is the one sim-affecting part)
 const BOWLER_RELEASE = new THREE.Vector3(0.2, 0, BOWL_Z + 0.4);
 const bowlerStart = new THREE.Vector3(0.6, 0, BOWL_Z - 7);
+const RUN_WIDE_PACE = 3.6, RUN_WIDE_SPIN = 2.4; // v8.7.3: he runs in from off to the side (a slight diagonal) so the umpire can stand directly behind the stumps; the release point is unchanged
 
 const fielders = Array.from({ length: 9 }, (_, i) => {
   const anim = createFielder(scene);
@@ -501,7 +502,7 @@ function stepDiveSlide(f, dt) {
   if (s.t > 0.05 && s.t < 0.35) { f.mesh.position.x += s.vx * dt; f.mesh.position.z += s.vz * dt; }
   else if (s.t >= 0.35) f.slide = null;
 }
-let keeperStanceNow = 'back', umpSide = -1.15;
+let keeperStanceNow = 'back';
 function resetFielders() {
   for (const f of allFielders) {
     f.slide = null; f.anim.setCheer(null);
@@ -1441,8 +1442,7 @@ function continueDelivery(o) {
   bowlerAnim.setAction(bowlerAct, roundNow);
   const sgn = bowlerAct.left ? -1 : 1, relX = (roundNow ? -0.25 : 0.2) * sgn;
   BOWLER_RELEASE.x = relX;
-  bowlerStart.set(relX + (bowlerKind === 'pace' ? 0.4 : 0.2) * sgn, 0, BOWL_Z - (bowlerKind === 'pace' ? 7 : 3.4));
-  umpSide = relX >= 0 ? -1.15 : 1.15; // v8.7.2: the umpire steps off the bowler's line during the run-in (he ran through him at x = 0), then back behind the stumps
+  bowlerStart.set(relX + (dbg.v8off && dbg.v8off.umpire ? (bowlerKind === 'pace' ? 0.4 : 0.2) : (bowlerKind === 'pace' ? RUN_WIDE_PACE : RUN_WIDE_SPIN)) * sgn, 0, BOWL_Z - (bowlerKind === 'pace' ? 7 : 3.4));
   applySetting(bowlerKind);
   resetFielders();
   placeRoles();
@@ -2850,9 +2850,14 @@ function startBallReplayInner() {
   hud.banner.classList.remove('show');
   return true;
 }
+const _fwd = new THREE.Vector3();
+function squareUp(o) { if (Math.abs(o.rotation.x) < 0.01 && Math.abs(o.rotation.z) < 0.01) return; _fwd.set(0, 0, 1).applyQuaternion(o.quaternion); o.rotation.set(0, Math.atan2(_fwd.x, _fwd.z), 0); }
 function endBallReplay() {
   if (!ballReplay) return;
   applyNodes(ballReplay.nodes, ballReplay.restore);
+  // v8.7.4: restoring a pose writes a quaternion, and three.js turns that back into Euler angles as (pi, y, pi) for any heading past 90 degrees; the game then sets
+  // `rotation.y` alone, so the keeper and slips (facing the bowler, 180 degrees) faced the wrong way after every replay or review. Put the figures back to a plain yaw.
+  for (const o of [...allFielders.map((f) => f.mesh), bowler, umpire.root, batters[0].root, batters[1].root]) squareUp(o);
   camera.position.copy(ballReplay.camPos); camera.quaternion.copy(ballReplay.camQuat); camera.fov = ballReplay.camFov; camera.updateProjectionMatrix();
   ballReplay = null;
   document.body.classList.remove('ballreplay');
@@ -3005,7 +3010,6 @@ function tick(now, forcedDt = 0, doRender = true) {
   for (const f of allFielders) { f.anim.setAlert(bowlerComing); f.anim.update(dt, ballLive ? ballVec : (celebrating ? centreLook : batterLook)); }
   // v7.10: a stumping is made at the stumps: the keeper steps up to them as he sweeps the bails (his position is not used after a wicket)
   if (keeper.anim.mode === 'bails' && keeper.anim.modeTime < 0.3) keeper.mesh.position.z = Math.max(BAT_Z + 1.3, keeper.mesh.position.z - 12 * dt);
-  if (!replaying) { const ux = bowlerComing ? umpSide : 0, ud = ux - umpire.root.position.x; umpire.root.position.x += Math.sign(ud) * Math.min(Math.abs(ud), 2.2 * dt); } // v8.7.2
   umpire.update(dt, batterLook);
 
   if (inPlay) {
