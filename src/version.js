@@ -1,2 +1,2 @@
-export const VERSION = '8.7.4';
-export const VERSION_LABEL = 'v8.7.4';
+export const VERSION = '8.8.0';
+export const VERSION_LABEL = 'v8.8.0';

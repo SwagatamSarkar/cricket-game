@@ -8,6 +8,8 @@ import { playMapZoom } from './mapzoom.js';
 import { sceneSvg, venueTags, matchesQuery } from './venuecard.js';
 import { WEATHER, WEATHER_IDS, normalizeWeather } from './weather.js';
 import { conditionTags } from './conditions.js';
+import { filterVenues, PITCH_FILTERS, PITCH_LABEL, TIME_FILTERS, TIME_LABEL, normalizePitch, normalizeTime } from './venuefilter.js';
+import { bannerModel, recentRows } from './matchday.js';
 import { CAMERAS, CAMERA_LABEL } from './broadcast.js';
 import { CROWD_DETAILS, CROWD_DETAIL_LABEL } from './crowd.js';
 import { MARKER_SETTINGS, MARKER_LABEL, normalizeMarker } from './landing.js';
@@ -93,6 +95,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
           <h1>ARCADE CRICKET <span class="ver">${VERSION_LABEL}</span></h1>
           <div class="tag">Fictional players · Real rivalries</div>
         </header>
+        <div id="m-banner" class="banner"></div>
         <div class="modes">
           <div class="mode quick" id="m-quick">
             <div class="q-teams"><img id="m-q-a" alt="" /><span>v</span><img id="m-q-b" alt="" /></div>
@@ -277,14 +280,21 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
         #vp .vp-tags i{font-style:normal;font:600 10.5px system-ui,sans-serif;letter-spacing:.04em;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.1)}
         #vp .vp-cont{grid-column:1/-1;margin:10px 0 0;padding-bottom:5px;border-bottom:1px solid var(--line);font:700 15px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
         #vp .vp-country{grid-column:1/-1;margin:2px 0 -2px;font:600 13px system-ui,sans-serif;opacity:.75}
+        #vp .vp-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 18px 0}
+        #vp .vp-chips b{font:600 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.55;margin:0 2px 0 8px}#vp .vp-chips b:first-child{margin-left:0}
+        #vp .vp-chip{padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}
+        #vp .vp-chip.on{background:rgba(120,230,160,.2);border-color:var(--accent)}
+        #vp .vp-count{margin-left:auto;font:500 12px system-ui,sans-serif;opacity:.6}
         #vp .vp-none{padding:30px;opacity:.7;text-align:center;grid-column:1/-1}`;
       document.head.appendChild(st);
       pickerEl = document.createElement('div');
       pickerEl.id = 'vp';
-      pickerEl.innerHTML = '<div class="vp-box"><div class="vp-head"><h3>Choose a ground</h3><input type="search" placeholder="Search city, country or ground" aria-label="Search grounds"><button class="vp-x" type="button">Close <kbd>Esc</kbd></button></div><div class="vp-grid"></div></div>';
+      pickerEl.innerHTML = '<div class="vp-box"><div class="vp-head"><h3>Choose a ground</h3><input type="search" placeholder="Search city, country or ground" aria-label="Search grounds"><button class="vp-x" type="button">Close <kbd>Esc</kbd></button></div><div class="vp-chips"></div><div class="vp-grid"></div></div>';
       document.body.appendChild(pickerEl);
     }
-    const grid = pickerEl.querySelector('.vp-grid'), input = pickerEl.querySelector('input');
+    const grid = pickerEl.querySelector('.vp-grid'), input = pickerEl.querySelector('input'), chips = pickerEl.querySelector('.vp-chips');
+    const fl = { pitch: 'any', time: 'any' }; // v8.8: filter chips; they combine with the search box and reset each time the picker opens
+    const chipRow = (label, key, ids, names) => `<b>${label}</b>` + ids.map((id) => `<button class="vp-chip ${fl[key] === id ? 'on' : ''}" data-k="${key}" data-v="${id}" type="button">${names[id]}</button>`).join('');
     const close = () => { pickerEl.classList.remove('open'); document.removeEventListener('keydown', onKey, true); };
     const choose = (id) => {
       sel.value = id; close(); sel.dispatchEvent(new Event('change'));
@@ -293,22 +303,26 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     };
     const draw = () => {
       const q = input.value, cards = [];
-      if (matchesQuery({ city: 'random', country: 'surprise', name: 'any ground', id: 'random' }, q)) {
+      const list = filterVenues(VENUES, { q, pitch: normalizePitch(fl.pitch), time: normalizeTime(fl.time) });
+      const filtered = fl.pitch !== 'any' || fl.time !== 'any';
+      chips.innerHTML = chipRow('Pitch', 'pitch', PITCH_FILTERS, PITCH_LABEL) + chipRow('Usually', 'time', TIME_FILTERS, TIME_LABEL) + `<span class="vp-count">${list.length} of ${VENUES.length} grounds</span>`;
+      if (!filtered && matchesQuery({ city: 'random', country: 'surprise', name: 'any ground', id: 'random' }, q)) {
         cards.push(`<button class="vp-card ${cfg.venue === 'random' ? 'on' : ''}" data-id="random" type="button"><div class="vp-rand">🎲</div><div class="vp-meta"><b>Random ground</b><span>A different ground each match</span></div></button>`);
       }
       const card = (v) => `<button class="vp-card ${cfg.venue === v.id ? 'on' : ''}" data-id="${v.id}" type="button"><div class="vp-art">${sceneSvg(v)}</div><div class="vp-meta"><b>${v.city}</b><span>${v.name} · ${v.country}</span><div class="vp-tags">${venueTags(v).map((t) => `<i>${t}</i>`).join('')}<i>${(v.defaultTime || 'day')}</i></div><div class="vp-tags vp-cond">${conditionTags(v).map((t) => `<i>${t}</i>`).join('')}</div></div></button>`;
       // v8.4: grouped by continent, then country, each A to Z
-      for (const g of groupVenues(VENUES.filter((x) => matchesQuery({ ...x, continent: continentOf(x) }, q)))) {
+      for (const g of groupVenues(list)) {
         cards.push(`<h4 class="vp-cont">${g.label}</h4>`);
         for (const c of g.countries) { cards.push(`<h5 class="vp-country">${c.country}</h5>`); for (const v of c.venues) cards.push(card(v)); }
       }
-      grid.innerHTML = cards.join('') || '<div class="vp-none">No ground matches that search.</div>';
+      grid.innerHTML = cards.join('') || '<div class="vp-none">No ground matches. Clear a filter or the search.</div>';
     };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
       if (e.target !== input) e.stopPropagation(); // the menu's own keys (Space, digits) must not fire behind the picker
     };
     input.value = '';
+    chips.onclick = (e) => { const c = e.target.closest('.vp-chip'); if (!c) return; sound?.ui(); fl[c.dataset.k] = c.dataset.v; draw(); };
     input.oninput = draw;
     input.onkeydown = (e) => { if (e.key !== 'Escape') e.stopPropagation(); };
     input.onkeyup = (e) => e.stopPropagation();
@@ -375,6 +389,11 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   }
   const persist = () => { store.set(cfg); try { renderHome(); } catch {} };
 
+  function recentHtml(r) {
+    const rows = recentRows(r.recent, { nameOf: (id) => (teamById(id) ? teamById(id).name : id), cityOf: (id) => (venueById(id) ? venueById(id).city : '') });
+    if (!rows.length) return '';
+    return '<div class="recent"><h3>Recent matches</h3>' + rows.map((x) => `<div class="rc ${x.outcome}"><i>${x.letter}</i><span>${x.text}${x.where ? ' · ' + x.where : ''}</span><b>${x.score}</b></div>`).join('') + '</div>';
+  }
   function renderRecord() {
     const r = getRecord ? getRecord() : null;
     if (!r || !r.played) {
@@ -385,6 +404,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     const d = r.byDifficulty[cfg.difficulty];
     $('#m-record').innerHTML = '<h2>Your record</h2>' +
       `<div class="recgrid"><div><b>${r.played}</b>Played</div><div><b>${r.won}</b>Won</div><div><b>${r.lost}</b>Lost</div><div><b>${r.tied}</b>Tied</div><div><b>${winPercent(r)}%</b>Win rate</div></div>` +
+      recentHtml(r) +
       `<div class="recline">Streak ${st} · ${difficultyOf(cfg.difficulty).label}: ${d.won}W ${d.lost}L ${d.tied}T · best score (${cfg.overs} ov): <b>${r.best[String(cfg.overs)] || 0}</b></div>`;
   }
 
@@ -440,7 +460,13 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   $('#m-play').onclick = start;
   $('#m-play2').onclick = start;
 
+  function renderBanner() {
+    const v = venueById(cfg.venue), w = WEATHER[cfg.weather];
+    const m = bannerModel({ userName: teamById(cfg.user).name, oppName: teamById(cfg.opp).name, venue: v, time: cfg.time, weatherLabel: w ? w.label : '', overs: cfg.overs });
+    $('#m-banner').innerHTML = `<div class="bn-t"><i style="background:#${(teamById(cfg.user).primary || 0x2e9e5b).toString(16).padStart(6, '0')}"></i><b>${m.title}</b></div><div class="bn-w">${m.where}</div><div class="bn-s">${m.sub}</div>`;
+  }
   const renderHome = () => {
+    renderBanner();
     const a = $('#m-q-a'), b2 = $('#m-q-b');
     a.src = flagDataURL(cfg.user); b2.src = flagDataURL(cfg.opp);
     { const v = venueById(cfg.venue); $('#m-q-sum').textContent = setupSummary(cfg, (d) => difficultyOf(d).label) + ' · ' + (v ? v.city : 'Random ground'); }

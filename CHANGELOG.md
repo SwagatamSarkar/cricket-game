@@ -1,5 +1,12 @@
 # Changelog
 
+## v8.8.0: menu and ground picker (2026-12-11)
+UI only; no sim change. 473 tests; build clean; determinism `ok` at Quick (Broadcast not re-run). Seen in a rendered run at 1280x720 (home screen and picker with two chips set, no console errors); not hand-played. Scope from Sego: filters, match-day banner and results, slow camera orbit; favourites and recent grounds, map pins and a live-conditions profile were not chosen.
+- **Picker filters** (`src/venuefilter.js`, chips in `openVenuePicker` in `src/ui.js`): Pitch (any, pace and bounce, spin, swing, balanced, from the same tags as the cards) and Usually (any, day, dusk, night, from each ground's default time). They combine with the search box and show "N of 55 grounds"; they reset each time the picker opens. The Random card hides while a chip is set.
+- **Match-day banner** (`bannerModel`, `renderBanner`, `#m-banner`): teams, ground and city, overs, time and weather on the home screen. It repeats some of the Quick match card.
+- **Recent matches** (`recentRows`, `recentHtml`): the last five results (W / L / T, opponent, ground city, score) under the record. `applyResult` now stores the `venue` id; older entries have none and show no city.
+- **Menu orbit** (`menuOrbit` in `src/matchday.js`): slower (0.07 against 0.1 rad/s), with a slow rise and fall; held steady with Motion: Reduced (read from the saved settings, since the menu runs before a match config exists).
+
 ## v8.7.4: keeper and slips faced the wrong way after a replay (2026-12-11)
 470 tests; visual only (determinism not re-run). Checked with a headless probe of the fielders' world facing across a rendered autoplay match: before, all four (keeper and three slips) faced the batter's side (+z) from the first replay or review on; after, they face the bowler in every state. Not hand-played.
 - **Cause:** the last-ball replay restores each figure from a quaternion; three.js turns a heading past 90 degrees (the keeper and slips face 180 degrees) into Euler angles (pi, y, pi), and the game then sets `rotation.y` alone, so the figures ended up facing the other way. `squareUp` in `src/main.js` (called at the end of `endBallReplay`) puts every fielder, the bowler, the umpire and both batters back to a plain yaw. Present since the replay was added; it only showed once the keeper and slips were looked at after a replay.

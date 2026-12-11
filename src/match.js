@@ -381,7 +381,7 @@ export function normalizeRecord(raw) {
 
 // outcome: 'won' | 'lost' | 'tied'. userBest = the user's highest innings total in the match.
 // Returns a new record (the input is not changed).
-export function applyResult(rec, { outcome, overs, userBest = 0, userRuns = null, oppRuns = null, opp = null, difficulty = 'medium', when = null }) {
+export function applyResult(rec, { outcome, overs, userBest = 0, userRuns = null, oppRuns = null, opp = null, difficulty = 'medium', when = null, venue = null }) {
   if (!['won', 'lost', 'tied'].includes(outcome)) throw new Error('bad outcome');
   const r = normalizeRecord(JSON.parse(JSON.stringify(rec || {})));
   r.played++; r[outcome]++;
@@ -394,7 +394,7 @@ export function applyResult(rec, { outcome, overs, userBest = 0, userRuns = null
   const key = String(overs);
   const isNewBest = userBest > (r.best[key] || 0);
   if (isNewBest) r.best[key] = userBest;
-  r.recent.unshift({ outcome, overs, userRuns, oppRuns, opp, difficulty: diff, when });
+  r.recent.unshift({ outcome, overs, userRuns, oppRuns, opp, difficulty: diff, when, venue: typeof venue === 'string' ? venue : null });
   r.recent = r.recent.slice(0, 10);
   r.newBest = isNewBest; // transient flag for the result card; not persisted by saveRecord
   return r;
