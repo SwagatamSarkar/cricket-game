@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (v8.12): franchise leagues and nine grounds (2026-12-12)
+- **Leagues:** the menu now offers International, Indian T20 (the old "IPL" switch, renamed), Australian T20 and English T20. Eight invented Australian and eight invented English sides, each with a crest, sponsor, squad and home ground (`src/teams.js`; `test/leagues.test.js`). One league per match. Saved settings keep working.
+- **Grounds, 55 to 64:** Canberra, Darwin, Southampton and Bristol (homes for the new sides), and Multan, Port Elizabeth, Toronto, Singapore and Hong Kong. All invented names and pitch numbers, built from existing stadium features and landmarks. Canada, Singapore and Hong Kong have no map outline, so the fly-down uses the regional view. The "North America (Caribbean)" heading is now "North America".
+- Not checked: hand-play; balance with the new strengths and pitches.
+
 ## v8.11.0: Kolkata skyline pilot, baseline for the venue rollout (2026-12-11)
 499 tests (3 new in `test/landmarks.test.js`); build clean; determinism `ok` at Quick and Broadcast on this build (look only: no sim, input or random-stream code touched). **Live build: https://swagatamsarkar.github.io/cricket-game/**
 **London and Kolkata are the pilots for the venue upgrade** (v8.10.0 stands, roof, signature building, layered backdrop; v8.11.0 skyline landmarks). The other 53 grounds still use the old single seating ring and the old landmarks; the rollout is planned for a later release (see `PROJECT_STATE.md`, "Next items by cost and priority").

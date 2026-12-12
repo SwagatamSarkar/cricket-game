@@ -31,7 +31,7 @@ test('v8.6 every team has its own invented sponsor name', () => {
   assert.ok(names.every((n) => /^[A-Z]{3,10}$/.test(n)), 'short upper-case names that fit the chest');
   assert.equal(new Set(names).size, all.length);
   assert.equal(sponsorFor('XXX'), '');
-  assert.equal(Object.keys(SPONSORS).length, all.length);
+  assert.ok(all.every((t) => SPONSORS[t.id])); // the other franchise leagues are covered in leagues.test.js
 });
 
 // ---- IPL mode (v8.6)

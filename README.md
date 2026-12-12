@@ -59,15 +59,15 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 - **Left-handed batters (v8.9):** three left-handers in every squad, mirrored in look, shots, fields and the AI, with a small bowler-versus-hand matchup; the hand shows on the batter cards, the squad table and the charts. Keys stay screen-relative (D drives to the screen's right).
 - **Menu (v8.8):** the ground picker has Pitch (pace, spin, swing, balanced) and Usually (day, dusk, night) chips that combine with search; a match-day banner on the home screen; your last five matches with opponent, ground and score; a slower menu camera orbit (steady with Motion: Reduced).
 - **Show-ready look (v8.7):** a commentary ticker under the scorebug (key moments only, Rules On / Off); reactive crowd audio on your side's wickets, boundaries, near misses and milestones (follows the Crowd setting); a lighting pass; sightscreens, thicker ad boards, hats and varied spectators; shirt patterns; a GitHub Pages build (keyboard only).
-- **Players and practice (v8.6):** code-made players with faces, hair, beards, turbans, heights and builds; pitch wear; an International | IPL switch with ten fictional franchises; a how-to-play tutorial the first time you bat and bowl; a weather and pitch report and the opening batters' cards in the intro; coaching hints in the nets (switch them off in the nets panel). Keyboard only: touch input does not exist until v11.
+- **Players and practice (v8.6):** code-made players with faces, hair, beards, turbans, heights and builds; pitch wear; International and franchise leagues (Indian, Australian and English T20, all fictional); a how-to-play tutorial the first time you bat and bowl; a weather and pitch report and the opening batters' cards in the intro; coaching hints in the nets (switch them off in the nets panel). Keyboard only: touch input does not exist until v11.
 - **Decision review (v8.5):** a fallible umpire, and one review per innings per side for lbw (ball tracking, with umpire's call) and caught behind (an edge trace). Press R in the short window after a decision. Rules tab: On or Off.
 - **Charts and cards (v8.5):** a wagon wheel and a pitch map on the result card, the innings-break card, the pause panel and a small live card after each ball (G hides it); TV-style cards for a new batter or bowler, a wicket, fifties and hundreds, three and five wicket hauls and hat-tricks, and a projected total (Rules: Broadcast cards).
-- **Forty grounds (v8.5, now 55):** sixteen new cities, a ground picker sorted by continent and country, and a short map animation that zooms from the country to the city when you pick one. The chasing AI now goes for it at the end of a steep chase.
+- **Forty grounds (v8.5, now 64):** sixteen new cities, a ground picker sorted by continent and country, and a short map animation that zooms from the country to the city when you pick one. The chasing AI now goes for it at the end of a steep chase.
 - **Match depth (v8.3):** a powerplay that scales with the match (at most two fielders outside the circle; PP shows on the scoreboard), the current partnership under the score with a strip at 50 and 100, and batters who turn back from a risky run when the fielder is going to win (rare).
 - **Pacing and polish (v8.2):** a Broadcast pace, a pre-ball ritual and longer holds after a wicket, four or six; mistimed shots (early, late, edges, beaten) each look different; match setup is three tabs (Teams, Ground, Rules) with help lines; the ball is in the bowler's hand through the run-up and leaves it at release.
 - **Animation:** a pose for every shot, five bowling actions (left-arm and round the wicket too), fielders that run, gather, throw and dive, and varied reactions after a dismissal (batter moods, bowler, keeper and close fielders), plus a different cutscene for an innings break, a win, a loss and a tie.
-- **Presentation:** 55 fictional grounds with their own stadiums and skylines, a crowd that reacts, Classic and Broadcast cameras, a last-ball replay, synthesised sound, nets for practice.
-- **Venue upgrade pilots:** London and Kolkata have the upgraded stadium (two tiers, stands with gaps, a signature building, roof, layered skyline; Kolkata also a cantilever bridge and a marble memorial). The other 53 grounds keep the older look until the rollout in a later release.
+- **Presentation:** 64 fictional grounds with their own stadiums and skylines, a crowd that reacts, Classic and Broadcast cameras, a last-ball replay, synthesised sound, nets for practice.
+- **Venue upgrade pilots:** London and Kolkata have the upgraded stadium (two tiers, stands with gaps, a signature building, roof, layered skyline; Kolkata also a cantilever bridge and a marble memorial). The other 62 grounds keep the older look until the rollout in a later release.
 - Every match is seeded and logged (`?seed=N`; `?replay=last` plays the last match back exactly). Graphics quality: Auto, Low, Standard or High (`?quality=`).
 
 ## Share it (GitHub Pages)
@@ -103,7 +103,7 @@ src/pressure.js    ball quality, pressure, win probability (pure)
 src/rules.js, shots.js, umpire.js, fielding.js, edges.js, stats.js, teams.js ...  more pure logic
 src/animation.js   batter, bowler and fielder animation
 src/humanoid.js    IK character rig; skinned.js loads the glTF character
-src/stadium.js     stadium, crowd, big screen; backdrop.js, skyline.js, stadiumshape.js, venues.js (55 grounds)
+src/stadium.js     stadium, crowd, big screen; backdrop.js, skyline.js, stadiumshape.js, venues.js (64 grounds)
 src/cutscene.js    intro and outro camera paths
 src/ui.js          menus; audio.js synthesised sound; version.js version label
 test/              node:test files (npm test)

@@ -7,19 +7,19 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-12)
-- v8.11.0 is merged to `main` as the baseline; 499 tests pass; determinism `ok` at Quick pace in Classic and Broadcast.
-- London and Kolkata are the venue-upgrade pilots; the other 53 grounds still use the old look.
+- v8.11.0 is the last versioned release; the v8.12 work so far (docs trim, three franchise leagues, nine grounds) is merged to `main`, unversioned; 502 tests pass; determinism `ok` at Quick pace in Classic and Broadcast.
+- London and Kolkata are the venue-upgrade pilots; the other 62 grounds still use the old look.
 - Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
-- 2026-12-12: roadmap reviewed and docs trimmed (uncommitted at the time of writing; check `git status`). Later reviews are merged into the roadmap.
+- 2026-12-12: roadmap revised from outside reviews and confirmed by him; docs history moved to `docs/archive/`. Version bump not asked for yet.
 
 ## Next (ask scope questions first)
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, revised from several outside reviews and **confirmed by Sego on 2026-12-12**:
 1. He hand-plays London and Kolkata and reads `L`.
 2. Safety net (PR checks, intro smoke run, state table, WebGL context loss).
-3. Ready to share (LICENSE, IPL rename and maybe Australian and English franchises, README screenshots, bug-report button).
+3. Ready to share: README screenshots and bug-report button (the league rename and new franchises are built, unreleased; no licence).
 4. Shared depth polish, then the venue rollout by rule.
 
-Open decisions for him: the licence (MIT suggested); the franchise scope; improve the players or accept them.
+Open decision for him: improve the players or accept them.
 
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
@@ -30,7 +30,8 @@ Open decisions for him: the licence (MIT suggested); the franchise scope; improv
 
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
-- 55 fictional grounds as data; fictional IPL-style franchises; all players fictional.
+- 64 fictional grounds as data; leagues are International, Indian, Australian and English T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
+- No licence file (Sego, 2026-12-12).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - Fatigue and workload are dropped. Pitch wear is built and on (he has not answered whether to default it off).
 - Camera mode is sim-affecting and logged in the event log.

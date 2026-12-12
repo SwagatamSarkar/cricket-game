@@ -15,7 +15,7 @@ Other commands:
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Unit tests (`node --test "test/*.test.js"`), 499 tests, no browser needed |
+| `npm test` | Unit tests (`node --test "test/*.test.js"`), 502 tests, no browser needed |
 | `npm run build` | Static production build in `dist/` |
 | `npm run preview` | Serve the production build locally |
 

@@ -45,13 +45,13 @@ import { groundReport, squadReport, OPTION_HELP, weatherHelp, tipAt, TIPS } from
 export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
   const root = document.getElementById('menu');
   const saved = store.get() || {};
-  // v8.6: International or IPL sides; both teams come from the chosen league (saved settings from before it are international)
+  // v8.6: International or franchise sides (v8.12: three franchise leagues); both teams come from the chosen league (saved settings from before it are international)
   const league0 = teamById(saved.user) ? leagueOf(saved.user) : normalizeLeague(saved.league);
   const inLeague = (id, lg) => teamById(id) && leagueOf(id) === lg;
   const cfg = {
     league: league0,
-    user: inLeague(saved.user, league0) ? saved.user : (league0 === 'ipl' ? 'MUM' : 'IND'),
-    opp: inLeague(saved.opp, league0) ? saved.opp : (league0 === 'ipl' ? 'CHE' : 'AUS'),
+    user: inLeague(saved.user, league0) ? saved.user : teamsOf(league0)[0].id,
+    opp: inLeague(saved.opp, league0) ? saved.opp : teamsOf(league0)[1].id,
     overs: [2, 5, 10, 20].includes(saved.overs) ? saved.overs : 5,
     fade: normalizeFade(saved.fade), // v8.10: the light changes during a 20-over match
     time: ['day', 'dusk', 'night'].includes(saved.time) ? saved.time : 'day',
@@ -423,7 +423,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     persist(); renderTeams(); renderOpp(); renderSquad();
     if (suggestHome()) refreshGround();
   };
-  // an IPL side suggests its home ground (the ground picker still overrides it)
+  // a franchise suggests its home ground (the ground picker still overrides it)
   function suggestHome() {
     const hv = venueById(homeGroundOf(cfg.user));
     if (!hv) return false;

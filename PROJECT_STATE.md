@@ -7,7 +7,7 @@
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`; skip `docs/archive/` unless you need history.
-2. `npm install && npm test` (expect 499 passing at v8.11.0).
+2. `npm install && npm test` (expect 502 passing).
 3. Skim `src/main.js` (state machine and match flow), `src/match.js` (pure match logic) and the module you will change.
 4. Ask Sego scope questions, then take the next item from "Next items" below. Keep pure logic separate from rendering and add unit tests for it.
 
@@ -61,7 +61,7 @@
 | `src/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
 | `src/cutscene.js` | Intro flyover; `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`. Pure. |
 | `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config |
-| `test/*.test.js` | 499 tests at v8.11.0 (`node:test`, no browser needed) |
+| `test/*.test.js` | 502 tests (`node:test`, no browser needed) |
 
 Key design decisions:
 - Rosters are generated from a seeded hash per team, so squads are stable between runs.
@@ -127,16 +127,16 @@ Graphics stay first. Cost is in working sessions (estimates). Ask scope question
 | --- | --- | --- |
 | 1 | **Hand-play London and Kolkata**; read `L` at Standard on a six, a replay, a night match and the 20-over light change; decide whether Auto picks Standard on an M2. Same sitting: commentary ticker, crowd audio, nets hints, intro cards | 0.25 |
 | 2 | **Safety net**: tests and build on every PR; a smoke run through the intro; `tools/determinism.cjs` exits non-zero on a mismatch; a pure `states.js` table of allowed state transitions with tests; a message and recovery on WebGL context loss; venue option and triangle count in `tools/hitprof.cjs` | 1.5 |
-| 3 | **Ready to share** (the Pages build is already public): a `LICENSE` (Sego picks), rename "IPL" (maybe add Australian and English franchise leagues, scope to agree), screenshots in the README, a "Copy bug report" button (version, seed, event log) | 0.5 |
+| 3 | **Ready to share** (the Pages build is already public): screenshots in the README, a "Copy bug report" button (version, seed, event log). Done, unreleased: "IPL" renamed, Australian and English leagues. No licence file (Sego, 2026-12-12) | 0.25 |
 | 4 | **Shared depth polish**: lighter roof underside and lip, tree type by ground (palms, pines, none), height fog and paler far towers, a stand shadow band tuned by eye, tower-top streaks, Classic six camera | 0.75 |
-| 5 | **Venue rollout by rule**: derive a profile for the 33 roofed grounds from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
+| 5 | **Venue rollout by rule**: derive a profile for the roofed grounds (40 of 64) from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
 | 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); ridge banding for open grounds; birds and boats | about 0.5 per batch |
 | 7 | **v9 replays and match story**: highlights, DRS tracking and pitch map after wickets and boundaries, worm and Manhattan charts, catch difficulty labels | 2 to 2.5 |
 | 8 | **v9.5 gameplay feel** from hand-play notes; edge and wicket parity and a stronger reward for perfect timing (Hard balance unparked by Sego, 2026-12-12); open notes: ground flicker, marker after a no-ball, Get ready card | 1 to 3 |
 | 9 | **v9.9 High tier**: VSM shadows, 4x MSAA or SMAA, ambient occlusion, depth of field, kit reflections, higher-resolution textures; performance fallbacks if Standard hitches | 2 to 4 |
 | 10 | Picks from the idea backlog below, then **v10** to **v13** | large |
 
-Why 4 and 5 come before finishing Kolkata: they lift all 55 grounds at once and do not depend on the pilot's extras. This replaces the earlier 3 to 4 session hand-batched rollout.
+Why 4 and 5 come before finishing Kolkata: they lift all 64 grounds at once and do not depend on the pilot's extras. This replaces the earlier 3 to 4 session hand-batched rollout.
 
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
 
@@ -151,7 +151,7 @@ Why 4 and 5 come before finishing Kolkata: they lift all 55 grounds at once and 
 
 #### v9 Presentation, medium (planned)
 - [ ] Highlights and replay extensions (about 2): last wicket or boundary, DRS on the replay, an end-of-match reel.
-- [ ] The venue graphics upgrade: London and Kolkata are the pilots (v8.10.0 and v8.11.0); the other 53 grounds follow in batches (see "Next items by cost and priority", item 4).
+- [ ] The venue graphics upgrade: London and Kolkata are the pilots (v8.10.0 and v8.11.0); the other 62 grounds follow in batches (see "Next items by cost and priority", item 4).
 
 #### v9.5 Gameplay feel (planned; after the look work)
 - [ ] Scope comes from Sego's hand-play of v8.5 and v8.6 (DRS, charts, cards, players, nets hints, intro cards, IPL, grounds); decide the pitch-wear default; leftovers: turn-back that shows, best stand on the result card, Hard balance.
