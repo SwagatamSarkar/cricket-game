@@ -60,7 +60,7 @@ export const setupSummary = ({ user = '', opp = '', overs = 5, difficulty = 'med
 export const MODE_CARDS = [
   { id: 'quick', title: 'Quick match', blurb: 'Play with your last setup', key: 'Space' },
   { id: 'nets-bat', title: 'Nets: batting', blurb: 'Face a ball machine you set up. No score, no wickets.' },
-  { id: 'nets-bowl', title: 'Nets: bowling', blurb: 'Bowl with the aim aids always on.' },
+  { id: 'nets-bowl', title: 'Nets: bowling', blurb: 'Practise your line, length and release.' },
   { id: 'controls', title: 'Controls', blurb: 'Keys, shots and how to play', key: 'H' },
   { id: 'settings', title: 'Settings', blurb: 'Sound, crowd, graphics, motion' },
 ];

@@ -10,7 +10,8 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - Version label v8.11.0. Unversioned v8.12 work is merged to `main` (docs trim, three franchise leagues, nine grounds: PR #10) and live. Version bump not asked for.
 - Tests, build and determinism (Quick, Classic and Broadcast) passed on that merge.
 - **The safety net (item 2) is built on `feature/v8.12`, not merged.** CHANGELOG has the details. Sego's choices: unlisted state changes are reported, not blocked; a lost WebGL context pauses and resumes; balance warns on drift from `tools/balance-baseline.json`.
-- London and Kolkata are the venue-upgrade pilots; the other 62 grounds use the older single-ring look.
+- **His play notes are on the same branch (same PR #12):** ball marker switch in the H panel (On by default, covers all pitch marks), Broadcast as the default camera, Caribbean, South African and New Zealand T20 (eight each), county names, seven grounds.
+- London and Kolkata are the venue-upgrade pilots; the other 69 grounds use the older single-ring look.
 - Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
 
 ## Next: start here
@@ -30,7 +31,7 @@ Open decision for him: improve the players or accept them.
 
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
-- 64 fictional grounds as data; leagues are International, Indian, Australian and English T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
+- 71 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
 - No licence file (Sego, 2026-12-12).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - Fatigue and workload are dropped. Pitch wear is built and on (he has not answered whether to default it off).
@@ -38,7 +39,7 @@ Open decision for him: improve the players or accept them.
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
-- Not yet played: the three franchise leagues and the nine new grounds.
+- Not yet played: the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
 - Fine: tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never played: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?); should the second-innings "Get ready" card dismiss itself?

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (v8.12): Sego's play notes (2026-12-12)
+- **Ball marker** (was "Landing marker"): a switch at the top of the H panel, usable during play, and in match setup. On by default on every difficulty; the old Auto (Easy only) is gone and a saved Auto becomes On. It covers every mark on the pitch: the bounce ring, your bowling target and spread, and the pitch map, in the nets too.
+- **Camera:** Broadcast until you pick one (C or Settings). Anyone with a saved choice keeps it. Broadcast's timing window is a little wider than Classic's.
+- **Leagues:** Caribbean, South African and New Zealand T20, eight invented sides each, with crests, sponsors, squads and home grounds.
+- **English T20 county names:** Middlesex Lamplighters, Lancashire Millers, Yorkshire Foundry, Warwickshire Anvils, Nottinghamshire Archers, Durham Ramparts, Hampshire Tritons, Gloucestershire Corsairs. Their short codes changed with them (saved picks carry over); their squads, seeded from the code, are different.
+- **Grounds, 64 to 71:** Port of Spain, Kingston, Basseterre, Paarl, East London, Wellington and Hamilton. Invented names and pitch numbers from existing stadium features and landmarks; small islands have no map outline.
+- **Balance tool:** plays a fixed rotation of ten grounds in the Classic camera, so new grounds or defaults do not move its numbers; the baseline was saved again.
+- Not checked: hand-play; balance with the new sides and grounds.
+
 ## Unreleased (v8.12): safety net (2026-12-12)
 - **PR checks** (`.github/workflows/checks.yml`): tests and build; a smoke run and determinism (Classic, and Broadcast at Broadcast pace); balance against a saved baseline, which warns and cannot fail the pull request. The Pages deploy is unchanged.
 - **Smoke run** (`tools/smoke.cjs`): goes through the intro batting and bowling first, in both cameras; one scenario plays a whole 2-over match and one loses and restores the WebGL context. It fails on a page or console error, an error toast, an unlisted state change or a timeout.

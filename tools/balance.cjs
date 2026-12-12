@@ -8,6 +8,8 @@ const M = +process.argv[2] || 20, OVERS = +process.env.OVERS || 5;
 const DIFFS = (process.env.DIFFS || 'easy,medium,hard').split(',');
 const PLANS = process.env.PLAN === 'both' ? ['loose', 'tight'] : [process.env.PLAN || 'loose'];
 const SEED = +process.env.SEED || 1;
+// a fixed rotation, not a random ground, so adding grounds to the game does not move the baseline; each gets both batting orders
+const GROUNDS = ['kolkata', 'london', 'melbourne', 'sydney', 'capetown', 'christchurch', 'barbados', 'mumbai', 'manchester', 'colombo'];
 
 const stat = (balls) => {
   const n = balls.length, legal = balls.filter((b) => b.extra !== 'wide' && b.extra !== 'noball').length || 1;
@@ -29,8 +31,9 @@ const merge = (arrs) => stat(arrs.flat());
     page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
     await page.goto(`http://localhost:${process.env.PORT || 5199}/?nosplash&seed=${SEED}`);
     await page.waitForFunction(() => window.__cricket && window.__cricket.menu);
-    const res = await page.evaluate(async ([diff, plan, M, OVERS, TUNE, V8OFF, NOSPREAD, SEED]) => {
+    const res = await page.evaluate(async ([diff, plan, M, OVERS, TUNE, V8OFF, NOSPREAD, SEED, GROUNDS]) => {
       const c = window.__cricket, d = c.dbg;
+      c.setCamera('classic'); // the camera changes the timing window, so it is fixed here whatever the game's default is
       d.noRender = true; d.fixedDt = 1 / 60; d.stepsPerTick = 120; d.fx = false; d.skipIntro = true; d.skipOutro = true; d.autoplay = true;
       d.botSigma = 0.045; d.botBias = 0.0; d.pDefend = 0.15;
       if (TUNE) d.aiTune = TUNE;
@@ -46,7 +49,7 @@ const merge = (arrs) => stat(arrs.flat());
         d.log.length = 0;
         let split = null; const prev = c.match, t0 = Date.now();
         d.afterTick = () => { if (split === null && c.match !== prev && c.match && c.match.isChase) split = d.log.length; }; // on the tick, so no chase ball is counted in the first innings
-        c.start({ user: 'IND', opp: 'AUS', overs: OVERS, time: 'day', difficulty: diff, crowd: 'off', marker: 'auto', pace: 'quick', motion: 'full' }, { seed: SEED * 1000 + m });
+        c.start({ user: 'IND', opp: 'AUS', overs: OVERS, time: 'day', difficulty: diff, crowd: 'off', marker: 'auto', pace: 'quick', motion: 'full', venue: GROUNDS[Math.floor(m / 2) % GROUNDS.length] }, { seed: SEED * 1000 + m });
         while (Date.now() - t0 < 240000) {
           await new Promise((r) => setTimeout(r, 100));
           if (c.match !== prev && c.match && c.match.isOver && c.state === 'finished') break;
@@ -56,7 +59,7 @@ const merge = (arrs) => stat(arrs.flat());
         rows.push({ userBatFirst, userBat: userBatFirst ? inn1 : inn2, aiBat: userBatFirst ? inn2 : inn1, over: !!(c.match && c.match.isOver), result: c.match && c.match.result ? String(c.match.result.outcome || c.match.result.winner || '') : '' });
       }
       return rows;
-    }, [diff, plan, M, OVERS, process.env.TUNE ? JSON.parse(process.env.TUNE) : null, process.env.V8OFF || '', !!process.env.NOSPREAD, SEED]);
+    }, [diff, plan, M, OVERS, process.env.TUNE ? JSON.parse(process.env.TUNE) : null, process.env.V8OFF || '', !!process.env.NOSPREAD, SEED, GROUNDS]);
     const done = res.filter((r) => r.over);
     const chaseRows = res.filter((r) => r.userBatFirst === false); // user bowls first, so the AI sets, user chases: not the case we want
     out[`${plan}/${diff}`] = {

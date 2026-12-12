@@ -20,8 +20,8 @@ Other commands:
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick a league (International, Indian, Australian or English T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day. Your record is shown on this screen.
-   **Landing marker** (Auto/On/Off; Auto = Easy only) shows where the ball will bounce when you bat, and how far your delivery may stray when you bowl. **Motion: Reduced** halves camera shake and flashes.
+1. Pick a league (International, or Indian, Australian, English, Caribbean, South African or New Zealand T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day. Your record is shown on this screen.
+   **Ball marker** (On by default; also switched in the H panel during play) shows where the ball will bounce when you bat, and your target and spread when you bowl. **Motion: Reduced** halves camera shake and flashes.
 2. Press **Play match** or Space. **Toss:** call heads (**1**) or tails (**2**). If you win, choose bat (**1**) or bowl (**2**); if the AI wins it chooses.
 3. **Batting** (first or second): swing with **Space** or click when the ball arrives. Hold **W** to loft, hold **A/D** to aim leg/off. Early timing goes leg side, late goes off side. Hold **S** to defend, hold **Shift** to step down the pitch (power, but you can be stumped).
 4. **Bowling** (the AI bats): before each ball pick a line with **A/D** (Leg, Middle, Off) and a length with **S/W** (Yorker, Full, Good, Short), or click the buttons; a ring on the pitch shows the target. Press **Space** to bowl. Your bowler's BWL rating and the difficulty decide how far the ball strays.

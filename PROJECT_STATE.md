@@ -1,6 +1,6 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.11.0, plus unreleased v8.12 work (franchise leagues and nine grounds on `main`; the safety net on `feature/v8.12`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.11.0, plus unreleased v8.12 work (franchise leagues and nine grounds on `main`; the safety net, three more leagues and seven more grounds on `feature/v8.12`). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-12. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
@@ -33,7 +33,7 @@
 | `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
 | `src/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
 | `src/replay.js` | **v7.7, pure.** Last-ball replay recorder: `FrameRing` (pooled ring buffer), `BallRecorder` (current and last ball), playback clock (`replayStart`, `rateAt`, `advance`), `bracket`/`blend` interpolation, `worthReplaying`. Visual only. `src/replayrig.js` captures and applies node transforms (three.js). |
-| `src/teams.js` | Ten international sides and three franchise leagues (Indian, Australian, English), flags and crests, sponsors, seeded fictional rosters, `bowlerProfile`, `kitFor`. Pure. |
+| `src/teams.js` | Ten international sides and six franchise leagues (Indian, Australian, English, Caribbean, South African, New Zealand), flags and crests, sponsors, seeded fictional rosters, `bowlerProfile`, `kitFor`. Pure. |
 | `src/timing.js` | **v5.1, pure.** Batting assist per difficulty (`ASSIST`), `contactTiming`, `gradeTiming`, `missCall`, `heldRecently` (key buffering), `cueLayout` (timing bar) |
 | `src/bowlmeter.js` | **v6, pure.** Pace table, release meter (`meterPos`, `releaseGrade`, `meterLayout`), `resolveRelease` (error multiplier, speed multiplier, no-ball roll), `aiNoBallChance` |
 | `src/bowlers.js` | **v6, pure.** `bowlerOptions` (over limit ceil(overs/5), no consecutive overs, relaxes if stuck), `aiPickBowler` |
@@ -65,7 +65,7 @@
 | `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config |
 | `src/rng.js`, `src/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
 | `src/quality.js`, `src/perf.js`, `src/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
-| `src/venues.js`, `src/weather.js` | Pure registries: the 64 grounds and the weather types. |
+| `src/venues.js`, `src/weather.js` | Pure registries: the 71 grounds and the weather types. |
 | `src/stadiumshape.js`, `src/groundprofile.js`, `src/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. |
 | `src/skyline.js`, `src/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
 | `src/turf.js`, `src/stripes.js`, `src/daynight.js`, `src/post.js` | Grass and pitch textures, mowing patterns, the changing light in 20-over matches, bloom and grade. Look only. |
@@ -126,14 +126,14 @@ Graphics stay first. Cost is in working sessions (estimates). Ask scope question
 | 2 | **Safety net** (built, unreleased; see the CHANGELOG): PR checks, smoke run through the intro, determinism exit code, balance warnings, `src/states.js`, WebGL context loss, venue and triangles in `hitprof` | done |
 | 3 | **Ready to share** (the Pages build is already public): screenshots in the README, a "Copy bug report" button (version, seed, event log). Done, unreleased: "IPL" renamed, Australian and English leagues. No licence file (Sego, 2026-12-12) | 0.25 |
 | 4 | **Shared depth polish**: lighter roof underside and lip, roof and trim colour per ground, tree type by ground (palms, pines, none), height fog on the lowest third of towers, near, mid and far haze bands, a stand shadow band (a prototype needed alpha about 0.8; 0.34 was invisible; check dusk and overcast), gradient under the roof lip, rim light on sunward tower edges, tower-top streaks, Classic six camera | 0.75 to 1 |
-| 5 | **Venue rollout by rule**: derive a profile for the 38 roofed grounds that are not pilots from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
+| 5 | **Venue rollout by rule**: derive a profile for the roofed grounds that are not pilots (38 before the v8.12 franchise grounds; recount) from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
 | 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala), batches of about 8 with an `L` check, detail where the cameras look (behind the bowler); signature types for open grounds (fort gate, cathedral spire, mountain pavilion, grass-bank marquee); three-ridge banding (Dharamsala, Queenstown, Cape Town, Christchurch, Hobart, Sylhet); boats (Galle, Colombo, Perth, Brisbane), birds, a blimp | about 0.5 per batch |
 | 7 | **v9 replays and match story**: highlights, DRS tracking and pitch map after wickets and boundaries, worm and Manhattan charts, catch difficulty labels | 2 to 2.5 |
 | 8 | **v9.5 gameplay feel** from hand-play notes. Hard balance (unparked by Sego 2026-12-12): similar edge rates for AI and human, about 3 to 5% (find why AI edges are so low on Hard); a steep chase should cost wickets (read `tune.slog` first); perfect timing gives better placement and power. Open notes: ground flicker, marker after a no-ball, Get ready card | 1 to 3 |
 | 9 | **v9.9 High tier**: VSM shadows, 4x MSAA or SMAA, ambient occlusion, depth of field, kit reflections, higher-resolution textures; performance fallbacks if Standard hitches | 2 to 4 |
 | 10 | Picks from the idea backlog below, then **v10** to **v13** | large |
 
-Why 4 and 5 come before finishing Kolkata: they lift all 64 grounds at once and do not depend on the pilot's extras. This replaces the earlier 3 to 4 session hand-batched rollout.
+Why 4 and 5 come before finishing Kolkata: they lift every ground at once and do not depend on the pilot's extras. This replaces the earlier 3 to 4 session hand-batched rollout.
 
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
 

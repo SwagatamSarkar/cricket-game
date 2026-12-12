@@ -11,14 +11,11 @@ import { difficultyOf, LINE_X, LENGTH_RANGE } from './match.js';
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // ---------------------------------------------------------------- setting
-export const MARKER_SETTINGS = ['auto', 'on', 'off'];
-export const MARKER_LABEL = { auto: 'Auto', on: 'On', off: 'Off' };
-export const normalizeMarker = (v) => (MARKER_SETTINGS.includes(v) ? v : 'auto');
-// Auto means Easy only.
-export const markerEnabled = (setting, difficulty) => {
-  const s = normalizeMarker(setting);
-  return s === 'on' || (s === 'auto' && difficulty === 'easy');
-};
+export const MARKER_SETTINGS = ['on', 'off'];
+export const MARKER_LABEL = { on: 'On', off: 'Off' };
+// On unless switched Off. (Until v8.12 there was an 'auto', Easy only; a saved 'auto' is now On.)
+export const normalizeMarker = (v) => (v === 'off' ? 'off' : 'on');
+export const markerEnabled = (setting) => normalizeMarker(setting) === 'on';
 
 // ---------------------------------------------------------------- batting: the landing marker
 export const MARKER_LEAD = 1.5; // seconds before the bounce that the ring starts to appear
