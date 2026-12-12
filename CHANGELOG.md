@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (v8.13): ready to share (2026-12-12)
+- **Copy bug report** (H panel, any time): a few readable lines (version, build commit, browser, window, graphics, state, seed and match, last errors) and the event log, gzipped and base64 (`src/bugreport.js`). If the browser refuses the clipboard, the text appears in a box to copy by hand. It copies the current match or nets session, or the last one since the page loaded; a reload clears it.
+- **Replaying a report:** `node tools/replay-report.cjs report.txt` plays it in a browser window; `CHECK=1` runs it without one and says whether every ball matches (exit 1 if not). It serves `dist` itself and warns when the report comes from another commit.
+- **Build id:** the commit is set into the build (`vite.config.js`; `+` means uncommitted changes).
+- **Replay fixes, so reports from real play replay:** the log now records the bowling choices and field preset carried over from the previous match; the auto-pause on a hidden tab; and help opened from the on-screen hint or closed by clicking outside it. Before, each of these could make a replay drift or stop. Logs saved earlier still load.
+- **README:** four screenshots (`docs/screenshots/`, `tools/readmeshots.cjs`, software graphics) and how to report a bug.
+- The smoke run also presses the button and reads the report back.
+- Not checked: hand-play; the clipboard in Safari, Firefox or a real Chrome; the replay window (only `CHECK=1` was run).
+
 ## Unreleased (v8.12): Sego's play notes (2026-12-12)
 - **Ball marker** (was "Landing marker"): a switch at the top of the H panel, usable during play, and in match setup. On by default on every difficulty; the old Auto (Easy only) is gone and a saved Auto becomes On. It covers every mark on the pitch: the bounce ring, your bowling target and spread, and the pitch map, in the nets too.
 - **Camera:** Broadcast until you pick one (C or Settings). Anyone with a saved choice keeps it. Broadcast's timing window is a little wider than Classic's.
