@@ -4,14 +4,34 @@
 // readable instead of dissolving into the sky.
 import * as THREE from 'three';
 import { paletteFor } from './skyline.js';
+import { cityLayers, hazeBand, rimStrength } from './depth.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const R = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }; // tiny deterministic noise
 const TAU = Math.PI * 2;
 
-export function createBackdrop(plan, { layered = false } = {}) {
+export function createBackdrop(plan, { layered = false, paleFar = false } = {}) {
   const group = new THREE.Group();
   const mats = [];
+  // v8.14: what the city's shaders share: the haze colour, how much fog sits at the foot of the towers, and the sun for their lit edges.
+  const air = { uHaze: { value: new THREE.Color() }, uLowFog: { value: 0.55 }, uSunDir: { value: new THREE.Vector3(1, 0, 0) }, uRim: { value: new THREE.Color(0, 0, 0) } };
+  // `aHaze` = (how far this part fades with distance, the height of the building it belongs to); `aEdge` points out past the side edge of a wall.
+  const hazed = (mat, key) => {
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, air);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aHaze;\nattribute vec3 aEdge;\nvarying vec2 vHaze;\nvarying vec3 vEdge;\nvarying float vY;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaze = aHaze;\nvEdge = aEdge;\nvY = position.y;'); // these meshes sit at the origin
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uHaze;\nuniform float uLowFog;\nuniform vec3 uSunDir;\nuniform vec3 uRim;\nvarying vec2 vHaze;\nvarying vec3 vEdge;\nvarying float vY;')
+        .replace('#include <opaque_fragment>', `float low = vHaze.y > 0.5 ? 1.0 - smoothstep(0.0, vHaze.y * 0.34, vY) : 0.0;
+outgoingLight += uRim * smoothstep(0.72, 0.98, dot(vEdge, uSunDir));
+outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLowFog);
+#include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey = () => key;
+    return mat;
+  };
   const reg = (m, hex, haze) => { mats.push({ m, base: new THREE.Color(hex), haze }); return m; };
   const M = (hex, haze = 0.4, o = {}) => reg(new THREE.MeshLambertMaterial({ color: hex, emissive: 0x000000, fog: false, ...o }), hex, haze);
   const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); return o; };
@@ -290,6 +310,18 @@ export function createBackdrop(plan, { layered = false } = {}) {
     return g;
   }
 
+  // v8.14: two tall shipyard gantry cranes, a yellow girder across two splayed legs each, thick enough to read from 200 m
+  function gantryCranes() {
+    const y = M(0xf0c020, 0.12), dk = M(0x5a4a20, 0.2), g = new THREE.Group();
+    for (const [x, z, k] of [[-24, 0, 1], [28, -20, 0.82]]) {
+      const c = new THREE.Group(), h = 25, span = 40;
+      for (const side of [-1, 1]) for (const dz of [-5, 5]) { const leg = box(3.2, h + 1, 3.2, y, side * (span / 2) + dz * 0.2, 0, dz); leg.rotation.x = -Math.atan2(dz, h); c.add(leg); }
+      c.add(box(span + 14, 7, 4.5, y, 0, h, 0), box(7, 4, 5, dk, -8, h + 7, 0));
+      c.position.set(x, 0, z); c.scale.setScalar(k); g.add(c);
+    }
+    return g;
+  }
+
   // v8.11: a cantilever truss bridge (two tall towers, arms that rise to them, a low suspended middle; not an arch) and a white marble
   // memorial (wide hall, big central dome, four corner domes). Generic silhouettes, fictional and unnamed in the game.
   const strutGeo = (a, b, t) => {
@@ -369,7 +401,7 @@ export function createBackdrop(plan, { layered = false } = {}) {
     'sail-opera': sailOpera, palms: () => palms(24, 150), 'harbour-masts': masts, 'sea-link': seaLink, chimneys, 'lotus-tower': lotus, 'harbour-cranes': cranes,
     'desert-ridge': desertRidge, 'tea-terraces': teaTerraces, 'patchwork-fields': patchworkFields, 'church-spire': churchSpire, 'jagged-alps': jaggedAlps,
     'lake-strip': () => seaStrip(0x2f7f93, false), 'colonial-pavilion': colonialPavilion, 'tree-line': treeLine, 'twin-pitons': twinPitons,
-    soufriere, 'tall-needle': tallNeedle, 'desert-dunes': desertDunes, 'sail-hotel': sailHotel,
+    soufriere, 'tall-needle': tallNeedle, 'desert-dunes': desertDunes, 'sail-hotel': sailHotel, 'gantry-cranes': gantryCranes,
   };
 
   for (const l of plan.landmarks) {
@@ -377,13 +409,42 @@ export function createBackdrop(plan, { layered = false } = {}) {
     if (!build) continue;
     const m0 = mats.length;
     const g = build(), x = Math.cos(l.a) * l.r, z = Math.sin(l.a) * l.r;
-    if (layered) for (let i = m0; i < mats.length; i++) mats[i].haze = Math.max(mats[i].haze, 0.3 + 0.55 * Math.min(1, Math.max(0, (l.r - 150) / 150))); // v8.10: farther is paler
+    if (paleFar) for (let i = m0; i < mats.length; i++) mats[i].haze = Math.max(mats[i].haze, 0.3 + 0.55 * Math.min(1, Math.max(0, (l.r - 150) / 150))); // v8.10: farther is paler
     g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); g.scale.setScalar(l.scale);
     group.add(g);
   }
 
-  // ground skirt: the grass continues to the horizon instead of ending at the field's edge
-  group.add((() => { const o = mesh(new THREE.RingGeometry(110, 340, 64).rotateX(-Math.PI / 2), M(paletteFor(plan.palette).ground || 0x4a7a48, 0.55), 0, -0.2, 0); return o; })());
+  // ground skirt: the grass continues to the horizon instead of ending at the field's edge. v8.14: faded much less where the city is not
+  // dense enough to cover it (all but the pilots), or whatever stands on it looks as if it floats in the sky
+  group.add((() => { const o = mesh(new THREE.RingGeometry(110, 340, 64).rotateX(-Math.PI / 2), M(paletteFor(plan.palette).ground || 0x4a7a48, paleFar ? 0.55 : 0.18), 0, -0.2, 0); return o; })());
+
+  // v8.14: the trees just behind the stands, by the kind of ground: broadleaf (round, clumped crowns), palms, pines or none.
+  function plantTrees(kind, into, tint, hazeBlue) {
+    if (kind === 'none') return;
+    const low = plan.landmarks.some((l) => l.id === 'castle' || l.id === 'fort-wall' || l.id.endsWith('cathedral')) ? 0.72 : 1; // lower where a wall or castle should show over them
+    const trunk = new THREE.Color(0x6a4a30);
+    const greens = { broadleaf: [0x4a8a4a, 0x3e7a44, 0x5a9a50, 0x8a9a48], palm: [0x3c9048, 0x4aa050, 0x2f8a46], pine: [0x2f5a3a, 0x3a6844, 0x28503a] }[kind].map((c) => new THREE.Color(c));
+    const count = { broadleaf: 90, palm: 56, pine: 100 }[kind];
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * TAU + (R(i + 80) - 0.5) * 0.08, r = 98 + R(i + 81) * 22, h = (12 + R(i + 82) * 10) * low, cr = 3.6 + R(i + 83) * 2.4;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, leaf = greens[i % greens.length].clone().lerp(hazeBlue, 0.12);
+      if (kind === 'palm') {
+        into.push(tint(new THREE.CylinderGeometry(0.3, 0.5, h * 0.8, 5).translate(x, h * 0.4, z), trunk));
+        for (let k = 0; k < 7; k++) { // drooping fronds
+          const yaw = (k / 7) * TAU + R(i + k) * 0.5, len = cr * (0.95 + 0.3 * R(i * 7 + k));
+          into.push(tint(new THREE.ConeGeometry(1, len, 4).rotateX(Math.PI / 2).scale(1, 0.22, 1).translate(0, 0, len / 2).rotateX(0.32).rotateY(yaw).translate(x, h * 0.8 + 0.6, z), leaf));
+        }
+      } else if (kind === 'pine') {
+        into.push(tint(new THREE.CylinderGeometry(0.35, 0.55, h * 0.3, 5).translate(x, h * 0.15, z), trunk));
+        into.push(tint(new THREE.ConeGeometry(cr * 0.75, h * 0.55, 7).translate(x, h * 0.47, z), leaf));
+        into.push(tint(new THREE.ConeGeometry(cr * 0.52, h * 0.45, 7).translate(x, h * 0.75, z), leaf));
+      } else {
+        into.push(tint(new THREE.CylinderGeometry(0.5, 0.8, h * 0.5, 5).translate(x, h * 0.25, z), trunk));
+        for (const [dx, dy, dz, k] of [[0, 0.66, 0, 0.82], [0.55, 0.55, 0.2, 0.62], [-0.5, 0.57, -0.3, 0.66]]) // three clumps, so a crown is not a ball on a stick
+          into.push(tint(new THREE.SphereGeometry(cr * k, 7, 5).translate(x + dx * cr, h * dy, z + dz * cr), leaf.clone().multiplyScalar(0.9 + dy * 0.16)));
+      }
+    }
+  }
 
   // ---------------------------------------------------------------- towers: one instanced box mesh with lit windows at night
   let winTex = null, towerMat = null, litTex = null;
@@ -427,9 +488,24 @@ export function createBackdrop(plan, { layered = false } = {}) {
     };
     winTex = mk(false); litTex = mk(true);
     towerMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: winTex, emissive: 0xffffff, emissiveMap: litTex, emissiveIntensity: 0, fog: false });
-    const solid = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, fog: false }); // roofs and tanks: no windows
+    hazed(towerMat, 'citytower');
+    const solid = hazed(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, fog: false }), 'citysolid'); // roofs, tanks and trees: no windows
     const parts = [], roofs = [];
-    const tint = (geo, c) => { const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
+    // paints a part and tags it for the haze shader. `wall` = { x, z } of a box's centre, so its side edges can catch the sun.
+    const tint = (geo, c, band = 0, top = 0, wall = null) => {
+      const n = geo.attributes.position.count, pos = geo.attributes.position, nor = geo.attributes.normal;
+      const a = new Float32Array(n * 3), hz = new Float32Array(n * 2), ed = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; hz[i * 2] = band; hz[i * 2 + 1] = top;
+        if (!wall || Math.abs(nor.getY(i)) > 0.5) continue;
+        const tx = nor.getZ(i), tz = -nor.getX(i), side = Math.sign((pos.getX(i) - wall.x) * tx + (pos.getZ(i) - wall.z) * tz);
+        ed[i * 3] = tx * side; ed[i * 3 + 2] = tz * side;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      geo.setAttribute('aHaze', new THREE.BufferAttribute(hz, 2));
+      geo.setAttribute('aEdge', new THREE.BufferAttribute(ed, 3));
+      return geo;
+    };
     const place = (geo, x, z, rotY, y = 0) => { geo.rotateY(rotY); geo.translate(x, y, z); return geo; };
     // a box whose window tile keeps its real size, whatever the building's size (u by width, v by height); top and bottom get the blank corner
     const wbox = (w, h, d, ou, ov) => {
@@ -442,45 +518,47 @@ export function createBackdrop(plan, { layered = false } = {}) {
       return g.translate(0, h / 2, 0);
     };
     const addTower = (x, z, w, d, h, color, key, distFrac) => {
-      const rotY = Math.atan2(-x, -z), ou = R(key * 3 + 1), ov = R(key * 3 + 2), col = color.clone().lerp(new THREE.Color(0xffffff), 0.22).lerp(hazeBlue, Math.min(0.9, 0.12 + 0.5 * distFrac));
+      const rotY = Math.atan2(-x, -z), ou = R(key * 3 + 1), ov = R(key * 3 + 2), col = color.clone().lerp(new THREE.Color(0xffffff), 0.22).lerp(hazeBlue, Math.min(0.9, 0.06 + 0.24 * distFrac));
+      const band = hazeBand(Math.hypot(x, z)), wall = { x, z };
+      const fogTop = plan.kind === 'lowrise' ? 0 : h; // a short building with a faded foot looks as if it floats
+      if (band === 0) col.multiply(new THREE.Color(0.96, 0.9, 0.84)); // the near town is a shade darker and warmer than what is behind it
       const style = Math.floor(R(key * 7 + 5) * 5);
       if (style === 3) { // setback: a wide base and a narrower upper block
-        parts.push(tint(place(wbox(w, h * 0.62, d, ou, ov), x, z, rotY), col));
-        parts.push(tint(place(wbox(w * 0.68, h * 0.38, d * 0.68, ou, ov), x, z, rotY, h * 0.62), col.clone().multiplyScalar(0.96)));
+        parts.push(tint(place(wbox(w, h * 0.62, d, ou, ov), x, z, rotY), col, band, fogTop, wall));
+        parts.push(tint(place(wbox(w * 0.68, h * 0.38, d * 0.68, ou, ov), x, z, rotY, h * 0.62), col.clone().multiplyScalar(0.96), band, fogTop, wall));
         return;
       }
-      parts.push(tint(place(wbox(w, h, d, ou, ov), x, z, rotY), col));
+      parts.push(tint(place(wbox(w, h, d, ou, ov), x, z, rotY), col, band, fogTop, wall));
       const rc = col.clone().multiplyScalar(0.78);
-      if (style === 1) roofs.push(tint(place(new THREE.BoxGeometry(w * 0.7, h * 0.07 + 1.2, d * 0.7).translate(0, h + (h * 0.07 + 1.2) / 2, 0), x, z, rotY), rc)); // plant room
-      else if (style === 2 && h < 60) roofs.push(tint(place(new THREE.ConeGeometry(Math.hypot(w, d) * 0.5, Math.min(14, w * 0.7), 4).rotateY(Math.PI / 4).translate(0, h + Math.min(14, w * 0.7) / 2, 0), x, z, rotY), new THREE.Color(0x7a6a62).lerp(hazeBlue, 0.25 * distFrac))); // pitched roof
-      else if (style === 4) { roofs.push(tint(place(new THREE.CylinderGeometry(w * 0.13, w * 0.13, 3.2, 8).translate(w * 0.2, h + 1.6, d * 0.15), x, z, rotY), rc)); roofs.push(tint(place(new THREE.CylinderGeometry(0.12, 0.2, 12, 4).translate(-w * 0.2, h + 6, -d * 0.1), x, z, rotY), col.clone().multiplyScalar(0.6))); } // tank and mast
+      if (style === 1) roofs.push(tint(place(new THREE.BoxGeometry(w * 0.7, h * 0.07 + 1.2, d * 0.7).translate(0, h + (h * 0.07 + 1.2) / 2, 0), x, z, rotY), rc, band, fogTop, wall)); // plant room
+      else if (style === 2 && h < 60) roofs.push(tint(place(new THREE.ConeGeometry(Math.hypot(w, d) * 0.5, Math.min(14, w * 0.7), 4).rotateY(Math.PI / 4).translate(0, h + Math.min(14, w * 0.7) / 2, 0), x, z, rotY), new THREE.Color(0x7a6a62).lerp(hazeBlue, 0.25 * distFrac), band, fogTop)); // pitched roof
+      else if (style === 4) { // tank and mast (the mast is thick and dark enough not to break up into pale streaks at 200 m)
+        roofs.push(tint(place(new THREE.CylinderGeometry(w * 0.13, w * 0.13, 3.2, 8).translate(w * 0.2, h + 1.6, d * 0.15), x, z, rotY), rc, band, fogTop));
+        roofs.push(tint(place(new THREE.CylinderGeometry(0.35, 0.55, 8, 5).translate(-w * 0.2, h + 4, -d * 0.1), x, z, rotY), col.clone().multiplyScalar(0.45), band, fogTop));
+      }
     };
     // main layer: the planned towers
     plan.towers.forEach((t, i) => {
-      const x = Math.cos(t.a) * t.r, z = Math.sin(t.a) * t.r, c = pal[t.tone % pal.length].clone().offsetHSL(0, 0, (R(i) - 0.5) * 0.07);
-      addTower(x, z, t.w, t.d, t.h, c, i, 0.45 + (t.r - 170) / 60);
+      // low-rise: small buildings among the trees; out on the horizon a lone one looked as if it floated on the sea or the mountain behind
+      const low = plan.kind === 'lowrise', r = low ? t.r * 0.7 : t.r, k = low ? 0.65 : 1;
+      const x = Math.cos(t.a) * r, z = Math.sin(t.a) * r, c = pal[t.tone % pal.length].clone().offsetHSL(0, 0, (R(i) - 0.5) * 0.07);
+      addTower(x, z, t.w * k, t.d * k, t.h * k, c, i, low ? 0.2 : 0.45 + (t.r - 170) / 60);
     });
-    // far layer: faint tall slabs on the horizon (very pale and blue, the oldest haze)
-    const nFar = 26;
-    for (let i = 0; i < nFar; i++) {
-      const a = (i / nFar) * TAU + R(i + 40) * 0.1, r = 285 + R(i + 41) * 25, h = 40 + R(i + 42) * 90, w = 16 + R(i + 43) * 22;
+    // far layer: faint tall slabs on the horizon (very pale and blue, the oldest haze). v8.14: only behind cities with tall buildings
+    const layers = cityLayers(plan.kind);
+    for (let i = 0; i < layers.far; i++) {
+      const a = (i / layers.far) * TAU + R(i + 40) * 0.1, r = 285 + R(i + 41) * 25, h = 40 + R(i + 42) * 90, w = 16 + R(i + 43) * 22;
       addTower(Math.cos(a) * r, Math.sin(a) * r, w, w * (0.7 + R(i + 44) * 0.3), h, hazeBlue.clone().multiplyScalar(0.9), 200 + i, 3.2);
     }
-    // near layer: a low town and tall trees just behind the stands, so the roofs have something in front of the towers
-    for (let i = 0; i < 46; i++) {
-      const a = (i / 46) * TAU + (R(i + 60) - 0.5) * 0.12, r = 118 + R(i + 61) * 34, h = 9 + R(i + 62) * 18, w = 10 + R(i + 63) * 10;
+    // near layer: a town just behind the stands, so the roofs have something in front of the towers
+    for (let i = 0; i < layers.town; i++) {
+      const a = (i / layers.town) * TAU + (R(i + 60) - 0.5) * 0.12, r = 118 + R(i + 61) * 34, h = (9 + R(i + 62) * 18) * layers.townScale, w = 10 + R(i + 63) * 10;
       addTower(Math.cos(a) * r, Math.sin(a) * r, w, w * (0.7 + R(i + 64) * 0.3), h, pal[(i + 1) % pal.length].clone().multiplyScalar(0.92), 300 + i, 0.05);
     }
-    const trunk = new THREE.Color(0x6a4a30), leaf = [new THREE.Color(0x4a8a4a), new THREE.Color(0x3e7a44), new THREE.Color(0x5a9a50), new THREE.Color(0x8a9a48)];
-    for (let i = 0; i < 90; i++) {
-      const a = (i / 90) * TAU + (R(i + 80) - 0.5) * 0.08, r = 98 + R(i + 81) * 22, h = 15 + R(i + 82) * 11, cr = 4 + R(i + 83) * 2.6;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      roofs.push(tint(new THREE.CylinderGeometry(0.5, 0.8, h * 0.5, 5).translate(x, h * 0.25, z), trunk));
-      roofs.push(tint(new THREE.SphereGeometry(cr, 8, 6).scale(1, 1.15, 1).translate(x, h * 0.62, z), leaf[i % leaf.length].clone().lerp(hazeBlue, 0.12)));
-    }
     const city = new THREE.Mesh(mergeGeometries(parts), towerMat); city.frustumCulled = false; group.add(city);
+    plantTrees(plan.trees, roofs, tint, hazeBlue);
     const tops = new THREE.Mesh(mergeGeometries(roofs), solid); tops.frustumCulled = false; group.add(tops);
-    reg(solid, 0xffffff, 0.22); reg(towerMat, 0xffffff, 0.2);
+    reg(solid, 0xffffff, 0.1); reg(towerMat, 0xffffff, 0.08); // v8.14: distance is faded in the shader, by layer
     mats.forEach((e) => { if (e.m === towerMat || e.m === solid) e.noEmissive = true; });
   }
 
@@ -489,6 +567,10 @@ export function createBackdrop(plan, { layered = false } = {}) {
   function setTime(T) {
     fogCol.set(T.fog);
     if (layered) fogCol.lerp(hazeSky.set(T.skyTop), 0.22); // v8.10: the haze leans toward the sky's blue
+    air.uHaze.value.copy(fogCol);
+    air.uLowFog.value = 0.55 - 0.35 * T.night; // less at night, so the lit windows stay
+    air.uSunDir.value.set(T.sunPos[0], 0, T.sunPos[2]).normalize();
+    air.uRim.value.set(T.sunColor).multiplyScalar(rimStrength(T.night, T.sunScale));
     for (const e of mats) {
       const { m, base, haze } = e;
       if (e.glow) { m.emissive.setHex(0xffd49a); m.emissiveIntensity = T.night * e.glow; m.color.copy(base).lerp(fogCol, 0.5); continue; } // lamps: lit at night only

@@ -2,7 +2,8 @@ import { shapeFor } from './stadiumshape.js';
 import { splitFor, sideOf } from './crowd.js';
 import { createBackdrop } from './backdrop.js';
 import { bowlLayout } from './groundprofile.js';
-import { dressBowl, dressRoof, dressTowers, dressScreenFrame, dressForeground, buildPavilion, buildClubhouse, buildClockTower, buildBoards, buildSightscreens } from './grounddress.js';
+import { roofTint, standShadow, underRoofShade } from './depth.js';
+import { dressBowl, dressRoof, dressTowers, dressScreenFrame, dressForeground, roofMaterials, roofUnderside, roofLip, buildPavilion, buildClubhouse, buildClockTower, buildBoards, buildSightscreens } from './grounddress.js';
 import * as THREE from 'three';
 import { WEATHER, weatherLook, RAIN, rainField, rainCount, rainStep } from './weather.js';
 
@@ -47,8 +48,10 @@ function mulberry(seed) {
 
 function inGapOrCut(gaps, a) { for (const g of gaps) { const d = Math.atan2(Math.sin(a - g.a), Math.cos(a - g.a)); if (Math.abs(d) < g.w / 2 + 0.004) return true; } return false; }
 
-export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape = shapeFor(null), skyline, profile = null } = {}) {
-  profile = profile && !new URLSearchParams(location.search).has('flat') ? profile : null; // v8.10: ?flat keeps the single ring
+export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape = shapeFor(null), skyline, profile = null, venueId = null } = {}) {
+  const flat = new URLSearchParams(location.search).has('flat'); // ?flat: the plainer look, for before-and-after comparisons
+  profile = profile && !flat ? profile : null; // v8.10: ?flat keeps the single ring
+  if (!flat) shape = { ...shape, roofColor: roofTint(venueId, shape.roofColor) }; // v8.14: grounds with the same plain roof get their own tint
   const rnd = mulberry(seed);
   const U = {
     uTime: { value: 0 }, uExcite: { value: 0 }, uWave: { value: 0 }, uWaveT: { value: 0 },
@@ -66,6 +69,10 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const layout = profile ? bowlLayout(shape, profile, R0) : null; // v8.10: two tiers, stands, gaps (src/groundprofile.js)
   const dressed = layout ? dressBowl(root, { layout, profile, shape }) : null;
   const crowdGaps = dressed ? [...dressed.gaps, ...(dressed.cut ? [{ a: dressed.cut.a, w: dressed.cut.w }] : [])] : [];
+  // a partial roof covers an arc centred behind the batter (+z); the shade, the roof, its rim and its pillars all use these
+  const roofArc = shape.arc, roofStart = Math.PI / 2 - roofArc / 2;
+  const roofCovers = (a) => shape.roof !== 'none' && (shape.roof !== 'partial' || Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) <= roofArc / 2);
+  const shadeAt = (a, row) => (flat || !roofCovers(a) ? 1 : underRoofShade(row, ROWS));
   if (!layout) {
     const pts = [new THREE.Vector2(R0 - DR / 2, 0)];
     for (let k = 0; k < ROWS; k++) {
@@ -73,10 +80,17 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     }
     const rb = rowR(ROWS - 1) + DR / 2, hb = rowH(ROWS - 1) + 2.6;
     pts.push(new THREE.Vector2(rb, hb), new THREE.Vector2(rb + 0.5, hb), new THREE.Vector2(rb + 0.5, 0));
-    const bowl = new THREE.Mesh(
-      new THREE.LatheGeometry(pts, 128),
-      new THREE.MeshLambertMaterial({ color: shape.bowlColor, side: THREE.DoubleSide })
-    );
+    const lathe = new THREE.LatheGeometry(pts, 128);
+    { // v8.14: the back rows darken where a roof hangs over them
+      const base = new THREE.Color(shape.bowlColor), pos = lathe.attributes.position, col = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const r = Math.hypot(pos.getX(i), pos.getZ(i)), a = Math.atan2(pos.getZ(i), pos.getX(i));
+        const sh = r > rb + 0.1 ? 1 : shadeAt(a, (r - R0) / DR);
+        col[i * 3] = base.r * sh; col[i * 3 + 1] = base.g * sh; col[i * 3 + 2] = base.b * sh;
+      }
+      lathe.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    const bowl = new THREE.Mesh(lathe, new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide }));
     bowl.receiveShadow = true;
     root.add(bowl);
   }
@@ -86,31 +100,41 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const roofLift = shape.roof === 'none' ? 0 : 4.2;
   const roofY = topH + roofLift;
   const roofDress = layout && shape.roof !== 'none' ? dressRoof(root, { layout, profile, shape, spans: dressed.spans, gaps: dressed.gaps }) : null;
+  let roofUnderMat = roofDress ? roofDress.underMat : null;
   if (!layout && shape.roof !== 'none') {
-    const roofMat = new THREE.MeshLambertMaterial({ color: shape.roofColor, side: THREE.DoubleSide });
     const accMat = new THREE.MeshLambertMaterial({ color: shape.accent });
-    const arc = shape.arc, start = Math.PI * 0.5 - arc / 2; // partial roofs sit over the main stand, behind the batter
+    const { top, under } = roofMaterials(shape.roofColor);
+    roofUnderMat = under;
+    const arc = roofArc, start = roofStart;
+    // one roof surface, both faces. CylinderGeometry measures its angle from +z, so an arc centred there starts at -arc/2.
+    const skin = (rOut, rIn, h, y, segs, theta0, theta) => {
+      const geo = new THREE.CylinderGeometry(rOut, rIn, h, segs, 1, true, theta0, theta);
+      const a = new THREE.Mesh(geo, top), b = new THREE.Mesh(roofUnderside(geo.clone(), shape.roofColor, rIn, rOut), under);
+      a.position.y = y; b.position.y = y - 0.08; root.add(a, b);
+    };
     if (shape.roof === 'sails') {
       const N = 8; // sail-roof: eight canopy segments, alternate ones lifted so the roofline looks like sails
       for (let i = 0; i < N; i++) {
         const a0 = (i / N) * Math.PI * 2, lift = i % 2 ? 2.6 : 0;
-        const sail = new THREE.Mesh(new THREE.CylinderGeometry(outerR + 4 + lift, R0 + 1.5, 2.2 + lift, 12, 1, true, a0, Math.PI * 2 / N * 0.94), roofMat);
-        sail.position.y = roofY + 1.1 + lift / 2;
-        root.add(sail);
+        skin(outerR + 4 + lift, R0 + 1.5, 2.2 + lift, roofY + 1.1 + lift / 2, 12, a0, Math.PI * 2 / N * 0.94);
       }
     } else if (shape.roof === 'ring') {
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(outerR + 2, R0 + 2.5, 1.2, 96, 1, true), roofMat);
-      ring.position.y = roofY + 0.6; root.add(ring);
+      skin(outerR + 2, R0 + 2.5, 1.2, roofY + 0.6, 96, 0, Math.PI * 2);
       const hoop = new THREE.Mesh(new THREE.TorusGeometry(outerR + 2, 0.5, 6, 96).rotateX(Math.PI / 2), accMat);
       hoop.position.y = roofY + 1.2; root.add(hoop);
     } else {
-      const roof = new THREE.Mesh(new THREE.CylinderGeometry(outerR + 4, R0 + 1.5, 2.2, 96, 1, true, start, arc), roofMat);
-      roof.position.y = roofY + 1.1; root.add(roof);
+      skin(outerR + 4, R0 + 1.5, 2.2, roofY + 1.1, 96, -arc / 2, arc);
     }
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(R0 + 1.5, 0.18, 6, 96, shape.roof === 'partial' ? arc : Math.PI * 2).rotateX(Math.PI / 2), accMat);
-    if (shape.roof === 'partial') rim.rotation.y = -start;
+    const partial = shape.roof === 'partial';
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R0 + 1.5, 0.18, 6, 96, partial ? arc : Math.PI * 2).rotateX(Math.PI / 2), accMat);
+    if (partial) rim.rotation.y = -start;
     rim.position.y = roofY;
     root.add(rim);
+    if (!flat) { // a pale lip under the rim
+      const lip = new THREE.Mesh(roofLip(shape.roof === 'ring' ? R0 + 2.5 : R0 + 1.5, roofY - 0.3, partial ? arc : Math.PI * 2), new THREE.MeshLambertMaterial({ color: shape.roofColor, emissive: 0x333333 }));
+      if (partial) lip.rotation.y = -start;
+      root.add(lip);
+    }
     const N = 32;
     const pil = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.22, roofY, 6), new THREE.MeshLambertMaterial({ color: 0x4a5560 }), N);
     const m = new THREE.Matrix4();
@@ -128,7 +152,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const roofTopH = roofDress ? roofDress.roofTopH : shape.roof === 'none' ? topH + 1 : topH + 4.2 + 2.2;
 
   // v7.2: one landmark per venue feature
-  if (shape.extra === 'palms') {
+  if (shape.extra === 'palms' && (flat || !skyline)) { // v8.14: the backdrop plants the trees; this ring is only for ?flat
     const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5a3a }), leafMat = new THREE.MeshLambertMaterial({ color: 0x2f8a46 });
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * Math.PI * 2 + 0.07, r = outerR + 13 + (i % 3) * 2.2, h = 7 + (i % 4);
@@ -157,7 +181,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       if (rnd() > shape.fill - k * 0.01) continue; // empty seats
       const a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.004;
       if (layout && inGapOrCut(crowdGaps, a)) continue; // v8.10: no seats in the stairways, or where the signature building stands
-      seats.push({ x: Math.cos(a) * (r + (rnd() - 0.5) * 0.15), z: Math.sin(a) * (r + (rnd() - 0.5) * 0.15), y: h, s: 0.92 + rnd() * 0.2, ph: rnd(), shade });
+      seats.push({ x: Math.cos(a) * (r + (rnd() - 0.5) * 0.15), z: Math.sin(a) * (r + (rnd() - 0.5) * 0.15), y: h, s: 0.92 + rnd() * 0.2, ph: rnd(), shade: layout ? shade : shadeAt(a, k) });
     }
   }
   const NS = seats.length;
@@ -381,6 +405,21 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     dressForeground(root, { boundary, profile, shape, avoid: [-Math.PI / 2, Math.PI / 2] });
   }
 
+  // v8.14: the shadow the stands on the sun's side throw over the outfield: a soft dark band inside the rope, placed by setTime
+  const shadowU = { uSun: { value: new THREE.Vector2(1, 0) }, uLen: { value: 12 }, uAlpha: { value: 0 }, uEdge: { value: R0 - DR / 2 } };
+  if (!flat) {
+    const band = new THREE.Mesh(
+      new THREE.RingGeometry(R0 - 34, R0 - DR / 2, 160, 1).rotateX(-Math.PI / 2),
+      new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, fog: false, uniforms: shadowU,
+        vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: 'uniform vec2 uSun; uniform float uLen; uniform float uAlpha; uniform float uEdge; varying vec2 vP; void main(){ float r = length(vP); float face = max(dot(vP / r, uSun), 0.0); float reach = uLen * face + 0.001; float a = uAlpha * (1.0 - smoothstep(reach * 0.65, reach, uEdge - r)) * smoothstep(0.0, 0.3, face); gl_FragColor = vec4(0.01, 0.03, 0.06, a); }',
+      })
+    );
+    band.position.y = 0.04; band.renderOrder = 1;
+    root.add(band);
+  }
+
   // ---------------------------------------------------------------- big screen
   const SW = 640, SH = 240;
   const sCanvas = document.createElement('canvas'); sCanvas.width = SW; sCanvas.height = SH;
@@ -483,7 +522,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   sky.renderOrder = -10;
   root.add(sky);
   // v7.6: the host city's skyline and signature landmarks, from a plan (src/skyline.js)
-  const backdrop = skyline && !new URLSearchParams(location.search).has('plain') ? createBackdrop(skyline, { layered: !!profile }) : null; // ?plain: no scenery, for isolating freezes
+  const backdrop = skyline && !new URLSearchParams(location.search).has('plain') ? createBackdrop(skyline, { layered: !flat, paleFar: !!profile }) : null; // ?plain: no scenery, for isolating freezes
   if (backdrop) root.add(backdrop.group);
 
   const starGeo = new THREE.BufferGeometry();
@@ -667,7 +706,10 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     if (dressed) { dressed.glowMat.color.setScalar(0.16 + 0.84 * T.night).multiply(new THREE.Color(1.0, 0.82, 0.5)); }
     for (const s of floods) s.intensity = T.flood * (T.floodK || 1.1); // v8.10: at night the towers fill less, so the key light's shadows read
     U.uNight.value = T.night;
-    if (backdrop) backdrop.setTime({ ...T, fog: L.fog });
+    const sunScale = T.sun ? L.sun / T.sun : 1; // how much the weather dims the sun
+    { const sh = standShadow({ sunPos: T.sunPos, topH, night: T.night, sunScale }); shadowU.uSun.value.set(sh.dirX, sh.dirZ); shadowU.uLen.value = sh.length; shadowU.uAlpha.value = sh.alpha; }
+    if (roofUnderMat) roofUnderMat.emissiveIntensity = 1 - 0.75 * T.night;
+    if (backdrop) backdrop.setTime({ ...T, fog: L.fog, sunScale });
     ledMat.color.setScalar(0.65 + 0.35 * T.night * 1.0);
     sightMat.color.setScalar(0.95 - 0.8 * T.night);
     scene.userData.nightFactor = T.night;

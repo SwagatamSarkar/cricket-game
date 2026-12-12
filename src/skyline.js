@@ -13,6 +13,8 @@ export const LANDMARK_IDS = [
   'twin-pitons', 'soufriere', 'tall-needle', 'desert-dunes', 'sail-hotel',
   // v8.11 Kolkata pilot
   'cantilever-bridge', 'marble-memorial',
+  // v8.14 Belfast
+  'gantry-cranes',
 ];
 
 // Wide scenery sits far away and is drawn at both ends of the ground (so Classic and Broadcast each see it).
@@ -24,6 +26,7 @@ export const PAIRED = { 'marble-memorial': 0, 'cantilever-bridge': 0.4 };
 const LANDMARK_R = {
   'snow-peaks': 290, 'snow-range': 295, 'flat-mountain': 290, 'broad-mountain': 285, 'volcano-cone': 270,
   'pine-hills': 245, 'rolling-hills': 250, 'sea-strip': 215, 'fort-wall': 190,
+  'gantry-cranes': 162, // in front of the hills, whose near side would swallow their legs
   'desert-ridge': 285, 'tea-terraces': 255, 'patchwork-fields': 250, 'jagged-alps': 292, 'lake-strip': 215, 'tree-line': 245,
   'twin-pitons': 280, 'soufriere': 275, 'desert-dunes': 260,
 };
@@ -123,5 +126,5 @@ export function planSkyline(skyline, seed = 1) {
       });
     }
   }
-  return { towers, landmarks, palette: sk.palette || 'cool-grey' };
+  return { towers, landmarks, palette: sk.palette || 'cool-grey', kind: (t && t.kind) || 'midrise', trees: sk.trees || 'broadleaf' };
 }

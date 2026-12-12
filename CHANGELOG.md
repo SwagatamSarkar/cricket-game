@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased (v8.14): shared depth polish and Belfast (2026-12-12)
+- **Layered city on every ground** (was London and Kolkata): it follows the city's kind of tower, so low-rise grounds get no generic skyscrapers and keep their mountains, castles and sea.
+- **Depth in the city:** three haze bands by distance, fog on the lowest third of the taller towers, and a lit edge on the sunward side (stronger at dusk, off at night). Tower masts are thicker and darker, a likely cause of the pale streaks (not confirmed).
+- **Trees by ground** (`trees` in `src/venues.js`): broadleaf with clumped crowns, palms, pines or none.
+- **Roofs:** the underside is a light grey of the roof colour, darker toward the back, with a pale lip; grounds that shared one plain roof get their own tint; the back rows under a roof sit in shade.
+- **Fixed:** the London and Kolkata roof surfaces were swapped (the dark "underside" paint was on the face you see); partial roofs sat a quarter turn away from their own rim and pillars.
+- **Stand shadow** on the outfield on the sun's side: longer at dusk, fainter under cloud, none at night.
+- **Classic six camera:** the drawn camera rises to the Broadcast six shot's position. The simulation's camera is unchanged.
+- **Belfast** (Cave Hill Green), the 72nd ground, with yellow gantry cranes; "Northern Ireland" has its own map outline.
+- **So nothing floats:** away from the two pilots the ground beyond the stands keeps its colour, low-rise buildings sit small among the trees, and Belfast's cranes stand in front of the hills.
+- The new rules are in `src/depth.js` (`test/depthpolish.test.js`). `?flat` shows the plainer look.
+- **Workflows:** `actions/checkout` and `actions/setup-node` are on v7 (Node 24).
+- Not checked: hand-play; frame rate on the M2; most grounds by eye.
+
 ## Unreleased (v8.13): ready to share (2026-12-12)
 - **Copy bug report** (H panel, any time): a few readable lines (version, build commit, browser, window, graphics, state, seed and match, last errors) and the event log, gzipped and base64 (`src/bugreport.js`). If the browser refuses the clipboard, the text appears in a box to copy by hand. It copies the current match or nets session, or the last one since the page loaded; a reload clears it.
 - **Replaying a report:** `node tools/replay-report.cjs report.txt` plays it in a browser window; `CHECK=1` runs it without one and says whether every ball matches (exit 1 if not). It serves `dist` itself and warns when the report comes from another commit.
