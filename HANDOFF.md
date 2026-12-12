@@ -13,13 +13,13 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - 2026-12-12: roadmap reviewed and docs trimmed (uncommitted at the time of writing; check `git status`). Later reviews are merged into the roadmap.
 
 ## Next (ask scope questions first)
-The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, revised 2026-12-12 from several outside reviews and **not yet confirmed by Sego**:
+The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, revised from several outside reviews and **confirmed by Sego on 2026-12-12**:
 1. He hand-plays London and Kolkata and reads `L`.
 2. Safety net (PR checks, intro smoke run, state table, WebGL context loss).
-3. Ready to share (LICENSE, IPL rename, README screenshots, bug-report button).
+3. Ready to share (LICENSE, IPL rename and maybe Australian and English franchises, README screenshots, bug-report button).
 4. Shared depth polish, then the venue rollout by rule.
 
-Open decisions for him: the order above; unpark Hard balance in v9.5; which licence; improve the players or accept them.
+Open decisions for him: the licence (MIT suggested); the franchise scope; improve the players or accept them.
 
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
@@ -40,7 +40,7 @@ Open decisions for him: the order above; unpark Hard balance in v9.5; which lice
 - Fine: tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never played: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?); should the second-innings "Get ready" card dismiss itself?
-- Parked by him: Hard AI boundary share; the chasing AI not slogging.
+- Parked by him: the chasing AI not slogging. Hard AI boundary share was unparked 2026-12-12 (v9.5).
 
 ## Tools and hooks
 - **Balance:** `npm run build && npx vite preview --port 5199`, then `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; noise about +-2 points; the test bot bowls and bats, so do not tune against its own batting, which hits about a third of balls for four or six). Never rebuild `dist` while a run uses it. Stop the preview server you started, by its process id.

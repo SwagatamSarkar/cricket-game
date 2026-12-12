@@ -81,7 +81,7 @@ v5 design decisions:
 - **Record** is one JSON object under `cricket-record-v5` (played/won/lost/tied, streak, best score per match length, results by difficulty, last 10 matches). `normalizeRecord` accepts corrupt storage; pre-v5 `cricket-best-N` keys seed a fresh record only.
 
 ## Known gaps
-- Hard AI boundary share about 23 to 26% against the 15 to 20% target (measured 2026-12-12, two seeds); parked for v9.5.
+- Hard AI boundary share about 23 to 26% against the 15 to 20% target (measured 2026-12-12, two seeds); due in v9.5.
 - The chasing AI does not visibly slog at the end.
 - Balance, feel and most looks are only approved by Sego's hand-play; bots cannot do it. Audio mix is untuned.
 - Frame rate: one short M2 reading (Kolkata, Standard, 60 fps).
@@ -101,7 +101,7 @@ v5 design decisions:
 
 **Balance targets Sego approved:** boundaries about 15 to 20% of legal balls for both sides; bowling second is not a guaranteed win, but good bowling must visibly change momentum.
 
-#### Independent review, 2026-12-12 (checked against v8.11.0; order proposed, Sego to confirm)
+#### Independent review, 2026-12-12 (checked against v8.11.0; order since confirmed)
 **Verified:** 499 tests pass; build clean (one 1.22 MB JS chunk, 366 KB gzipped); determinism `ok` in Classic and Broadcast (Quick pace, seed 12345, 17 balls). Balance, 10 matches of 5 overs per seed, seeds 1 and 2, loose bot: AI boundary share Hard 23.4% and 26.1%, Medium 24.7% and 22.1% (target 15 to 20%). Not checked: frame rate, anything by eye or ear, Broadcast pace.
 
 **Findings**
@@ -121,18 +121,18 @@ v5 design decisions:
 **Balance (test bot, so a guide only):** reviewer's 20 matches per level agree with ours: Hard AI boundaries 25.9%, AI edges 0.5 to 2.3% of balls against the bot's 4 to 8%, a Hard chase rarely loses wickets. The bot is not a human: compare with edge rates from Sego's own match logs before tuning.
 **Not checked:** the reviewers' backdrop, auto-profile and shadow-band prototypes are not in the repo, so their results and geometry cost (+5 to 8%) are unverified.
 
-#### Next items by cost and priority (revised 2026-12-12; order proposed, Sego to confirm)
+#### Next items by cost and priority (revised and confirmed by Sego, 2026-12-12)
 Graphics stay first. Cost is in working sessions (estimates). Ask scope questions before each item.
 | # | Item | Cost |
 | --- | --- | --- |
 | 1 | **Hand-play London and Kolkata**; read `L` at Standard on a six, a replay, a night match and the 20-over light change; decide whether Auto picks Standard on an M2. Same sitting: commentary ticker, crowd audio, nets hints, intro cards | 0.25 |
 | 2 | **Safety net**: tests and build on every PR; a smoke run through the intro; `tools/determinism.cjs` exits non-zero on a mismatch; a pure `states.js` table of allowed state transitions with tests; a message and recovery on WebGL context loss; venue option and triangle count in `tools/hitprof.cjs` | 1.5 |
-| 3 | **Ready to share** (the Pages build is already public): a `LICENSE` (Sego picks), rename "IPL" to "T20 League", screenshots in the README, a "Copy bug report" button (version, seed, event log) | 0.5 |
+| 3 | **Ready to share** (the Pages build is already public): a `LICENSE` (Sego picks), rename "IPL" (maybe add Australian and English franchise leagues, scope to agree), screenshots in the README, a "Copy bug report" button (version, seed, event log) | 0.5 |
 | 4 | **Shared depth polish**: lighter roof underside and lip, tree type by ground (palms, pines, none), height fog and paler far towers, a stand shadow band tuned by eye, tower-top streaks, Classic six camera | 0.75 |
 | 5 | **Venue rollout by rule**: derive a profile for the 33 roofed grounds from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
 | 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); ridge banding for open grounds; birds and boats | about 0.5 per batch |
 | 7 | **v9 replays and match story**: highlights, DRS tracking and pitch map after wickets and boundaries, worm and Manhattan charts, catch difficulty labels | 2 to 2.5 |
-| 8 | **v9.5 gameplay feel** from hand-play notes; edge and wicket parity and a stronger reward for perfect timing (**reopens the parked Hard balance: needs Sego's yes**); open notes: ground flicker, marker after a no-ball, Get ready card | 1 to 3 |
+| 8 | **v9.5 gameplay feel** from hand-play notes; edge and wicket parity and a stronger reward for perfect timing (Hard balance unparked by Sego, 2026-12-12); open notes: ground flicker, marker after a no-ball, Get ready card | 1 to 3 |
 | 9 | **v9.9 High tier**: VSM shadows, 4x MSAA or SMAA, ambient occlusion, depth of field, kit reflections, higher-resolution textures; performance fallbacks if Standard hitches | 2 to 4 |
 | 10 | Picks from the idea backlog below, then **v10** to **v13** | large |
 
