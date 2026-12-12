@@ -53,8 +53,11 @@ A match for a script: `__cricket.start({...})`, then wait until `__cricket.match
 `__cricket.dbg.paused=true` freezes the loop so you can pose rigs and call `__cricket.render()`.
 
 ## Tools (need `npm run build && npx vite preview --port 5199`)
-- Determinism (checks a replay matches): `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`).
-- Balance: `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; noise about +-2 points, wicket counts more; compare two seeds). `V8OFF=a,b` switches effects off for A/B: `brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`. `NOSPREAD=1` switches the per-batter spread off. Do not rebuild `dist` during a run.
+- Smoke run (through the intro, both cameras, context loss): `node tools/smoke.cjs` (`ONLY=bowl-classic`, `SHOTS=dir`). About 4 minutes.
+- Pull requests run the tests, build, smoke run, determinism and balance (`.github/workflows/checks.yml`).
+- Determinism (checks a replay matches; exits 1 if not): `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`).
+- Balance: `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; the same build and seed give the same numbers, but after a sim change the noise is about +-2 points, wicket counts more; compare two seeds). `BASELINE=tools/balance-baseline.json` prints drift from the saved run; add `WRITE_BASELINE=1` (with `20` matches and default settings) to save a new one after an intended balance change. `V8OFF=a,b` switches effects off for A/B: `brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`. `NOSPREAD=1` switches the per-batter spread off. Do not rebuild `dist` during a run.
+- Frame cost on a ground: `VENUE=kolkata node tools/hitprof.cjs` (draw calls and triangles; software GL, so ignore its milliseconds except as spikes).
 - Screenshots and contact sheets: the scripts in `tools/`.
 
 Per-release modules and debug hooks: `docs/archive/QUICKSTART_release_notes.md`.

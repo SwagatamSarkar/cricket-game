@@ -1,6 +1,8 @@
 // v7.8 balance tool. Plays whole matches headless (noRender, fixed step, seeded) with the test bots and reports
 // boundary share, run rate, wickets and dots per side. Needs `npm run build && npx vite preview --port 5199`.
 // Usage: node tools/balance.cjs [matches=20] ; env DIFFS=easy,medium,hard OVERS=5 PLAN=loose|tight|both SEED=1 JSON=out.json
+// Match m is seeded SEED*1000+m, so the same build gives the same numbers. BASELINE=tools/balance-baseline.json warns where
+// they moved (it never fails the run for that); WRITE_BASELINE=1 with BASELINE saves this run as the new baseline.
 const { chromium } = require('playwright');
 const M = +process.argv[2] || 20, OVERS = +process.env.OVERS || 5;
 const DIFFS = (process.env.DIFFS || 'easy,medium,hard').split(',');
@@ -27,7 +29,7 @@ const merge = (arrs) => stat(arrs.flat());
     page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
     await page.goto(`http://localhost:${process.env.PORT || 5199}/?nosplash&seed=${SEED}`);
     await page.waitForFunction(() => window.__cricket && window.__cricket.menu);
-    const res = await page.evaluate(async ([diff, plan, M, OVERS, TUNE, V8OFF, NOSPREAD]) => {
+    const res = await page.evaluate(async ([diff, plan, M, OVERS, TUNE, V8OFF, NOSPREAD, SEED]) => {
       const c = window.__cricket, d = c.dbg;
       d.noRender = true; d.fixedDt = 1 / 60; d.stepsPerTick = 120; d.fx = false; d.skipIntro = true; d.skipOutro = true; d.autoplay = true;
       d.botSigma = 0.045; d.botBias = 0.0; d.pDefend = 0.15;
@@ -42,19 +44,19 @@ const merge = (arrs) => stat(arrs.flat());
         const userBatFirst = m % 2 === 0;
         d.toss = { userWins: true, decision: userBatFirst ? 'bat' : 'bowl' };
         d.log.length = 0;
-        c.start({ user: 'IND', opp: 'AUS', overs: OVERS, time: 'day', difficulty: diff, crowd: 'off', marker: 'auto', pace: 'quick', motion: 'full' });
-        let split = null; const t0 = Date.now();
+        let split = null; const prev = c.match, t0 = Date.now();
+        d.afterTick = () => { if (split === null && c.match !== prev && c.match && c.match.isChase) split = d.log.length; }; // on the tick, so no chase ball is counted in the first innings
+        c.start({ user: 'IND', opp: 'AUS', overs: OVERS, time: 'day', difficulty: diff, crowd: 'off', marker: 'auto', pace: 'quick', motion: 'full' }, { seed: SEED * 1000 + m });
         while (Date.now() - t0 < 240000) {
           await new Promise((r) => setTimeout(r, 100));
-          if (split === null && c.match && c.match.isChase) split = d.log.length;
-          if (c.match && c.match.isOver && c.state === 'finished') break;
+          if (c.match !== prev && c.match && c.match.isOver && c.state === 'finished') break;
         }
         const log = d.log.slice();
         const inn1 = log.slice(0, split === null ? log.length : split), inn2 = split === null ? [] : log.slice(split);
         rows.push({ userBatFirst, userBat: userBatFirst ? inn1 : inn2, aiBat: userBatFirst ? inn2 : inn1, over: !!(c.match && c.match.isOver), result: c.match && c.match.result ? String(c.match.result.outcome || c.match.result.winner || '') : '' });
       }
       return rows;
-    }, [diff, plan, M, OVERS, process.env.TUNE ? JSON.parse(process.env.TUNE) : null, process.env.V8OFF || '', !!process.env.NOSPREAD]);
+    }, [diff, plan, M, OVERS, process.env.TUNE ? JSON.parse(process.env.TUNE) : null, process.env.V8OFF || '', !!process.env.NOSPREAD, SEED]);
     const done = res.filter((r) => r.over);
     const chaseRows = res.filter((r) => r.userBatFirst === false); // user bowls first, so the AI sets, user chases: not the case we want
     out[`${plan}/${diff}`] = {
@@ -75,4 +77,36 @@ const merge = (arrs) => stat(arrs.flat());
   }
   if (process.env.JSON) require('fs').writeFileSync(process.env.JSON, JSON.stringify(out, null, 1));
   await browser.close();
-})();
+  if (process.env.BASELINE) compare(out, process.env.BASELINE);
+})().catch((e) => { console.error(e); process.exit(1); });
+
+// ---- drift from the saved numbers. A change to the simulation reshuffles every match, so small moves are noise; these
+// limits are roughly two standard errors for 20 five-over matches.
+function compare(out, file) {
+  const fs = require('fs');
+  const run = { matches: M, overs: OVERS, seed: SEED };
+  const keep = (s) => ({ balls: s.balls, rr: s.rr, bdry: s.bdry, dots: s.dots, edges: s.edges, wk: s.wk });
+  const results = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Object.fromEntries(['userBatting', 'aiBatting', 'aiBattingChasing'].map((side) => [side, keep(v[side])]))]));
+  if (process.env.WRITE_BASELINE) { fs.writeFileSync(file, JSON.stringify({ run, results }, null, 1) + '\n'); return console.log(`\nbaseline written to ${file}`); }
+  const base = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const warns = [], rows = [];
+  if (JSON.stringify(base.run) !== JSON.stringify(run)) warns.push(`the baseline was made with ${JSON.stringify(base.run)}, this run used ${JSON.stringify(run)}: not comparable`);
+  const pct = (x) => (x * 100).toFixed(1);
+  for (const [k, sides] of Object.entries(results)) for (const [side, now] of Object.entries(sides)) {
+    const was = base.results[k] && base.results[k][side];
+    if (!was) { warns.push(`${k} ${side}: not in the baseline`); continue; }
+    const move = (name, a, b, limit, show) => { if (Math.abs(b - a) > limit) warns.push(`${k} ${side}: ${name} ${show(a)} -> ${show(b)}`); };
+    move('boundary %', was.bdry, now.bdry, 0.04, pct);
+    move('dot %', was.dots, now.dots, 0.05, pct);
+    move('edge %', was.edges, now.edges, 0.015, pct);
+    move('run rate', was.rr, now.rr, 1, (x) => x.toFixed(2));
+    move('wickets', was.wk, now.wk, Math.max(8, was.wk * 0.3), String);
+    rows.push(`| ${k} | ${side} | ${pct(was.bdry)} → ${pct(now.bdry)} | ${pct(was.dots)} → ${pct(now.dots)} | ${pct(was.edges)} → ${pct(now.edges)} | ${was.rr.toFixed(2)} → ${now.rr.toFixed(2)} | ${was.wk} → ${now.wk} |`);
+  }
+  console.log('\nAgainst the baseline (approved target: boundaries 15 to 20% of legal balls, both sides):');
+  console.log(warns.length ? warns.map((w) => (process.env.GITHUB_ACTIONS ? `::warning title=Balance drift::${w}` : 'WARN ' + w)).join('\n') : 'no drift beyond noise');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+    '### Balance against the baseline', 'A test bot, so a guide only. Approved target: boundaries 15 to 20%. Baseline → this run.', '',
+    '| run | side | boundary % | dot % | edge % | run rate | wickets |', '|---|---|---|---|---|---|---|', ...rows, '',
+    warns.length ? warns.map((w) => '- ⚠️ ' + w).join('\n') : 'No drift beyond noise.', ''].join('\n'));
+}

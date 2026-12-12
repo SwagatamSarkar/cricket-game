@@ -1,6 +1,6 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.11.0, plus unreleased v8.12 work on `main` (franchise leagues, nine grounds). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.11.0, plus unreleased v8.12 work (franchise leagues and nine grounds on `main`; the safety net on `feature/v8.12`). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-12. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
@@ -27,6 +27,8 @@
 | `src/pressure.js` | **v7.8, pure.** `ballQuality`, `PressureTracker`, `winProbability`, `momentumText`. |
 | `src/bowlstyle.js` | **v7.12, pure.** Bowling actions from the name (`actionFor`), `roundTheWicket`, `reactionFor`. |
 | `src/reactions.js` | **v8.0.3, pure, visual only.** Who reacts how after a dismissal: `batterMood`, `walkStyle`, `fielderWicketMode`, `bowlerWicketStyle`, `groanCrew`. |
+| `src/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; `main.js` changes `state` only through `setState`. |
+| `src/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
 | `src/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence). Pure. |
 | `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
 | `src/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
@@ -121,7 +123,7 @@ Graphics stay first. Cost is in working sessions (estimates). Ask scope question
 | # | Item | Cost |
 | --- | --- | --- |
 | 1 | **Hand-play London and Kolkata**; read `L` at Standard on a six, a replay, a night match and the 20-over light change; decide whether Auto picks Standard on an M2. Same sitting: commentary ticker, crowd audio, nets hints, intro cards | 0.25 |
-| 2 | **Safety net**: tests and build on every PR; a smoke run through the intro; `tools/determinism.cjs` exits non-zero on a mismatch; `tools/balance.cjs` in CI as warnings only; a pure `states.js` table of allowed state transitions with tests; a message and recovery on WebGL context loss; venue option and triangle count in `tools/hitprof.cjs` | 1.5 |
+| 2 | **Safety net** (built, unreleased; see the CHANGELOG): PR checks, smoke run through the intro, determinism exit code, balance warnings, `src/states.js`, WebGL context loss, venue and triangles in `hitprof` | done |
 | 3 | **Ready to share** (the Pages build is already public): screenshots in the README, a "Copy bug report" button (version, seed, event log). Done, unreleased: "IPL" renamed, Australian and English leagues. No licence file (Sego, 2026-12-12) | 0.25 |
 | 4 | **Shared depth polish**: lighter roof underside and lip, roof and trim colour per ground, tree type by ground (palms, pines, none), height fog on the lowest third of towers, near, mid and far haze bands, a stand shadow band (a prototype needed alpha about 0.8; 0.34 was invisible; check dusk and overcast), gradient under the roof lip, rim light on sunward tower edges, tower-top streaks, Classic six camera | 0.75 to 1 |
 | 5 | **Venue rollout by rule**: derive a profile for the 38 roofed grounds that are not pilots from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
@@ -178,7 +180,7 @@ Multiplayer, career and tournaments (v10), mobile and iOS (v11 to v13), large an
 3. Preserve determinism, seeded randomness, event-log compatibility and the split between pure logic and rendering. Animation never changes the sim.
 4. Prefer outcomes that come from physics, ratings and pressure over flat probability tweaks. Tuning numbers are allowed in an arcade game where nothing else will do; say so when used.
 5. Bots can measure and compare but cannot approve balance: hand-play by Sego is the gate. Do not mark a feature done because tests pass.
-6. After each release: `npm test`, `npm run build`, determinism in Classic and Broadcast, headless screenshots or contact sheets, a real-render run that goes through the intro (headless runs that skip it hid the v7.7.4 freeze), update PROJECT_STATE, CHANGELOG, README, QUICKSTART and the handoff, on one feature branch per release; version numbers and the docs pass when Sego asks; no zips unless he asks.
+6. After each release: `npm test`, `npm run build`, determinism in Classic and Broadcast, headless screenshots or contact sheets, `tools/smoke.cjs` (it goes through the intro; runs that skip it hid the v7.7.4 freeze), update PROJECT_STATE, CHANGELOG, README, QUICKSTART and the handoff, on one feature branch per release; version numbers and the docs pass when Sego asks; no zips unless he asks.
 7. Keep 60 fps on the M2 at Standard; check the `L` overlay by hand.
 8. Do not combine unrelated gameplay and animation changes in one release.
 
@@ -239,7 +241,7 @@ Multiplayer, career and tournaments (v10), mobile and iOS (v11 to v13), large an
 - [ ] Optional App Store release: privacy answers (the game collects no data), age rating, screenshots, and a fresh look at the "all players are fictional" and no-real-logos rules for review
 
 ### Cross-cutting tracks (any phase)
-- **Quality:** keep `npm test` green; add a unit test for every new pure rule; run test and build in CI on pull requests as well as on `main` (item 2).
+- **Quality:** keep `npm test` green; add a unit test for every new pure rule; pull requests run tests, build, the smoke run, determinism and balance warnings.
 - **Balance:** after each gameplay phase, play a few matches on each difficulty and adjust the constants; record what you changed in the CHANGELOG.
 - **Accessibility:** colour-blind-safe team colours and result colours, text that stays readable on the big screen, an option to reduce motion (camera shake, flashes) and to enlarge HUD text.
 - **Docs:** README, QUICKSTART and this file stay accurate each phase (see Conventions).
