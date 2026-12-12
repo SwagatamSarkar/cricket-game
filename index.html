@@ -94,6 +94,11 @@
     #help .hopt button { padding: 5px 16px; border: 1px solid var(--line); background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     #help .hopt button:first-child { border-radius: 8px 0 0 8px; } #help .hopt button:last-child { border-radius: 0 8px 8px 0; }
     #help .hopt button.on { background: rgba(255,226,122,0.22); border-color: rgba(255,226,122,0.6); }
+    #help .hrep { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 13px; }
+    #help .hrep button { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,0.08); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    #help .hrep button:hover { border-color: var(--accent); }
+    #help .hrep span { opacity: 0.7; }
+    #help .hrep textarea { width: 100%; font: 11px/1.4 ui-monospace, Menlo, monospace; background: rgba(0,0,0,0.35); color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
     #help .htabs { display: flex; gap: 6px; margin: 0 0 12px; }
     #help .htabs button { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: #fff; font: inherit; font-weight: 600; cursor: pointer; opacity: 0.75; }
     #help .htabs button.on { background: rgba(255,226,122,0.16); border-color: rgba(255,226,122,0.5); opacity: 1; }
@@ -722,6 +727,7 @@
             </dl>
           </details>
         </section>
+        <div class="hrep" id="helpReport"><button type="button" id="helpReportBtn">Copy bug report</button><span id="helpReportNote" role="status">Something wrong? Press this while it is on screen.</span><textarea id="helpReportText" rows="5" readonly hidden aria-label="Bug report"></textarea></div>
         <div class="hfoot"><span id="helpTut" role="button" tabindex="-1" style="cursor:pointer;text-decoration:underline;margin-right:14px">Show the how-to-play cards again</span>Press <kbd>H</kbd> or <kbd>Esc</kbd> to close</div>
       </div>
     </div>

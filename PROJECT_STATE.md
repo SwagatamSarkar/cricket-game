@@ -1,6 +1,6 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.11.0, plus unreleased v8.12 work (franchise leagues and nine grounds on `main`; the safety net, three more leagues and seven more grounds on `feature/v8.12`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.11.0, plus unreleased v8.12 work (on `main`: six franchise leagues, sixteen grounds, the safety net) and the bug-report button and README screenshots on `feature/v8.13`. Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-12. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
@@ -28,6 +28,7 @@
 | `src/bowlstyle.js` | **v7.12, pure.** Bowling actions from the name (`actionFor`), `roundTheWicket`, `reactionFor`. |
 | `src/reactions.js` | **v8.0.3, pure, visual only.** Who reacts how after a dismissal: `batterMood`, `walkStyle`, `fielderWicketMode`, `bowlerWicketStyle`, `groanCrew`. |
 | `src/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; `main.js` changes `state` only through `setState`. |
+| `src/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
 | `src/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
 | `src/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence). Pure. |
 | `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
@@ -124,7 +125,7 @@ Graphics stay first. Cost is in working sessions (estimates). Ask scope question
 | --- | --- | --- |
 | 1 | **Hand-play London and Kolkata**; read `L` at Standard on a six, a replay, a night match and the 20-over light change; decide whether Auto picks Standard on an M2. Same sitting: commentary ticker, crowd audio, nets hints, intro cards | 0.25 |
 | 2 | **Safety net** (built, unreleased; see the CHANGELOG): PR checks, smoke run through the intro, determinism exit code, balance warnings, `src/states.js`, WebGL context loss, venue and triangles in `hitprof` | done |
-| 3 | **Ready to share** (the Pages build is already public): screenshots in the README, a "Copy bug report" button (version, seed, event log). Done, unreleased: "IPL" renamed, Australian and English leagues. No licence file (Sego, 2026-12-12) | 0.25 |
+| 3 | **Ready to share** (built, unreleased): README screenshots, "Copy bug report" in the H panel, `tools/replay-report.cjs`; "IPL" renamed. No licence file (Sego, 2026-12-12) | done |
 | 4 | **Shared depth polish**: lighter roof underside and lip, roof and trim colour per ground, tree type by ground (palms, pines, none), height fog on the lowest third of towers, near, mid and far haze bands, a stand shadow band (a prototype needed alpha about 0.8; 0.34 was invisible; check dusk and overcast), gradient under the roof lip, rim light on sunward tower edges, tower-top streaks, Classic six camera | 0.75 to 1 |
 | 5 | **Venue rollout by rule**: derive a profile for the roofed grounds that are not pilots (38 before the v8.12 franchise grounds; recount) from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
 | 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala), batches of about 8 with an `L` check, detail where the cameras look (behind the bowler); signature types for open grounds (fort gate, cathedral spire, mountain pavilion, grass-bank marquee); three-ridge banding (Dharamsala, Queenstown, Cape Town, Christchurch, Hobart, Sylhet); boats (Galle, Colombo, Perth, Brisbane), birds, a blimp | about 0.5 per batch |

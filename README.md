@@ -4,6 +4,16 @@
 
 A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
 
+| | |
+| --- | --- |
+| ![Batting in a day match in London](docs/screenshots/london-day.jpg) | ![Kolkata at night](docs/screenshots/kolkata-night.jpg) |
+| Batting, London | Kolkata at night |
+| ![Choosing a delivery](docs/screenshots/bowling.jpg) | ![The home screen](docs/screenshots/menu.jpg) |
+| Bowling: pace, ball, line, length and field | Home screen |
+
+## Found a bug?
+While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/cricket-game/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser and window size, and the keys and clicks of that match. Nothing is sent anywhere by the game.
+
 ## Docs
 
 - `HANDOFF.md`: the current state, working rules and next steps (start here when resuming work)
@@ -68,7 +78,7 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 - **Pacing and polish (v8.2):** a Broadcast pace, a pre-ball ritual and longer holds after a wicket, four or six; mistimed shots (early, late, edges, beaten) each look different; match setup is three tabs (Teams, Ground, Rules) with help lines; the ball is in the bowler's hand through the run-up and leaves it at release.
 - **Animation:** a pose for every shot, five bowling actions (left-arm and round the wicket too), fielders that run, gather, throw and dive, and varied reactions after a dismissal (batter moods, bowler, keeper and close fielders), plus a different cutscene for an innings break, a win, a loss and a tie.
 - **Presentation:** 71 fictional grounds with their own stadiums and skylines, a crowd that reacts, Classic and Broadcast cameras, a last-ball replay, synthesised sound, nets for practice.
-- **Venue upgrade pilots:** London and Kolkata have the upgraded stadium (two tiers, stands with gaps, a signature building, roof, layered skyline; Kolkata also a cantilever bridge and a marble memorial). The other 62 grounds keep the older look until the rollout in a later release.
+- **Venue upgrade pilots:** London and Kolkata have the upgraded stadium (two tiers, stands with gaps, a signature building, roof, layered skyline; Kolkata also a cantilever bridge and a marble memorial). The other 69 grounds keep the older look until the rollout in a later release.
 - Every match is seeded and logged (`?seed=N`; `?replay=last` plays the last match back exactly). Graphics quality: Auto, Low, Standard or High (`?quality=`).
 
 ## Share it (GitHub Pages)
@@ -108,5 +118,5 @@ src/stadium.js     stadium, crowd, big screen; backdrop.js, skyline.js, stadiums
 src/cutscene.js    intro and outro camera paths
 src/ui.js          menus; audio.js synthesised sound; version.js version label
 test/              node:test files (npm test)
-tools/             headless balance, determinism and contact-sheet tools (see QUICKSTART.md)
+tools/             headless balance, determinism, bug-report replay and screenshot tools (see QUICKSTART.md)
 ```

@@ -7,18 +7,17 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-12)
-- Version label v8.11.0. Unversioned v8.12 work is merged to `main` (docs trim, three franchise leagues, nine grounds: PR #10) and live. Version bump not asked for.
-- Tests, build and determinism (Quick, Classic and Broadcast) passed on that merge.
-- **The safety net (item 2) is built on `feature/v8.12`, not merged.** CHANGELOG has the details. Sego's choices: unlisted state changes are reported, not blocked; a lost WebGL context pauses and resumes; balance warns on drift from `tools/balance-baseline.json`.
-- **His play notes are on the same branch (same PR #12):** ball marker switch in the H panel (On by default, covers all pitch marks), Broadcast as the default camera, Caribbean, South African and New Zealand T20 (eight each), county names, seven grounds.
+- Version label v8.11.0. Unversioned v8.12 work (leagues, grounds, safety net, his play notes: PRs #10 to #12) is merged to `main` and live. Version bump not asked for.
+- **Item 3 (ready to share) is built on `feature/v8.13`, not merged:** README screenshots, "Copy bug report" in the H panel, `tools/replay-report.cjs`, and replay fixes. CHANGELOG has the details. Sego's choices: button in the H panel only; readable summary plus packed log; replay by a tool command; screenshots captured here.
+- Not seen by him or on his M2: the button, the clipboard in a real browser, the replay window, the screenshots.
 - London and Kolkata are the venue-upgrade pilots; the other 69 grounds use the older single-ring look.
 - Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
 
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **confirmed by Sego**. The record behind it is `docs/reviews/2026-12-12-outside-reviews.md`.
 1. **Item 1 is his:** hand-play London and Kolkata and read `L`. Ask for his notes.
-2. **Item 2 is done**, waiting for Sego to merge. Not seen on his M2: a real context loss.
-3. **Next build: item 3** (README screenshots, bug-report button), then 4 (shared depth polish), 5 (rollout by rule; record the pilots' draw calls and triangles with `hitprof` first).
+2. **Item 3 is done**, waiting for Sego to merge. Item 2's real context loss is still not seen on his M2.
+3. **Next build: item 4** (shared depth polish), then 5 (rollout by rule; record the pilots' draw calls and triangles with `hitprof` first).
 
 Open decision for him: improve the players or accept them.
 
@@ -68,6 +67,7 @@ Open decision for him: improve the players or accept them.
 - A landmark id must be in `LANDMARK_IDS` and the `BUILD` table in `backdrop.js` or it is silently skipped; surfaces closer than about 10 cm at 300 m z-fight.
 - Wall-clock timers in play must use `simAfter` / `simNow()`.
 - Run `node --check src/main.js` after every edit.
+- A new way to open, close or pause something during play must be logged (`logInput`), or bug-report replays drift. A new setting that survives from one match to the next and changes the sim goes in `env.carry` (`beginRun`).
 - Change `state` only with `setState`; a new transition needs a line in `src/states.js`, or the smoke run fails.
 - Never set `rotation.y` alone on a node a replay may have restored (use `squareUp`).
 - `deliveriesBowled` is already 1 when `endIntro` runs: test "first ball" with `<= 1`.

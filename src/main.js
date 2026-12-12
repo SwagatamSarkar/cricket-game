@@ -24,7 +24,8 @@ import {
 } from './fielding.js';
 import { initMenu } from './ui.js';
 import { canPause, togglePause } from './screens.js';
-import { VERSION_LABEL } from './version.js';
+import { VERSION_LABEL, BUILD_ID } from './version.js';
+import { formatReport, noteError } from './bugreport.js';
 import { EventLog, parseLog, Replayer, saveLog, loadLog, fingerprint, describeLog, LOG_KEY } from './eventlog.js';
 import { QUALITY, TIER_LABEL, normalizeQuality, normalizeTier, pixelRatioFor, autoPick, autoStep, newAutoState } from './quality.js';
 import { FrameStats, LatencyTracker, overlayLines } from './perf.js';
@@ -980,11 +981,12 @@ function beginRun(mode, c, extra = {}) {
   seedRandom(seed);
   botRand = forkRng(seed, 'bot');
   simTick = 0; simTimers = []; acc = 0;
+  for (const k of Object.keys(keyRel)) delete keyRel[k]; // release times are sim time, which has just restarted
   const r = rand(); // exactly one draw whether or not the venue is 'random', so a replay stays in step
   const cfgOut = { ...c, user: currentTeamId(c.user), opp: currentTeamId(c.opp), venue: resolveVenue(normalizeVenue(c.venue), () => r) };
   { const vv = venueById(cfgOut.venue); cfgOut.weather = normalizeWeather(c.weather, vv ? vv.weather : ['clear']); } // v8.1.1: only what the ground allows
   if (!replaying) simCam = camMode;
-  const env = { cam: replaying ? simCam : camMode, step: simStep(), fx: !!fxOn(), intro: envIntro(), outroSkip: envOutroSkip(), machine: { ...practiceMachine }, force: practiceForce };
+  const env = { cam: replaying ? simCam : camMode, step: simStep(), fx: !!fxOn(), intro: envIntro(), outroSkip: envOutroSkip(), machine: { ...practiceMachine }, force: practiceForce, carry: { aim: { ...aimSel }, field: fieldChoice } }; // carry: choices kept from the last match
   runLog = new EventLog({ seed, cfg: cfgOut, mode, build: VERSION_LABEL, env });
   lastRunLog = runLog;
   return cfgOut;
@@ -2924,6 +2926,7 @@ function replayFail(err) {
   replayBroken = true; recorder.reset(); autoReplayPending = false;
   try { if (ballReplay) endBallReplay(); } catch (e) { ballReplay = null; document.body.classList.remove('ballreplay'); }
   console.error('Replay disabled after an error:', err);
+  noteError(errorLog, `replay disabled: ${err && err.message || err}`);
 }
 function startRecording() {
   if (dbg.noRender || replaying || practiceOn || replayBroken) return;
@@ -2949,10 +2952,11 @@ function captureBallInner(dt) {
   if (slot) captureNodes(replayNodes(), slot);
   if (state === 'result' && stateTime > TAIL) recorder.end();
 }
+const errorLog = []; // the last few errors, for the bug report
 // Any uncaught error shows a small red note, so a freeze can be reported with a screenshot instead of a guess.
 { const t = document.createElement('div'); t.id = 'errtoast'; t.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;max-width:60vw;padding:6px 10px;background:#7a1018;color:#fff;font:12px/1.3 monospace;border-radius:4px;display:none;white-space:pre-wrap';
   document.body.appendChild(t);
-  const show = (m) => { t.textContent = 'Error (please screenshot): ' + String(m).slice(0, 220); t.style.display = 'block'; };
+  const show = (m) => { noteError(errorLog, m); t.textContent = 'Error (please screenshot): ' + String(m).slice(0, 220); t.style.display = 'block'; };
   window.addEventListener('error', (e) => show(e.message + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : '')));
   window.addEventListener('unhandledrejection', (e) => show(e.reason && e.reason.message || e.reason)); }
 const replayTag = document.createElement('div');
@@ -3383,7 +3387,7 @@ function stallWatch(now) {
   if (ball.z !== stallZ) { stallZ = ball.z; stallAt = now; return; }
   if (now - stallAt > 2500) {
     const t = document.getElementById('errtoast');
-    if (t) { t.textContent = 'STALL (please screenshot): state=' + state + ' tick=' + simTick + ' z=' + ball.z.toFixed(2) + ' y=' + ball.y.toFixed(2) + ' vz=' + ball.vz.toFixed(2) + ' stateTime=' + stateTime.toFixed(2) + ' acc=' + acc + ' swing=' + JSON.stringify({ a: swing.active, u: swing.used, ai: swing.ai }) + ' frameMs=' + frameMs.toFixed(0); t.style.display = 'block'; }
+    if (t) { t.textContent = 'STALL (please screenshot): state=' + state + ' tick=' + simTick + ' z=' + ball.z.toFixed(2) + ' y=' + ball.y.toFixed(2) + ' vz=' + ball.vz.toFixed(2) + ' stateTime=' + stateTime.toFixed(2) + ' acc=' + acc + ' swing=' + JSON.stringify({ a: swing.active, u: swing.used, ai: swing.ai }) + ' frameMs=' + frameMs.toFixed(0); t.style.display = 'block'; noteError(errorLog, t.textContent); }
     stallAt = now + 1e9;
   }
 }
@@ -3687,7 +3691,7 @@ function helpTab(t) {
 document.querySelectorAll('#help .htabs button').forEach((b) => { b.onclick = () => helpTab(b.dataset.tab); });
 function setHelp(on) {
   helpOpen = on;
-  if (on) syncHelpMarker();
+  if (on) { syncHelpMarker(); $('helpReportNote').textContent = 'Something wrong? Press this while it is on screen.'; $('helpReportText').hidden = true; }
   $('help').classList.toggle('open', on);
   // open on the tab that matches what you are doing: nets, bowling, or batting
   if (on) helpTab(state === 'menu' ? 'bat' : practiceOn ? (practiceMode === 'bowl' ? 'bowl' : 'bat') : state === 'aim' || state === 'pick' || !userBatting ? 'bowl' : 'bat');
@@ -3705,6 +3709,32 @@ document.querySelectorAll('#helpMarker button').forEach((b) => {
     syncHelpMarker();
   });
 });
+// "Copy bug report" in the H panel. The sim is stopped while the panel is open, so the report is of the moment H was pressed.
+function reportText() {
+  const log = runLog ? { ...runLog.toJSON(), ticks: simTick } : lastRunLog ? lastRunLog.toJSON() : null;
+  const errors = [...errorLog, ...badChanges.slice(-3).map((c) => `unlisted state change ${c.from} -> ${c.to} at tick ${c.tick}`)];
+  return formatReport({
+    version: VERSION_LABEL, build: BUILD_ID, when: new Date().toISOString(), browser: navigator.userAgent,
+    screen: `${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}`, graphics: `${qualitySetting} (${tier})`,
+    query: location.search, state, tick: simTick, camera: camMode, errors,
+  }, log);
+}
+async function copyReport() {
+  const note = $('helpReportNote'), box = $('helpReportText');
+  box.hidden = true; note.textContent = 'Copying...';
+  const text = reportText();
+  try {
+    // Safari only allows a clipboard write started by the click itself, so it is handed the text as a promise.
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((s) => new Blob([s], { type: 'text/plain' })) })]);
+    else await navigator.clipboard.writeText(await text);
+    note.textContent = 'Copied. Paste it into a message and say what went wrong.';
+  } catch {
+    box.value = await text; box.hidden = false; box.focus(); box.select(); box.scrollTop = 0;
+    note.textContent = 'The browser would not copy it. Copy the text below by hand.';
+  }
+}
+$('helpReportBtn').addEventListener('click', (e) => { e.currentTarget.blur(); sound.ui(); copyReport(); });
+for (const type of ['keydown', 'keyup']) $('helpReportText').addEventListener(type, (e) => { if (e.key !== 'Escape') e.stopPropagation(); }); // Cmd+C here must not change the camera
 function pauseCharts() { // v8.4: this innings so far, plus the innings already played
   const done = match ? match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })) : [];
   const now = (match && battingTeam && chartBalls.length) ? [{ label: `${battingTeam.id} now`, balls: chartBalls, ...chartNames() }] : [];
@@ -3720,8 +3750,12 @@ function togglePauseKey() { setPaused(togglePause(paused, state)); }
 $('pResume').addEventListener('click', () => { sound.ui(); setPaused(false); });
 $('pHelp').addEventListener('click', () => { sound.ui(); setHelp(true); });
 $('pQuit').addEventListener('click', () => { sound.ui(); setPaused(false); goMenu(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && canPause(state) && !dbg.autoplay && !dbg.noRender) setPaused(true); });
-$('help').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === $('help')) setHelp(false); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden || paused || !canPause(state) || dbg.autoplay || dbg.noRender) return;
+  logInput('kd', 'p'); // a replay must pause here too, or the P that resumes would pause it for good
+  setPaused(true);
+});
+$('help').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === $('help')) { logInput('ck', '#helpX'); setHelp(false); } }); // logged as the close button
 $('helpX').addEventListener('click', () => setHelp(false));
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
@@ -3811,7 +3845,7 @@ window.addEventListener('pointerdown', (e) => {
   if (state === 'aim') lat.mark('release', e.timeStamp); else if (userBatting && (state === 'runup' || state === 'bowling')) lat.mark('swing', e.timeStamp);
   press();
 });
-document.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); return; } if (runLog && !replaying && e.isTrusted !== false && e.target.closest && e.target.closest('button') && !e.target.closest('#helpMarker')) { const sel = selectorOf(e.target); if (sel && state !== 'menu') logInput('ck', sel); } }, true);
+document.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); return; } if (runLog && !replaying && e.isTrusted !== false && e.target.closest && e.target.closest('button') && !e.target.closest('#helpMarker, #helpReport')) { const sel = selectorOf(e.target); if (sel && state !== 'menu') logInput('ck', sel); } }, true);
 function setPerf(on) { perfOn = on; if (perfEl) perfEl.classList.toggle('show', on); if (on) perfStats.reset(); }
 function finishReplay() { replayDone = { seed: runLog.seed, ticks: simTick, balls: runLog.balls.length, fingerprint: fingerprint(runLog.toJSON()), log: runLog.toJSON() }; replaying = false; replayer = null; replayEnv = null; }
 let replayDone = null;
@@ -3825,6 +3859,7 @@ function startReplay(log) {
   if (dbg.noRender) dbg.fixedDt = L.env.step;
   if (L.env.machine) practiceMachine = normalizeMachine(L.env.machine);
   if (L.env.force) practiceForce = normalizeForce(L.env.force);
+  if (L.env.carry) { aimSel = { ...aimSel, ...L.env.carry.aim }; fieldChoice = L.env.carry.field; }
   if (L.mode === 'match') startMatch(L.cfg, { seed: L.seed });
   else startPractice(L.cfg, L.mode === 'practice-bowl' ? 'bowl' : 'bat', { seed: L.seed });
   return { ok: true };
@@ -3878,7 +3913,7 @@ hud.bowlpanel.addEventListener('click', (e) => {
   if (b.dataset.line) { aimSel.line = b.dataset.line; sound.ui(); renderBowlPanel(); updateAimMarker(); }
   if (b.dataset.len) { aimSel.length = b.dataset.len; sound.ui(); renderBowlPanel(); updateAimMarker(); }
 });
-$('hintkey').addEventListener('click', toggleHelp);
+$('hintkey').addEventListener('click', () => { logInput('ck', '#hintkey'); toggleHelp(); }); // not a <button>, so it is logged here
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.fov = camHfov < 60 ? lensFov(camera.aspect, camHfov) : fovForAspect(camera.aspect, camHfov);
@@ -3907,7 +3942,7 @@ window.__cricket = {
   get nonRig() { return nonRig; },
   get variation() { return variation; },
   start: startMatch, startReplay, get replayDone() { return replayDone; }, get lastLog() { return lastRunLog ? lastRunLog.toJSON() : null; },
-  get simTick() { return simTick; }, get tier() { return tier; }, setQuality: setQualitySetting, setPerf, get perfStats() { return perfStats; }, get lat() { return lat; }, get seed() { return getSeed(); },
+  get simTick() { return simTick; }, build: BUILD_ID, get errors() { return errorLog; }, reportText, get tier() { return tier; }, setQuality: setQualitySetting, setPerf, get perfStats() { return perfStats; }, get lat() { return lat; }, get seed() { return getSeed(); },
   skipIntro, showScorecard, stats,
   get match() { return match; },
   get record() { return record; },

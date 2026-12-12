@@ -1,5 +1,5 @@
 // Smoke run: a real, rendered match start through the intro, batting and bowling first, in both cameras, plus a WebGL
-// context loss and restore. Exits 1 on a page error, a console error, an error toast, an unlisted state change, or a
+// context loss and restore, and the H panel's bug report. Exits 1 on a page error, a console error, an error toast, an unlisted state change, or a
 // match that stops moving. The game is stepped by hand (stepTicks), so it does not depend on the frame rate of a
 // machine with no GPU. Needs `npm run build && npx vite preview --port 5199`.
 // Usage: node tools/smoke.cjs ; env PORT, ONLY=name, SHOTS=dir (screenshot of a failed scenario), LIMIT=ms per scenario
@@ -14,6 +14,7 @@ const SCENARIOS = [
 const STEP = 30;          // ticks per drawn frame (half a second of game time)
 const BALLS = 8;          // enough to pass an over change
 const LIMIT = +process.env.LIMIT || 300000; // wall-clock ms per scenario
+const readReport = async (text) => (await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'bugreport.js')))).parseReport(text);
 
 function check(ok, what) { if (!ok) throw new Error(what); }
 
@@ -85,6 +86,16 @@ async function run(browser, sc) {
       await until((s) => s.over && s.state === 'finished', 'the match to finish');
       check(seen.has('outro'), 'no innings break or result cutscene was seen');
     }
+    // the bug report: open the H panel, press the button, and read the report back
+    await page.keyboard.press('h');
+    await page.locator('#helpReportBtn').click();
+    await page.waitForFunction(() => /^(Copied|The browser)/.test(document.getElementById('helpReportNote').textContent), null, { timeout: 30000 });
+    const report = await readReport(await page.evaluate(() => window.__cricket.reportText()));
+    check(report.ok, 'the bug report does not read back: ' + report.error);
+    check(report.log.balls.length >= BALLS, `the bug report holds ${report.log.balls.length} balls`);
+    check(!report.log.inputs.some((i) => String(i[2]).includes('helpReport')), 'the report button was logged as a game input');
+    check(!errors.length, errors[0]);
+
     const end = await info();
     console.log(`PASS ${sc.name}: ${end.balls} balls, ${end.tick} ticks, ${((Date.now() - t0) / 1000).toFixed(0)} s, states ${[...seen].join(' ')}`);
     return true;
