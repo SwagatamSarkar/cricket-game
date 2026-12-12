@@ -15,5 +15,5 @@ produced by code in `src/`.
 
 ## Candidate under evaluation (not shipped)
 
-Quaternius "Universal Base Characters", CC0. See the v7.0 character spike report in `PROJECT_STATE.md`. It is listed here
+Quaternius "Universal Base Characters", CC0. See the v7.0 character spike report in `docs/archive/ROADMAP_shipped_phases.md`. It is listed here
 only when a file is actually added to `public/`, with the download date and URL.

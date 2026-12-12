@@ -8,6 +8,7 @@ A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). P
 
 - `HANDOFF.md`: the current state, working rules and next steps (start here when resuming work)
 - `PROJECT_STATE.md`: architecture, what is built, known gaps, phased roadmap
+- `docs/reviews/`: outside reviews and where each suggestion went
 - `docs/archive/`: older handoffs, shipped roadmap phases and old changelog entries
 - `QUICKSTART.md`: install, run, debug hooks, tools
 - `CHANGELOG.md`: version history, newest first
@@ -18,7 +19,7 @@ A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). P
 ```
 npm install
 npm run dev      # open the printed URL (usually http://localhost:5173)
-npm test         # 499 unit tests, no browser needed
+npm test         # unit tests, no browser needed
 npm run build    # static build in dist/
 ```
 
@@ -81,7 +82,7 @@ The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from 
 ## Credits and licences
 
 - No third-party model or file ships: the players, stadiums, crowd, skylines, kit and sound are all generated in code (v8.6 removed the unverified Xbot model; see `ASSET_MANIFEST.md`).
-- Everything else (stadiums, crowd, skylines, kit, sound) is generated in code.
+- No licence file: the code is all rights reserved. Three.js and Vite keep their own licences.
 
 ## Layout
 
@@ -102,7 +103,7 @@ src/reactions.js   dismissal moods and who reacts how (pure, visual only)
 src/pressure.js    ball quality, pressure, win probability (pure)
 src/rules.js, shots.js, umpire.js, fielding.js, edges.js, stats.js, teams.js ...  more pure logic
 src/animation.js   batter, bowler and fielder animation
-src/humanoid.js    IK character rig; skinned.js loads the glTF character
+src/humanoid.js    code-made IK character rig
 src/stadium.js     stadium, crowd, big screen; backdrop.js, skyline.js, stadiumshape.js, venues.js (64 grounds)
 src/cutscene.js    intro and outro camera paths
 src/ui.js          menus; audio.js synthesised sound; version.js version label

@@ -15,12 +15,12 @@ Other commands:
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Unit tests (`node --test "test/*.test.js"`), 502 tests, no browser needed |
+| `npm test` | Unit tests (`node --test "test/*.test.js"`), no browser needed |
 | `npm run build` | Static production build in `dist/` |
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick your team (flag card), an opponent, overs (2/5/10), difficulty (Easy/Medium/Hard) and time of day. Your record is shown on this screen.
+1. Pick a league (International, Indian, Australian or English T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day. Your record is shown on this screen.
    **Landing marker** (Auto/On/Off; Auto = Easy only) shows where the ball will bounce when you bat, and how far your delivery may stray when you bowl. **Motion: Reduced** halves camera shake and flashes.
 2. Press **Play match** or Space. **Toss:** call heads (**1**) or tails (**2**). If you win, choose bat (**1**) or bowl (**2**); if the AI wins it chooses.
 3. **Batting** (first or second): swing with **Space** or click when the ball arrives. Hold **W** to loft, hold **A/D** to aim leg/off. Early timing goes leg side, late goes off side. Hold **S** to defend, hold **Shift** to step down the pitch (power, but you can be stumped).
@@ -53,8 +53,8 @@ A match for a script: `__cricket.start({...})`, then wait until `__cricket.match
 `__cricket.dbg.paused=true` freezes the loop so you can pose rigs and call `__cricket.render()`.
 
 ## Tools (need `npm run build && npx vite preview --port 5199`)
-- Determinism: `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`).
-- **Balance and tools:** `npm run build && npx vite preview --port 5199`, then `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; noise about +-2 points; `V8OFF=fit,timing,mishit,elev,setup,throw,keeper,gather,catchmove,ritual,mistime,release,field,powerplay,partnership,turnback,charts,gfx,brace,turnease,wear,breakscene,commentary,sixcam,umpire,lefty` switches v8 effects off for A/B (comma list; wicket counts are noisy, compare two seeds); `NOSPREAD=1` switches the per-batter spread off). `OVERS=2 PORT=5199 node tools/determinism.cjs` checks a replay matches. Do not rebuild `dist` while either is running.
+- Determinism (checks a replay matches): `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`).
+- Balance: `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; noise about +-2 points, wicket counts more; compare two seeds). `V8OFF=a,b` switches effects off for A/B: `brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`. `NOSPREAD=1` switches the per-batter spread off. Do not rebuild `dist` during a run.
 - Screenshots and contact sheets: the scripts in `tools/`.
 
 Per-release modules and debug hooks: `docs/archive/QUICKSTART_release_notes.md`.

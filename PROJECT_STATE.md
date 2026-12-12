@@ -1,20 +1,20 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.11.0. Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.11.0, plus unreleased v8.12 work on `main` (franchise leagues, nine grounds). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-12. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`; skip `docs/archive/` unless you need history.
-2. `npm install && npm test` (expect 502 passing).
+2. `npm install && npm test` (all pass).
 3. Skim `src/main.js` (state machine and match flow), `src/match.js` (pure match logic) and the module you will change.
 4. Ask Sego scope questions, then take the next item from "Next items" below. Keep pure logic separate from rendering and add unit tests for it.
 
 ## Architecture
 | File | Responsibility |
 | --- | --- |
-| `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
+| `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
 | `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
 | `src/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
 | `src/physics.js` | Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
@@ -31,7 +31,7 @@
 | `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
 | `src/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
 | `src/replay.js` | **v7.7, pure.** Last-ball replay recorder: `FrameRing` (pooled ring buffer), `BallRecorder` (current and last ball), playback clock (`replayStart`, `rateAt`, `advance`), `bracket`/`blend` interpolation, `worthReplaying`. Visual only. `src/replayrig.js` captures and applies node transforms (three.js). |
-| `src/teams.js` | 10 teams, SVG flags, seeded fictional rosters, `bowlerProfile`, `kitFor`. Pure. |
+| `src/teams.js` | Ten international sides and three franchise leagues (Indian, Australian, English), flags and crests, sponsors, seeded fictional rosters, `bowlerProfile`, `kitFor`. Pure. |
 | `src/timing.js` | **v5.1, pure.** Batting assist per difficulty (`ASSIST`), `contactTiming`, `gradeTiming`, `missCall`, `heldRecently` (key buffering), `cueLayout` (timing bar) |
 | `src/bowlmeter.js` | **v6, pure.** Pace table, release meter (`meterPos`, `releaseGrade`, `meterLayout`), `resolveRelease` (error multiplier, speed multiplier, no-ball roll), `aiNoBallChance` |
 | `src/bowlers.js` | **v6, pure.** `bowlerOptions` (over limit ceil(overs/5), no consecutive overs, relaxes if stuck), `aiPickBowler` |
@@ -61,7 +61,19 @@
 | `src/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
 | `src/cutscene.js` | Intro flyover; `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`. Pure. |
 | `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config |
-| `test/*.test.js` | 502 tests (`node:test`, no browser needed) |
+| `src/rng.js`, `src/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
+| `src/quality.js`, `src/perf.js`, `src/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
+| `src/venues.js`, `src/weather.js` | Pure registries: the 64 grounds and the weather types. |
+| `src/stadiumshape.js`, `src/groundprofile.js`, `src/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. |
+| `src/skyline.js`, `src/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
+| `src/turf.js`, `src/stripes.js`, `src/daynight.js`, `src/post.js` | Grass and pitch textures, mowing patterns, the changing light in 20-over matches, bloom and grade. Look only. |
+| `src/broadcast.js`, `src/fieldmap.js`, `src/intent.js` | Pure. Camera modes; the field radar; batting stance (Q/E). |
+| `src/hand.js`, `src/looks.js`, `src/traits.js` | Pure. Batting hand and mirroring; a player's look and movement habits from the name. |
+| `src/charts.js`, `src/chartpanel.js`, `src/gfx.js`, `src/commentary.js`, `src/overbreak.js` | Wagon wheel and pitch map (and their panel), broadcast cards, the text ticker, the over-break card. |
+| `src/crowd.js`, `src/crowdaudio.js` | Pure models of how the crowd looks and sounds at a moment. |
+| `src/wear.js`, `src/weatherreport.js`, `src/nethints.js`, `src/tutorial.js` | Pure. Pitch wear; the intro weather report; the nets coach; first-run cards. |
+| `src/venuecard.js`, `src/venuefilter.js`, `src/matchday.js` | Pure. Ground picker cards and filters; home banner, recent matches, menu orbit. |
+| `test/*.test.js` | `node:test`, no browser needed |
 
 Key design decisions:
 - Rosters are generated from a seeded hash per team, so squads are stable between runs.
@@ -101,38 +113,21 @@ v5 design decisions:
 
 **Balance targets Sego approved:** boundaries about 15 to 20% of legal balls for both sides; bowling second is not a guaranteed win, but good bowling must visibly change momentum.
 
-#### Independent review, 2026-12-12 (checked against v8.11.0; order since confirmed)
-**Verified:** 499 tests pass; build clean (one 1.22 MB JS chunk, 366 KB gzipped); determinism `ok` in Classic and Broadcast (Quick pace, seed 12345, 17 balls). Balance, 10 matches of 5 overs per seed, seeds 1 and 2, loose bot: AI boundary share Hard 23.4% and 26.1%, Medium 24.7% and 22.1% (target 15 to 20%). Not checked: frame rate, anything by eye or ear, Broadcast pace.
-
-**Findings**
-- **Nothing checks a pull request.** `.github/workflows/pages.yml` runs on push to `main` and by hand only, so a PR merges untested and a failure shows up at deploy.
-- **No headless check goes through the intro.** The match-playing tools set `skipIntro`, although the v7.7.4 freeze hid exactly there.
-- **`tools/determinism.cjs` cannot fail a CI job:** it prints a divergence but does not exit non-zero.
-- **`src/main.js` is 3,914 lines** with over 100 top-level mutable bindings and no tests of its own.
-- **No performance budget for the venue rollout.** The 60 fps reading is one short sample at Kolkata. `tools/hitprof.cjs` has no venue option and prints draw calls but not the triangles it records.
-- **Docs cost every fresh context** (fixed 2026-12-12: history moved to `docs/archive/`).
-- **Smaller:** test files named by release are easy to overwrite; `V8OFF` switches pile up; High is still a copy of Standard (planned, v9.9).
-
-**Also agreed in this review:** name new test files by feature; remove a `V8OFF` switch once Sego has confirmed the feature by hand. **Open decision:** improve the players or accept them (see below the list).
-
-#### Further outside reviews, 2026-12-12 (claims checked against the code)
-**Confirmed:** `tick()` is 302 lines; no `webglcontextlost` handler; no `LICENSE` although the repo is public; "IPL" is shown in the menu; 33 roofed tiered grounds and 22 open ones; only London and Kolkata have a profile and the layered backdrop; kit has no normal maps; no boats or birds.
-**Already exists in part:** foot contact shadows, a rim light, a ball seam that spins (not by swing or turn direction), a win-probability and momentum line.
-**Balance (test bot, so a guide only):** reviewer's 20 matches per level agree with ours: Hard AI boundaries 25.9%, AI edges 0.5 to 2.3% of balls against the bot's 4 to 8%, a Hard chase rarely loses wickets. The bot is not a human: compare with edge rates from Sego's own match logs before tuning.
-**Not checked:** the reviewers' backdrop, auto-profile and shadow-band prototypes are not in the repo, so their results and geometry cost (+5 to 8%) are unverified.
+#### Where the plan comes from
+The order below was built from several outside reviews on 2026-12-12 and confirmed by Sego. Every suggestion, what was checked in the code, and where each one went: `docs/reviews/2026-12-12-outside-reviews.md`. Read the matching part when you start an item.
 
 #### Next items by cost and priority (revised and confirmed by Sego, 2026-12-12)
 Graphics stay first. Cost is in working sessions (estimates). Ask scope questions before each item.
 | # | Item | Cost |
 | --- | --- | --- |
 | 1 | **Hand-play London and Kolkata**; read `L` at Standard on a six, a replay, a night match and the 20-over light change; decide whether Auto picks Standard on an M2. Same sitting: commentary ticker, crowd audio, nets hints, intro cards | 0.25 |
-| 2 | **Safety net**: tests and build on every PR; a smoke run through the intro; `tools/determinism.cjs` exits non-zero on a mismatch; a pure `states.js` table of allowed state transitions with tests; a message and recovery on WebGL context loss; venue option and triangle count in `tools/hitprof.cjs` | 1.5 |
+| 2 | **Safety net**: tests and build on every PR; a smoke run through the intro; `tools/determinism.cjs` exits non-zero on a mismatch; `tools/balance.cjs` in CI as warnings only; a pure `states.js` table of allowed state transitions with tests; a message and recovery on WebGL context loss; venue option and triangle count in `tools/hitprof.cjs` | 1.5 |
 | 3 | **Ready to share** (the Pages build is already public): screenshots in the README, a "Copy bug report" button (version, seed, event log). Done, unreleased: "IPL" renamed, Australian and English leagues. No licence file (Sego, 2026-12-12) | 0.25 |
-| 4 | **Shared depth polish**: lighter roof underside and lip, tree type by ground (palms, pines, none), height fog and paler far towers, a stand shadow band tuned by eye, tower-top streaks, Classic six camera | 0.75 |
-| 5 | **Venue rollout by rule**: derive a profile for the roofed grounds (40 of 64) from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
-| 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); ridge banding for open grounds; birds and boats | about 0.5 per batch |
+| 4 | **Shared depth polish**: lighter roof underside and lip, roof and trim colour per ground, tree type by ground (palms, pines, none), height fog on the lowest third of towers, near, mid and far haze bands, a stand shadow band (a prototype needed alpha about 0.8; 0.34 was invisible; check dusk and overcast), gradient under the roof lip, rim light on sunward tower edges, tower-top streaks, Classic six camera | 0.75 to 1 |
+| 5 | **Venue rollout by rule**: derive a profile for the 38 roofed grounds that are not pilots from capacity, roof and feature in `src/groundprofile.js`; layered backdrop for all, following `skyline.towers.kind`. Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
+| 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala), batches of about 8 with an `L` check, detail where the cameras look (behind the bowler); signature types for open grounds (fort gate, cathedral spire, mountain pavilion, grass-bank marquee); three-ridge banding (Dharamsala, Queenstown, Cape Town, Christchurch, Hobart, Sylhet); boats (Galle, Colombo, Perth, Brisbane), birds, a blimp | about 0.5 per batch |
 | 7 | **v9 replays and match story**: highlights, DRS tracking and pitch map after wickets and boundaries, worm and Manhattan charts, catch difficulty labels | 2 to 2.5 |
-| 8 | **v9.5 gameplay feel** from hand-play notes; edge and wicket parity and a stronger reward for perfect timing (Hard balance unparked by Sego, 2026-12-12); open notes: ground flicker, marker after a no-ball, Get ready card | 1 to 3 |
+| 8 | **v9.5 gameplay feel** from hand-play notes. Hard balance (unparked by Sego 2026-12-12): similar edge rates for AI and human, about 3 to 5% (find why AI edges are so low on Hard); a steep chase should cost wickets (read `tune.slog` first); perfect timing gives better placement and power. Open notes: ground flicker, marker after a no-ball, Get ready card | 1 to 3 |
 | 9 | **v9.9 High tier**: VSM shadows, 4x MSAA or SMAA, ambient occlusion, depth of field, kit reflections, higher-resolution textures; performance fallbacks if Standard hitches | 2 to 4 |
 | 10 | Picks from the idea backlog below, then **v10** to **v13** | large |
 
@@ -146,15 +141,15 @@ Why 4 and 5 come before finishing Kolkata: they lift all 64 grounds at once and 
 - **Best value:** seeded one-over scenario challenges; share links and a daily seed (a seed is only comparable within one version); gamepad, then a minimal tap-and-swipe touch mode (would come before v11)
 - **Modes:** nets drills with targets; four-team mini-tournament; a "Realistic" difficulty without marker or radar; `?quick` one-over start; save and resume from the event log (breaks across sim changes)
 - **Weather:** rain delay with a simplified DLS target; pitch footmarks and dust
-- **Looks:** scorebug restyle (reopens "keep the current HUD"); ball seam that shows swing and turn, brighter ball at dusk and night; night multi-shadows; night window and stairway glow; aviation lights; pavilion flag and bunting; ring road and car park; thinner, shaded upper-tier crowd
+- **Looks:** scorebug restyle (reopens "keep the current HUD"); ball seam that shows swing and turn, brighter ball at dusk and night; night multi-shadows; night window and stairway glow; aviation lights; pavilion flag and bunting; ring road and car park; thinner, shaded upper-tier crowd; darkening under the stands; a glow over the city at night; dark terrain ring outside the stands; slight Broadcast camera sway; shirt flutter; a "batter under pressure" meter on the batter card
 - **Tech:** lazy-load venue and skyline data to shrink the 1.2 MB bundle; a `?poses` viewer
 
 #### v9 Presentation, medium (planned)
 - [ ] Highlights and replay extensions (about 2): last wicket or boundary, DRS on the replay, an end-of-match reel.
-- [ ] The venue graphics upgrade: London and Kolkata are the pilots (v8.10.0 and v8.11.0); the other 62 grounds follow in batches (see "Next items by cost and priority", item 4).
+- The venue graphics upgrade is items 4 to 6 above (London and Kolkata are the pilots).
 
 #### v9.5 Gameplay feel (planned; after the look work)
-- [ ] Scope comes from Sego's hand-play of v8.5 and v8.6 (DRS, charts, cards, players, nets hints, intro cards, IPL, grounds); decide the pitch-wear default; leftovers: turn-back that shows, best stand on the result card, Hard balance.
+- [ ] Scope comes from Sego's hand-play of v8.5 and v8.6 (DRS, charts, cards, players, nets hints, intro cards, franchise leagues, grounds); decide the pitch-wear default; leftovers: turn-back that shows, best stand on the result card, Hard balance.
 
 #### v9.9 High quality tier (planned; the heavy item, last)
 - [ ] `src/quality.js` still has High identical to Standard. Bloom, grade and sky reflections already ship at Standard (v8.10.0). Planned: ambient occlusion, fuller image-based lighting, higher-resolution textures and models, an automatic pick between Standard and High. About 2 to 4 sessions, paced by M2 frame-rate readings. The players are stylised code-made figures: no code-only work makes them look like a licensed TV game.
@@ -175,7 +170,7 @@ Why 4 and 5 come before finishing Kolkata: they lift all 64 grounds at once and 
 - [ ] Menu: favourites, map pins, ground profile with live conditions; pitch map length bands
 
 #### Deferred on purpose
-More grounds and scenery (a venue graphics upgrade is wanted later), multiplayer, career and tournaments (v10), mobile and iOS (v11 to v13), large animation asset replacement.
+Multiplayer, career and tournaments (v10), mobile and iOS (v11 to v13), large animation asset replacement.
 
 #### Rules for every release (adapted from the outside review)
 1. Read `HANDOFF.md`, this file, the CHANGELOG and the module you will change first. Do not assume a feature is missing; improve what exists. No rewrites of working systems.
@@ -183,7 +178,7 @@ More grounds and scenery (a venue graphics upgrade is wanted later), multiplayer
 3. Preserve determinism, seeded randomness, event-log compatibility and the split between pure logic and rendering. Animation never changes the sim.
 4. Prefer outcomes that come from physics, ratings and pressure over flat probability tweaks. Tuning numbers are allowed in an arcade game where nothing else will do; say so when used.
 5. Bots can measure and compare but cannot approve balance: hand-play by Sego is the gate. Do not mark a feature done because tests pass.
-6. After each release: `npm test`, `npm run build`, determinism in Classic and Broadcast, headless screenshots or contact sheets, a real-render run that goes through the intro (headless runs that skip it hid the v7.7.4 freeze), update PROJECT_STATE, CHANGELOG, README, QUICKSTART and the handoff, and package a zip only if Sego asks (he works directly in this folder; there is a git repo, one feature branch per release).
+6. After each release: `npm test`, `npm run build`, determinism in Classic and Broadcast, headless screenshots or contact sheets, a real-render run that goes through the intro (headless runs that skip it hid the v7.7.4 freeze), update PROJECT_STATE, CHANGELOG, README, QUICKSTART and the handoff, on one feature branch per release; version numbers and the docs pass when Sego asks; no zips unless he asks.
 7. Keep 60 fps on the M2 at Standard; check the `L` overlay by hand.
 8. Do not combine unrelated gameplay and animation changes in one release.
 
@@ -200,7 +195,7 @@ More grounds and scenery (a venue graphics upgrade is wanted later), multiplayer
 ### iOS track (v11 to v13)
 **Why separate phases:** iPhone and iPad are a different platform in three ways that each need their own work: touch input and small landscape screens (v11), Safari's rules for web apps and WebGL (v12), and packaging, signing and the App Store (v13). Do them in order; each ends with something you can run.
 
-**Limits of working here:** the cloud environment used to build this project has no Mac, no Xcode and no iOS device. Everything marked "real device" or "Xcode" below can only be checked on your hardware, and the first unchecked item of each phase should be to do that check.
+**Limits of working here:** no iOS device is available to the build tools. Everything marked "real device" or "Xcode" below can only be checked on your hardware, and the first unchecked item of each phase should be to do that check.
 
 **iOS readiness rules (apply from now on, in every phase, so v11 to v13 stay small):**
 1. New gameplay input is an *action* (`swing`, `loft`, `aimLeg`, `aimOff`, `defend`, `stepOut`, `bowl`, `lineLeft`...), not a key code scattered through `main.js`. Keys, gamepad and touch will all feed the same actions.
@@ -220,7 +215,7 @@ More grounds and scenery (a venue graphics upgrade is wanted later), multiplayer
 - [ ] Stop browser gestures from interfering: no double-tap zoom, no pinch zoom, no pull-to-refresh or rubber-banding (`touch-action`, `overscroll-behavior`)
 - [ ] Quality tiers from the v7 setting with an automatic pick (cap pixel ratio, shadow map size, crowd count, fewer lights); auto-lower when frame rate drops
 - [ ] Pause on `visibilitychange` and when the device sleeps; resume audio after the first touch
-- [ ] Real device: measure frame rate and memory on one phone and one tablet, and record them under Verified
+- [ ] Real device: measure frame rate and memory on one phone and one tablet, and record them in this file
 
 #### v12: iOS web app (Safari and Home Screen)
 **Goal:** it runs well in Safari on iPhone and iPad and can be added to the Home Screen like an app. **Done when:** after "Add to Home Screen" the game opens full screen, works with airplane mode on, and keeps your record between launches.
@@ -244,7 +239,7 @@ More grounds and scenery (a venue graphics upgrade is wanted later), multiplayer
 - [ ] Optional App Store release: privacy answers (the game collects no data), age rating, screenshots, and a fresh look at the "all players are fictional" and no-real-logos rules for review
 
 ### Cross-cutting tracks (any phase)
-- **Quality:** keep `npm test` green; add a unit test for every new pure rule; run test and build in CI on pull requests as well as on `main` (item 1a).
+- **Quality:** keep `npm test` green; add a unit test for every new pure rule; run test and build in CI on pull requests as well as on `main` (item 2).
 - **Balance:** after each gameplay phase, play a few matches on each difficulty and adjust the constants; record what you changed in the CHANGELOG.
 - **Accessibility:** colour-blind-safe team colours and result colours, text that stays readable on the big screen, an option to reduce motion (camera shake, flashes) and to enlarge HUD text.
 - **Docs:** README, QUICKSTART and this file stay accurate each phase (see Conventions).
@@ -252,6 +247,6 @@ More grounds and scenery (a venue graphics upgrade is wanted later), multiplayer
 ## Conventions
 - Content that will grow (venues, cities, skylines, weather) lives in pure registries with a validation test; add entries, not code branches.
 - Keep pure logic in `rules.js`/`physics.js`/`teams.js`/`match.js`-style modules with tests; keep rendering out of them.
-- Every phase: update `src/version.js`, `package.json` and `package-lock.json` versions, `CHANGELOG.md`, `HANDOFF.md`, this file, `QUICKSTART.md` and the README, and tick the roadmap boxes that shipped.
-- Verify with `npm test`, `npm run build`, and a headless screenshot pass before packaging.
-- No zips or repackaging unless Sego asks. If he does: `zip -r cricket-game-vN.zip cricket-game -x "cricket-game/node_modules/*" "cricket-game/dist/*"`.
+- Name new test files by feature. Remove a `V8OFF` switch once Sego has confirmed the feature by hand. Do not type test counts into docs.
+- At a version bump (when Sego asks): update `src/version.js`, `package.json` and `package-lock.json` versions, `CHANGELOG.md`, `HANDOFF.md`, this file, `QUICKSTART.md` and the README, and tick the roadmap boxes that shipped.
+- No zips unless Sego asks. If he does: `zip -r cricket-game-vN.zip cricket-game -x "cricket-game/node_modules/*" "cricket-game/dist/*"`.
