@@ -7,17 +7,16 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-12)
-- v8.11.0 is the last versioned release; the v8.12 work so far (docs trim, three franchise leagues, nine grounds) is merged to `main`, unversioned; 502 tests pass; determinism `ok` at Quick pace in Classic and Broadcast.
-- London and Kolkata are the venue-upgrade pilots; the other 62 grounds still use the old look.
+- Version label v8.11.0. Unversioned v8.12 work is merged to `main` (docs trim, three franchise leagues, nine grounds: PR #10) and live. Version bump not asked for.
+- Tests, build and determinism (Quick, Classic and Broadcast) passed on that merge.
+- London and Kolkata are the venue-upgrade pilots; the other 62 grounds use the older single-ring look.
 - Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
-- 2026-12-12: roadmap revised from outside reviews and confirmed by him; docs history moved to `docs/archive/`. Version bump not asked for yet.
 
-## Next (ask scope questions first)
-The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, revised from several outside reviews and **confirmed by Sego on 2026-12-12**:
-1. He hand-plays London and Kolkata and reads `L`.
-2. Safety net (PR checks, intro smoke run, state table, WebGL context loss).
-3. Ready to share: README screenshots and bug-report button (the league rename and new franchises are built, unreleased; no licence).
-4. Shared depth polish, then the venue rollout by rule.
+## Next: start here
+The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **confirmed by Sego**. The record behind it is `docs/reviews/2026-12-12-outside-reviews.md`.
+1. **Item 1 is his:** hand-play London and Kolkata and read `L`. Ask for his notes.
+2. **Item 2, safety net, is the next build.** Ask scope questions first. Parts: PR checks (tests, build); a smoke run through the intro; exit code for `tools/determinism.cjs`; balance in CI as warnings only; `states.js` transition table; WebGL context-loss message and recovery; venue option and triangles in `tools/hitprof.cjs`. Known: CI runners have no GPU (software GL is slow and screenshots can time out); all match-playing tools set `skipIntro`.
+3. Then item 3 (README screenshots, bug-report button), 4 (shared depth polish), 5 (rollout by rule).
 
 Open decision for him: improve the players or accept them.
 
@@ -38,6 +37,7 @@ Open decision for him: improve the players or accept them.
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
+- Not yet played: the three franchise leagues and the nine new grounds.
 - Fine: tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never played: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?); should the second-innings "Get ready" card dismiss itself?
@@ -50,9 +50,9 @@ Open decision for him: improve the players or accept them.
 - **Headless autoplay:** `dbg.noRender = true`, `dbg.fixedDt = 0.02`, `dbg.stepsPerTick = 80`, `dbg.autoplay = true`, `dbg.skipIntro = true`, `dbg.toss = { userWins: true, decision: 'bat' | 'bowl' }`, then `__cricket.start({...})`; Playwright flags `--use-gl=swiftshader --enable-unsafe-swiftshader --no-sandbox`. Rendered runs are slow (4 to 17 fps): use short matches and poll for state. When the user bowls, the test bot picks line, length, pace and ball itself; `dbg.bowlPlan = { line, length, pace, ball }` fixes them.
 - **Hooks:** `__cricket.dbg` (`catchLog`, `spills`, `noGapAI`, `aiTune`, `v8off`, `hitT`, `skipIntro`, `autoplay`, `toss`, `bowlPlan`), `.aiFieldReason`, `.fieldNow`, `.aiProfile`, `.aiCaptain`, `.batters`, `.strikerRig`, `.bowlerAnim`, `.bowlerPose`, `.lastRating`, `.pitchReport`, `.condMul`, `.setupNow`, `.setupHist`. More in `QUICKSTART.md`.
 - macOS: `sed -i` needs a suffix argument; use Python for multi-line edits.
-- `V8OFF` switches: `brace,turnease,wear,drs,fit,timing,mishit,elev,setup,throw,keeper,gather,catchmove,ritual,mistime,release,field,powerplay,partnership,turnback,commentary,sixcam,lefty` (comma list for `tools/balance.cjs`; `dbg.v8off` in the page).
+- `V8OFF` switches (comma list for `tools/balance.cjs`; `dbg.v8off` in the page): `brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`.
 - Balance noise is large for wicket counts (+-15 on 30 matches): compare two seeds before believing a difference.
-- Do not use `sleep` in the shell here (it is blocked); long runs go to the background and a Monitor.
+- Do not use `sleep` in the shell here (it is blocked).
 
 ## Pitfalls
 - Balance noise is bigger than it looks: runs of the same code differed by up to 0.7 RR and 3 boundary points on AI batting, so compare two seeds and ignore differences inside that. `tools/balance.cjs` now prints `risky` and `turned` (v8.3).
@@ -69,5 +69,6 @@ Open decision for him: improve the players or accept them.
 - Never set `rotation.y` alone on a node a replay may have restored (use `squareUp`).
 - `deliveriesBowled` is already 1 when `endIntro` runs: test "first ball" with `<= 1`.
 - Check `git ls-files test/` before adding a test file, so none is overwritten.
+- For ground screenshots use `tools/venues.cjs` (`IDS=a,b`, pass an existing output folder); it waits for the run-up. A screenshot taken right after `__cricket.start` is black.
 - A failed Pages deploy needs a fresh run (Run workflow on `main`), never "Re-run jobs".
 - Use `?quality=standard` for screenshots; `?flat` is the look A/B switch.
