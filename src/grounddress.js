@@ -112,20 +112,42 @@ export function dressBowl(root, { layout, profile, shape }) {
   return { gaps, spans, cut, glowMat, portalMat };
 }
 
+/**
+ * A sloped roof surface, rIn (the lip, over the field) to rOut (the back). v8.14: the face turned down toward the ground is a lighter grey of
+ * the roof colour, darkening toward the back; the other face is the roof colour. (The cone's front faces point DOWN, which is easy to get backwards.)
+ */
+export function roofMaterials(roofHex) {
+  const under = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.FrontSide, emissive: new THREE.Color(roofHex).multiplyScalar(0.16) });
+  return { top: new THREE.MeshLambertMaterial({ color: roofHex, side: THREE.BackSide }), under };
+}
+export function roofUnderside(geo, roofHex, rIn, rOut) {
+  const base = new THREE.Color(roofHex).lerp(new THREE.Color(0x8b95a5), 0.45), c = new THREE.Color(), pos = geo.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.min(1, Math.max(0, (Math.hypot(pos.getX(i), pos.getZ(i)) - rIn) / Math.max(1, rOut - rIn)));
+    c.copy(base).multiplyScalar(1 - 0.4 * t); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+/** A thin pale edge along the front of a roof, so the stand has an outline against the sky. */
+export function roofLip(r, y, arc, segs = 96) { return new THREE.TorusGeometry(r, 0.16, 4, segs, arc).rotateX(Math.PI / 2).translate(0, y, 0); }
+
 /** The roof over the upper deck: a sloped skin with a dark underside, radial trusses, purlin rings and pillars at the back. `style` 'truss' or 'sails'. */
 export function dressRoof(root, { layout, profile, shape, spans, gaps }) {
   const rIn = layout.rLip - 0.8, hIn = layout.hLip + 6.2, rOut = layout.outerR + 3.5, hOut = layout.topH + 5.2;
-  const skin = lam(shape.roofColor), under = lam(0x4a505a, { side: THREE.BackSide }), steel = lam(0x6a737d), rim = lam(shape.accent);
+  const steel = lam(0x6a737d), rim = lam(shape.accent), lip = lam(profile.trim);
   const sails = profile.roofStyle === 'sails';
-  const bt = batcher(root), rimMat = new THREE.MeshLambertMaterial({ color: shape.accent, side: THREE.DoubleSide }), topMat = new THREE.MeshLambertMaterial({ color: shape.roofColor, side: THREE.FrontSide });
+  const bt = batcher(root), rimMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(shape.accent).lerp(new THREE.Color(0xffffff), 0.22), side: THREE.DoubleSide }), { top, under } = roofMaterials(shape.roofColor);
   spans.forEach((s, i) => {
     const lift = sails && i % 2 ? 1.8 : 0, len = s.a1 - s.a0 + (sails ? 0 : 0.02);
     const geo = new THREE.CylinderGeometry(rOut, rIn, hOut - hIn, Math.max(6, Math.round((len / TAU) * 96)), 1, true, Math.PI / 2 - s.a1, len);
     const ty = (hIn + hOut) / 2 + lift;
-    bt.add(topMat, geo.clone().translate(0, ty, 0));
-    bt.add(under, geo.clone().translate(0, ty - 0.12, 0));
+    bt.add(top, geo.clone().translate(0, ty, 0));
+    bt.add(under, roofUnderside(geo.clone().translate(0, ty - 0.12, 0), shape.roofColor, rIn, rOut));
     // front edge: a deep fascia in the accent colour
     bt.add(rimMat, new THREE.CylinderGeometry(rIn, rIn, 0.9, Math.max(6, Math.round((len / TAU) * 96)), 1, true, Math.PI / 2 - s.a1, len).translate(0, hIn + lift - 0.3, 0));
+    bt.add(lip, roofLip(rIn, hIn + lift - 0.78, len, 64).rotateY(-s.a0));
     if (sails) bt.add(rim, new THREE.TorusGeometry(rOut - 0.2, 0.22, 5, 24, len).rotateX(Math.PI / 2).rotateY(-s.a0).translate(0, hOut + lift, 0));
   });
   bt.flush({ cast: true });
@@ -155,7 +177,7 @@ export function dressRoof(root, { layout, profile, shape, spans, gaps }) {
   const bt3 = batcher(root);
   for (const a of cols) { const r = rOut - 1.2, h = hOut - 0.6; bt3.add(pil, new THREE.CylinderGeometry(0.38, 0.5, h, 8).translate(Math.cos(a) * r, h / 2, Math.sin(a) * r)); }
   bt3.flush({ cast: true });
-  return { roofTopH: hOut + 2.4, roofInner: rIn, roofOuter: rOut, hOut, hIn };
+  return { roofTopH: hOut + 2.4, roofInner: rIn, roofOuter: rOut, hOut, hIn, underMat: under };
 }
 
 /** Lattice floodlight towers: four legs that taper, ring braces, a walkway and a head of two rows of lamp panels. Returns the same record src/stadium.js keeps. */

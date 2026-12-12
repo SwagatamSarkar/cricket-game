@@ -218,9 +218,9 @@ test('overlayLines includes fps, tier and latencies', () => {
 });
 
 // ------------------------------------------------------------ registries
-test('venue registry: seventy-one unique, complete venues', () => {
-  assert.equal(VENUES.length, 71);
-  assert.equal(new Set(VENUE_IDS).size, 71);
+test('venue registry: seventy-two unique, complete venues', () => {
+  assert.equal(VENUES.length, 72);
+  assert.equal(new Set(VENUE_IDS).size, 72);
   for (const city of ['Dharamsala', 'Durham', 'Galle', 'Mount Maunganui', 'Adelaide', 'Hobart', 'Gwadar', 'Sylhet', 'Malahide', 'Queenstown', 'Bulawayo', 'Gros Islet', 'Kingstown', 'Dubai']) assert.ok(VENUES.some((v) => v.city === city), city);
   for (const city of ['Kolkata', 'London', 'Melbourne', 'Sydney', 'Cape Town', 'Christchurch', 'Manchester', 'Colombo']) assert.ok(VENUES.some((v) => v.city === city), city);
   assert.ok(VENUES.some((v) => v.country === 'Barbados'));

@@ -298,7 +298,7 @@ scene.add(rope);
 
 // Stadium: stands, crowd, roof, towers, big screen, ad boards, sky
 const skylineFor = (v) => planSkyline(v.skyline, hashSeed(v.id));
-let stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(venueById(DEFAULT_VENUE).stadium), skyline: skylineFor(venueById(DEFAULT_VENUE)), profile: profileFor(DEFAULT_VENUE) });
+let stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(venueById(DEFAULT_VENUE).stadium), skyline: skylineFor(venueById(DEFAULT_VENUE)), profile: profileFor(DEFAULT_VENUE), venueId: DEFAULT_VENUE });
 let loadedVenue = DEFAULT_VENUE;
 // v7.2: swap the whole stadium for another city's. Cheap enough to do between matches (a few thousand instances).
 // v8.8: the menu runs before any match config exists, so read the saved Motion setting (checked once a second)
@@ -314,7 +314,7 @@ function loadVenue(id) {
   const v = venueById(id);
   if (!v || id === loadedVenue) return;
   stadium.dispose();
-  stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(v.stadium), skyline: skylineFor(v), profile: profileFor(id) });
+  stadium = createStadium(scene, { boundary: BOUNDARY, sun, hemi, shape: shapeFor(v.stadium), skyline: skylineFor(v), profile: profileFor(id), venueId: id });
   loadedVenue = id;
   drawStripes(id); // v8.10: every ground has its own mowing pattern
   applyCrowdDetail();
@@ -2806,6 +2806,8 @@ function setCamera(m, { log = true } = {}) {
 }
 const camTarget = new THREE.Vector3(38, 13, 40);
 const camLook = new THREE.Vector3(0, 1, 0);
+let sixLift = 0; // v8.14: 0..1, how far the drawn Classic camera has risen into its six shot
+const sixPos = new THREE.Vector3();
 const tmpLook = new THREE.Vector3();
 
 let botOff = null;
@@ -3288,7 +3290,12 @@ function tick(now, forcedDt = 0, doRender = true) {
     const following = state === 'hit' || state === 'run' || stumpingView || (state === 'result' && hitInfo);
     // the Classic camera always runs (in shadowCam) so the sim's settle check is identical whichever camera is drawn
     shadowCam.lerp(camTarget, kf(state === 'hit' && hitInfo && hitInfo.behind ? 8.4 : following ? 2.4 : 4.2));
-    if (visualCam() === 'classic') camera.position.copy(shadowCam);
+    // v8.14 Classic six: the drawn camera rises to the Broadcast six shot's spot (no cut) so the rope and crowd stay under the ball.
+    // Only the drawn camera: shadowCam, which the sim waits on, is untouched. V8OFF=sixcam turns it off with the rest of the six camera.
+    const sixHit = !!(hitInfo && hitInfo.six) && (state === 'hit' || state === 'run' || state === 'result');
+    if (sixHit && sixLift < 0.001) sixPos.set(...sixShot({ ballX: ball.x, ballY: ball.y, ballZ: ball.z, landX: hitInfo.landing.x, landZ: hitInfo.landing.z }).pos);
+    sixLift += ((sixHit ? 1 : 0) - sixLift) * kf(sixHit ? 1.8 : 3);
+    if (visualCam() === 'classic') camera.position.copy(shadowCam).lerp(sixPos, sixLift);
     else {
       // v7.4 Broadcast: behind the bowler, high and wide; after a hit it follows briefly, then cuts to a wide of the field
       bcActive = true;
