@@ -8,6 +8,7 @@ A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). P
 
 - `HANDOFF.md`: the current state, working rules and next steps (start here when resuming work)
 - `PROJECT_STATE.md`: architecture, what is built, known gaps, phased roadmap
+- `docs/archive/`: older handoffs, shipped roadmap phases and old changelog entries
 - `QUICKSTART.md`: install, run, debug hooks, tools
 - `CHANGELOG.md`: version history, newest first
 - `ASSET_MANIFEST.md`: every shipped asset and its licence status
