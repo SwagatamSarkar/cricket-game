@@ -94,7 +94,7 @@ const FLAGS = {
     ),
 };
 
-// v8.6: franchise league ("IPL" mode). Every name, crest and player is invented; the crests are generated here, not copied.
+// v8.6: franchise leagues (three since v8.12). Every name, crest and player is invented; the crests are generated here, not copied.
 const CREST_STYLES = ['diagonal', 'band', 'chevron', 'split', 'sash', 'rays'];
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 function crest(t, style) {
@@ -141,21 +141,47 @@ export const IPL_TEAMS = [
   { id: 'GUJ', name: 'Gujarat Thunder', primary: 0x1a2a52, secondary: 0x2ab0b8, strength: 0.78, home: 'ahmedabad' },
   { id: 'LKO', name: 'Lucknow Nawabs', primary: 0x0f8f8a, secondary: 0xf08a2a, strength: 0.75, home: 'lucknow' },
 ];
-IPL_TEAMS.forEach((t, i) => { FLAGS[t.id] = () => crest(t, CREST_STYLES[i % CREST_STYLES.length]); });
+// v8.12: Australian and English franchises, eight each, one home ground apiece.
+export const AUS_T20_TEAMS = [
+  { id: 'SYT', name: 'Sydney Tidebreakers', primary: 0xd6246e, secondary: 0x14213d, strength: 0.80, home: 'sydney' },
+  { id: 'MCO', name: 'Melbourne Comets', primary: 0x0f9d58, secondary: 0x101418, strength: 0.78, home: 'melbourne' },
+  { id: 'BRM', name: 'Brisbane Mangroves', primary: 0x12a3a0, secondary: 0x3a1c5c, strength: 0.76, home: 'brisbane' },
+  { id: 'PSS', name: 'Perth Sandstorm', primary: 0xf07818, secondary: 0x2b2b2b, strength: 0.80, home: 'perth' },
+  { id: 'ADI', name: 'Adelaide Ironbarks', primary: 0x8c2a2a, secondary: 0xe8d8b0, strength: 0.77, home: 'adelaide' },
+  { id: 'HBS', name: 'Hobart Southerlies', primary: 0x5a2d91, secondary: 0x9fd8ef, strength: 0.75, home: 'hobart' },
+  { id: 'CBC', name: 'Canberra Cockatoos', primary: 0xf4f1e6, secondary: 0xf2c200, strength: 0.74, home: 'canberra' },
+  { id: 'DWM', name: 'Darwin Monsoon', primary: 0x1f55c4, secondary: 0x7ed957, strength: 0.74, home: 'darwin' },
+];
+export const ENG_T20_TEAMS = [
+  { id: 'LNL', name: 'London Lamplighters', primary: 0x14213d, secondary: 0xf6c453, strength: 0.80, home: 'london' },
+  { id: 'MNM', name: 'Manchester Millers', primary: 0xb5362f, secondary: 0xf0ece0, strength: 0.79, home: 'manchester' },
+  { id: 'LDF', name: 'Leeds Foundry', primary: 0x3c4750, secondary: 0xff7a1a, strength: 0.77, home: 'leeds' },
+  { id: 'BHA', name: 'Birmingham Anvils', primary: 0x6d1f7a, secondary: 0xc9d1d9, strength: 0.77, home: 'birmingham' },
+  { id: 'NTA', name: 'Nottingham Archers', primary: 0x14663a, secondary: 0xe8c547, strength: 0.78, home: 'nottingham' },
+  { id: 'DHR', name: 'Durham Ramparts', primary: 0x7a6a55, secondary: 0x123a6b, strength: 0.74, home: 'durham' },
+  { id: 'SOT', name: 'Southampton Tritons', primary: 0x0a86c9, secondary: 0x06283d, strength: 0.76, home: 'southampton' },
+  { id: 'BRC', name: 'Bristol Corsairs', primary: 0xc81d4e, secondary: 0x1d1d1d, strength: 0.75, home: 'bristol' },
+];
+const FRANCHISES = [...IPL_TEAMS, ...AUS_T20_TEAMS, ...ENG_T20_TEAMS];
+FRANCHISES.forEach((t, i) => { FLAGS[t.id] = () => crest(t, CREST_STYLES[i % CREST_STYLES.length]); });
 
-export const LEAGUES = ['intl', 'ipl'];
-export const LEAGUE_LABEL = { intl: 'International', ipl: 'IPL' };
+// 'ipl' stays as the Indian league's id so saved settings keep working; only the label changed.
+export const LEAGUES = ['intl', 'ipl', 'aus', 'eng'];
+export const LEAGUE_LABEL = { intl: 'International', ipl: 'Indian T20', aus: 'Australian T20', eng: 'English T20' };
+const BY_LEAGUE = { intl: TEAMS, ipl: IPL_TEAMS, aus: AUS_T20_TEAMS, eng: ENG_T20_TEAMS };
 export const normalizeLeague = (v) => (LEAGUES.includes(v) ? v : 'intl');
 /** The sides of one league (the menu lists only these). */
-export const teamsOf = (league) => (league === 'ipl' ? IPL_TEAMS : TEAMS);
-export const leagueOf = (id) => (IPL_TEAMS.some((t) => t.id === id) ? 'ipl' : 'intl');
-export const teamById = (id) => TEAMS.find((t) => t.id === id) || IPL_TEAMS.find((t) => t.id === id);
-/** The ground an IPL side suggests when you pick it (null for an international side). */
-export const homeGroundOf = (id) => (IPL_TEAMS.find((t) => t.id === id) || {}).home || null;
+export const teamsOf = (league) => BY_LEAGUE[league] || TEAMS;
+export const leagueOf = (id) => LEAGUES.find((l) => BY_LEAGUE[l].some((t) => t.id === id)) || 'intl';
+export const teamById = (id) => TEAMS.find((t) => t.id === id) || FRANCHISES.find((t) => t.id === id);
+/** The ground a franchise suggests when you pick it (null for an international side). */
+export const homeGroundOf = (id) => (FRANCHISES.find((t) => t.id === id) || {}).home || null;
 
 // v8.6: invented shirt sponsors (no real brands), one per team, drawn on the chest by the code-made figures.
 export const SPONSORS = { IND: 'NOVAPAY', AUS: 'KORVEX', ENG: 'LUMENCO', PAK: 'ZEDRA', RSA: 'TALVIA', NZL: 'FERNOX', SRI: 'ORIBA', BAN: 'MERIDIA', WIN: 'SOLVANT', AFG: 'KAYRO',
-  MUM: 'AQUAVEX', CHE: 'SOLARA', KOL: 'NEXORA', BLR: 'VELTRIX', DEL: 'ORBITEL', HYD: 'LUMIQ', PBK: 'ZENTRA', RAJ: 'PRISMO', GUJ: 'KYNETA', LKO: 'DYNAVO' };
+  MUM: 'AQUAVEX', CHE: 'SOLARA', KOL: 'NEXORA', BLR: 'VELTRIX', DEL: 'ORBITEL', HYD: 'LUMIQ', PBK: 'ZENTRA', RAJ: 'PRISMO', GUJ: 'KYNETA', LKO: 'DYNAVO',
+  SYT: 'PELAGO', MCO: 'ASTRIX', BRM: 'VERDANO', PSS: 'DUNEX', ADI: 'FERRUM', HBS: 'GALEON', CBC: 'CRESTEL', DWM: 'PLUVIA',
+  LNL: 'LUMORA', MNM: 'WEAVIX', LDF: 'SMELTON', BHA: 'FORGEL', NTA: 'FLETCH', DHR: 'BASTIA', SOT: 'MARINEX', BRC: 'PRIVEO' };
 export const sponsorFor = (id) => SPONSORS[id] || '';
 
 /** v8.7: a shirt pattern for each side, fixed by its id (no random): plain, pinstripe or sash. */
@@ -190,6 +216,16 @@ const IPL_POOL = [
   'Chandak Dhanraj Gadre Hegde Jagdale Kulkarni Lakhani Marathe Nadkarni Pathare Raikar Tendle Upadhye Wagle Zaveri Bhosale Deshmukh Iyengar Naidu Rastogi Sethi Tomar Venkat Ashcroft Bellamy Carmody Coetzer Fourie Kruger Ndlovu Edghill Lashley Durrani Safi Penrose Stanhope Warraich Janjua',
 ];
 for (const t of ['MUM', 'CHE', 'KOL', 'BLR', 'DEL', 'HYD', 'PBK', 'RAJ', 'GUJ', 'LKO']) NAMES[t] = IPL_POOL;
+const AUS_POOL = [
+  'Callum Declan Flynn Harlan Jarrah Lachlan Nash Riley Seth Tyson Zane Brodie Hayden Mitchell Angus Cooper Darcy Fletcher Kai Levi Reuben Toby Aarav Kabir Bram Finn Akeem Hamza Hugo Jasper',
+  'Ashcroft Bellamy Carmody Dunstan Fairlie Gresham Hollis Kerrigan Marlowe Pemberton Quigley Rennick Sutherby Trevena Whitlock Yeoman Addison Brockway Callister Delaney Ellery Farrant Gilroy Lathbury Mainwaring Stirling Kulkarni Coetzer Lashley Qureshi',
+];
+const ENG_POOL = [
+  'Alfie Barnaby Callan Digby Edmund Freddie Gideon Hugo Jasper Kit Linus Monty Rufus Toby Alistair Bertie Clement Ellis Harvey Jude Ollie Percy Rory Arjun Zeeshan Dewald Jerome Liam Nikau Sahil',
+  'Ainsley Blackwood Cartmel Dunmore Everard Fenwick Garside Hartnell Ingleby Kettering Lambourne Merriweather Netherby Penrose Radley Stanhope Thorncroft Ashdown Birkett Colville Dewhirst Elmsley Fairbank Hepworth Oakshott Winstanley Nadkarni Chaudhry Grobler Forde',
+];
+for (const t of AUS_T20_TEAMS) NAMES[t.id] = AUS_POOL;
+for (const t of ENG_T20_TEAMS) NAMES[t.id] = ENG_POOL;
 
 // ---------------------------------------------------------------- rosters
 function hashStr(s) {

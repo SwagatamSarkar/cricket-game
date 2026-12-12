@@ -1,5 +1,5 @@
 // v7.0: venue registry. Pure data plus small helpers, no game imports.
-// Fifty-five fictional grounds, one per host city (the original ten, six signature backdrops in v7.6, eight more in v7.7, sixteen in v8.4, fifteen in v8.6). Adding a venue, city or skyline means adding an entry; the registry test
+// Sixty-four fictional grounds, one per host city (the original ten, six signature backdrops in v7.6, eight more in v7.7, sixteen in v8.4, fifteen in v8.6, nine in v8.12). Adding a venue, city or skyline means adding an entry; the registry test
 // (test/v70.test.js) checks that every entry is complete. v7.0 changes nothing visible: one ground is drawn, `cfg.venue`
 // flows to scene setup and is logged. v7.2 builds each stadium from `stadium`, v7.4 each skyline from `skyline`,
 // and v8 applies `conditions` to the physics.
@@ -165,6 +165,42 @@ export const VENUES = [
     stadium: { bowl: 'classic', capacity: 'large', roof: 'canopy', towers: 4, feature: 'riverside-pavilion' },
     skyline: { towers: { kind: 'lowrise', count: 9, h: [12, 40] }, landmarks: ['castle', 'tree-line'], palette: 'stone-grey' },
     conditions: { pace: 0.55, bounce: 0.5, swing: 0.7, turn: 0.35 }, weather: ALL, defaultTime: 'day' },
+  { id: 'canberra', geo: [-35.28, 149.13], city: 'Canberra', country: 'Australia', name: 'Lakeside Gum Oval',
+    stadium: { bowl: 'classic', capacity: 'medium', roof: 'partial', towers: 4, feature: 'garden-stands' },
+    skyline: { towers: { kind: 'lowrise', count: 8, h: [12, 40] }, landmarks: ['broad-mountain', 'lake-strip', 'tree-line'], palette: 'forest-mist' },
+    conditions: { pace: 0.5, bounce: 0.5, swing: 0.45, turn: 0.55 }, weather: ALL, defaultTime: 'day' },
+  { id: 'darwin', geo: [-12.46, 130.84], city: 'Darwin', country: 'Australia', name: 'Frangipani Bay Oval',
+    stadium: { bowl: 'low', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'palm-edge' },
+    skyline: { towers: { kind: 'lowrise', count: 7, h: [10, 35] }, landmarks: ['sea-strip', 'palms'], palette: 'tropical' },
+    conditions: { pace: 0.45, bounce: 0.45, swing: 0.6, turn: 0.6 }, weather: DRY.concat('light-rain'), defaultTime: 'night' },
+  { id: 'southampton', geo: [50.9, -1.4], city: 'Southampton', country: 'England', name: 'Solent Park',
+    stadium: { bowl: 'classic', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'harbour-stands' },
+    skyline: { towers: { kind: 'midrise', count: 10, h: [18, 60] }, landmarks: ['harbour-cranes', 'harbour-masts', 'sea-strip'], palette: 'sea-blue' },
+    conditions: { pace: 0.55, bounce: 0.5, swing: 0.7, turn: 0.4 }, weather: ALL, defaultTime: 'day' },
+  { id: 'bristol', geo: [51.45, -2.59], city: 'Bristol', country: 'England', name: 'Floating Harbour Ground',
+    stadium: { bowl: 'low', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'riverside-pavilion' },
+    skyline: { towers: { kind: 'lowrise', count: 10, h: [12, 36] }, landmarks: ['bridge-arch', 'rolling-hills'], palette: 'stone-grey' },
+    conditions: { pace: 0.5, bounce: 0.5, swing: 0.75, turn: 0.35 }, weather: ALL, defaultTime: 'day' },
+  { id: 'multan', geo: [30.2, 71.47], city: 'Multan', country: 'Pakistan', name: 'Blue Tile Ground',
+    stadium: { bowl: 'classic', capacity: 'large', roof: 'partial', towers: 4, feature: 'terraced-stands' },
+    skyline: { towers: { kind: 'lowrise', count: 9, h: [10, 32] }, landmarks: ['domed-hall', 'fort-wall', 'palms'], palette: 'desert-sand' },
+    conditions: { pace: 0.45, bounce: 0.45, swing: 0.3, turn: 0.7 }, weather: DRY.concat('fog'), defaultTime: 'day' },
+  { id: 'portelizabeth', geo: [-33.96, 25.6], city: 'Port Elizabeth', country: 'South Africa', name: 'Algoa Breeze Park',
+    stadium: { bowl: 'classic', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'harbour-stands' },
+    skyline: { towers: { kind: 'lowrise', count: 8, h: [10, 40] }, landmarks: ['lighthouse', 'sea-strip', 'harbour-cranes'], palette: 'sea-blue' },
+    conditions: { pace: 0.5, bounce: 0.5, swing: 0.7, turn: 0.45 }, weather: ALL, defaultTime: 'day' },
+  { id: 'toronto', geo: [43.65, -79.38], city: 'Toronto', country: 'Canada', name: 'Lakeshore Maple Park',
+    stadium: { bowl: 'bowl', capacity: 'medium', roof: 'partial', towers: 4, feature: 'hospitality-ring' },
+    skyline: { towers: { kind: 'glass-towers', count: 16, h: [50, 190] }, landmarks: ['tall-needle', 'lake-strip'], palette: 'clear-blue' },
+    conditions: { pace: 0.5, bounce: 0.45, swing: 0.65, turn: 0.45 }, weather: ALL, defaultTime: 'day' },
+  { id: 'singapore', geo: [1.35, 103.82], city: 'Singapore', country: 'Singapore', name: 'Straits Garden Oval',
+    stadium: { bowl: 'bowl', capacity: 'large', roof: 'canopy', towers: 6, feature: 'garden-stands' },
+    skyline: { towers: { kind: 'glass-towers', count: 18, h: [50, 200] }, landmarks: ['sail-hotel', 'harbour-cranes', 'palms'], palette: 'tropical' },
+    conditions: { pace: 0.4, bounce: 0.45, swing: 0.5, turn: 0.65 }, weather: DRY.concat('light-rain'), defaultTime: 'night' },
+  { id: 'hongkong', geo: [22.32, 114.17], city: 'Hong Kong', country: 'Hong Kong', name: 'Jade Peak Ground',
+    stadium: { bowl: 'steep', capacity: 'medium', roof: 'partial', towers: 6, feature: 'seafront-curve' },
+    skyline: { towers: { kind: 'highrise', count: 30, h: [60, 240] }, landmarks: ['pine-hills', 'harbour-masts'], palette: 'emerald-grey' },
+    conditions: { pace: 0.45, bounce: 0.5, swing: 0.55, turn: 0.55 }, weather: ALL, defaultTime: 'night' },
   { id: 'antigua', geo: [17.12, -61.85], city: "St John's", country: 'Antigua and Barbuda', name: 'Sir Viv Bay Ground',
     stadium: { bowl: 'low', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'palm-edge' },
     skyline: { towers: { kind: 'lowrise', count: 6, h: [8, 24] }, landmarks: ['sea-strip', 'palms', 'rolling-hills'], palette: 'tropical' },
@@ -241,13 +277,13 @@ export const VENUES = [
 
 // v8.4: the continent a country sits in (the picker groups by it) and the order the groups are listed in.
 export const CONTINENT_ORDER = ['Asia', 'Africa', 'Europe', 'Oceania', 'North America'];
-export const CONTINENT_NOTE = { 'North America': 'North America (Caribbean)' };
+export const CONTINENT_NOTE = {}; // a longer heading for a continent, when one is wanted
 const COUNTRY_CONTINENT = {
-  India: 'Asia', Pakistan: 'Asia', 'Sri Lanka': 'Asia', Bangladesh: 'Asia', UAE: 'Asia',
+  India: 'Asia', Pakistan: 'Asia', 'Sri Lanka': 'Asia', Bangladesh: 'Asia', UAE: 'Asia', Singapore: 'Asia', 'Hong Kong': 'Asia',
   'South Africa': 'Africa', Zimbabwe: 'Africa',
   England: 'Europe', Ireland: 'Europe', Wales: 'Europe', Scotland: 'Europe',
   Australia: 'Oceania', 'New Zealand': 'Oceania',
-  Barbados: 'North America', Guyana: 'North America', 'Saint Lucia': 'North America', 'Saint Vincent': 'North America', 'Antigua and Barbuda': 'North America',
+  Canada: 'North America', Barbados: 'North America', Guyana: 'North America', 'Saint Lucia': 'North America', 'Saint Vincent': 'North America', 'Antigua and Barbuda': 'North America',
 };
 export const continentOf = (v) => (v && COUNTRY_CONTINENT[v.country]) || 'Asia';
 

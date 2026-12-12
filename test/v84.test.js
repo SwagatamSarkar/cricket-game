@@ -9,7 +9,7 @@ import { aiShotPlan } from '../src/match.js';
 
 test('v8.4: the sixteen new grounds exist and are complete', () => {
   for (const c of ['Johannesburg', 'Lahore', 'Perth', 'Brisbane', 'Leeds', "St John's", 'Birmingham', 'Nottingham', 'Ahmedabad', 'Karachi', 'Centurion', 'Chennai', 'Bangalore', 'Durban', 'Auckland', 'Dhaka']) assert.ok(VENUES.some((v) => v.city === c), c);
-  assert.equal(VENUES.length, 55);
+  assert.equal(VENUES.length, 64);
   for (const v of VENUES) { assert.deepEqual(validateVenue(v), [], v.id); assert.ok(FEATURE_IDS.includes(v.stadium.feature), v.id); assert.ok(v.skyline.landmarks.every((l) => LANDMARK_IDS.includes(l)), v.id); assert.ok(shapeFor(v.stadium).rows > 0); }
 });
 test('v8.4: pitch character of the new grounds is plausible', () => {
