@@ -7,19 +7,18 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-12)
-- Version label v8.11.0. Unversioned v8.12 work (leagues, grounds, safety net, his play notes: PRs #10 to #12) is merged to `main` and live. Version bump not asked for.
-- **Item 3 (ready to share) is built on `feature/v8.13`, not merged:** README screenshots, "Copy bug report" in the H panel, `tools/replay-report.cjs`, and replay fixes. CHANGELOG has the details. Sego's choices: button in the H panel only; readable summary plus packed log; replay by a tool command; screenshots captured here.
-- Not seen by him or on his M2: the button, the clipboard in a real browser, the replay window, the screenshots.
+- Version label v8.11.0. Unversioned v8.12 and v8.13 work (leagues, grounds, safety net, his play notes, ready to share: PRs #10 to #13) is on `main` and live. Version bump not asked for.
+- **Item 3 (ready to share) is merged (PR #13):** README screenshots, "Copy bug report" in the H panel, `tools/replay-report.cjs`, and replay fixes. CHANGELOG has the details.
+- Not seen by him or on his M2: the button, the clipboard in a real browser or Safari, the replay window (only `CHECK=1` was run), the screenshots.
 - London and Kolkata are the venue-upgrade pilots; the other 69 grounds use the older single-ring look.
 - Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
 
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **confirmed by Sego**. The record behind it is `docs/reviews/2026-12-12-outside-reviews.md`.
 1. **Item 1 is his:** hand-play London and Kolkata and read `L`. Ask for his notes.
-2. **Item 3 is done**, waiting for Sego to merge. Item 2's real context loss is still not seen on his M2.
-3. **Next build: item 4** (shared depth polish), then 5 (rollout by rule; record the pilots' draw calls and triangles with `hitprof` first).
+2. **Next build: item 4** (shared depth polish), on a new branch from `main` (he has named `feature/v8.x` branches so far), then 5 (rollout by rule; record the pilots' draw calls and triangles with `hitprof` first).
 
-Open decision for him: improve the players or accept them.
+Open decision for him: improve the players or accept them. Not seen on his M2: a real WebGL context loss.
 
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
