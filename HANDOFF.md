@@ -10,14 +10,14 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - Version label v8.11.0. Unversioned v8.12 and v8.13 work (leagues, grounds, safety net, his play notes, ready to share: PRs #10 to #13) is on `main` and live. Version bump not asked for.
 - **Item 3 (ready to share) is merged (PR #13):** README screenshots, "Copy bug report" in the H panel, `tools/replay-report.cjs`, and replay fixes. CHANGELOG has the details.
 - Not seen by him or on his M2: the button, the clipboard in a real browser or Safari, the replay window (only `CHECK=1` was run), the screenshots.
-- **On `feature/v8.14`, pushed for his PR, not merged:** item 4 (shared depth polish), the layered backdrop on all grounds (pulled forward from item 5), a raised Classic six camera, Belfast (72nd ground) and the two workflow actions on v7. CHANGELOG has the details. Not hand-played.
+- **v8.14 is merged into `main` (he asked, 2026-12-12) and unversioned:** item 4 (shared depth polish), the layered backdrop on all grounds (pulled forward from item 5), a raised Classic six camera, Belfast (72nd ground) and the two workflow actions on v7. CHANGELOG has the details. Not hand-played.
 - London and Kolkata are the venue-upgrade pilots; the other 70 grounds still have a single ring of seats.
 - Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
 
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **confirmed by Sego**. The record behind it is `docs/reviews/2026-12-12-outside-reviews.md`.
 1. **Item 1 is his:** hand-play London and Kolkata and read `L`. Ask for his notes.
-2. **Get his hand-play notes on item 4**, then **next build: item 5** (only the derived two-tier profiles are left; the backdrop part shipped with item 4) on a new branch from `main` after he merges.
+2. **Get his hand-play notes on item 4**, then **next build: item 5** (only the derived two-tier profiles are left; the backdrop part shipped with item 4) on a new branch from `main`.
 3. Other actions still on Node 20: `configure-pages@v5`, `deploy-pages@v4`, `upload-artifact@v4`.
 
 Open decision for him: improve the players or accept them. Not seen on his M2: a real WebGL context loss.
