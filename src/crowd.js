@@ -16,7 +16,7 @@ export function normalizeDetail(v) { return CROWD_DETAILS.includes(v) ? v : 'nor
 // ---- home ground bias: a city favours its own team
 const HOME = {
   India: 'IND', Australia: 'AUS', England: 'ENG', Pakistan: 'PAK', 'South Africa': 'RSA', 'New Zealand': 'NZL',
-  'Sri Lanka': 'SRI', Bangladesh: 'BAN', 'West Indies': 'WIN', Barbados: 'WIN', 'Saint Lucia': 'WIN', 'Saint Vincent': 'WIN', Afghanistan: 'AFG',
+  'Sri Lanka': 'SRI', Bangladesh: 'BAN', 'West Indies': 'WIN', Barbados: 'WIN', 'Saint Lucia': 'WIN', 'Saint Vincent': 'WIN', Jamaica: 'WIN', 'Trinidad and Tobago': 'WIN', 'Saint Kitts and Nevis': 'WIN', Afghanistan: 'AFG',
 };
 export function homeTeamFor(country) { return HOME[country] || null; }
 

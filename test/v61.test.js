@@ -21,18 +21,12 @@ const seeded = (seed) => () => {
 };
 
 // ---------------------------------------------------------------- setting
-test('landing marker setting: Auto is Easy only, On and Off override, junk falls back to Auto', () => {
-  assert.equal(markerEnabled('auto', 'easy'), true);
-  assert.equal(markerEnabled('auto', 'medium'), false);
-  assert.equal(markerEnabled('auto', 'hard'), false);
-  for (const d of ['easy', 'medium', 'hard']) {
-    assert.equal(markerEnabled('on', d), true);
-    assert.equal(markerEnabled('off', d), false);
-  }
-  assert.equal(normalizeMarker('banana'), 'auto');
-  assert.equal(normalizeMarker(undefined), 'auto');
-  assert.equal(markerEnabled(undefined, 'easy'), true);
+test('ball marker setting: on unless switched Off; a saved auto or junk is On', () => {
+  assert.equal(markerEnabled('on'), true);
+  assert.equal(markerEnabled('off'), false);
+  for (const v of ['auto', undefined, 'junk']) { assert.equal(normalizeMarker(v), 'on'); assert.equal(markerEnabled(v), true); }
 });
+
 
 // ---------------------------------------------------------------- bounce prediction
 // Run the game's own stepper at a different step size and find the first pitch bounce.

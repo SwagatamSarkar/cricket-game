@@ -1,0 +1,89 @@
+# Checks every pull request (and by hand). The deploy workflow (pages.yml) is separate and only runs tests and build.
+# Runners have no GPU: the browser runs on software GL, and the tools step the game themselves rather than rely on frame rate.
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  browser:
+    name: Smoke run and determinism
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Smoke run through the intro
+        run: mkdir -p smoke-shots && node tools/smoke.cjs
+        env:
+          SHOTS: smoke-shots
+          LIMIT: 900000
+      - name: Determinism, Classic camera
+        if: success() || failure()
+        run: node tools/determinism.cjs
+      - name: Determinism, Broadcast camera and pace
+        if: success() || failure()
+        run: node tools/determinism.cjs
+        env:
+          CAM: broadcast
+          PACE: broadcast
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: smoke-shots
+          path: smoke-shots
+          if-no-files-found: ignore
+
+  balance:
+    name: Balance (warnings only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Compare with the baseline
+        run: node tools/balance.cjs 20
+        env:
+          BASELINE: tools/balance-baseline.json

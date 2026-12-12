@@ -9,14 +9,16 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 ## State (2026-12-12)
 - Version label v8.11.0. Unversioned v8.12 work is merged to `main` (docs trim, three franchise leagues, nine grounds: PR #10) and live. Version bump not asked for.
 - Tests, build and determinism (Quick, Classic and Broadcast) passed on that merge.
-- London and Kolkata are the venue-upgrade pilots; the other 62 grounds use the older single-ring look.
+- **The safety net (item 2) is built on `feature/v8.12`, not merged.** CHANGELOG has the details. Sego's choices: unlisted state changes are reported, not blocked; a lost WebGL context pauses and resumes; balance warns on drift from `tools/balance-baseline.json`.
+- **His play notes are on the same branch (same PR #12):** ball marker switch in the H panel (On by default, covers all pitch marks), Broadcast as the default camera, Caribbean, South African and New Zealand T20 (eight each), county names, seven grounds.
+- London and Kolkata are the venue-upgrade pilots; the other 69 grounds use the older single-ring look.
 - Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
 
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **confirmed by Sego**. The record behind it is `docs/reviews/2026-12-12-outside-reviews.md`.
 1. **Item 1 is his:** hand-play London and Kolkata and read `L`. Ask for his notes.
-2. **Item 2, safety net, is the next build.** Ask scope questions first. Parts: PR checks (tests, build); a smoke run through the intro; exit code for `tools/determinism.cjs`; balance in CI as warnings only; `states.js` transition table; WebGL context-loss message and recovery; venue option and triangles in `tools/hitprof.cjs`. Known: CI runners have no GPU (software GL is slow and screenshots can time out); all match-playing tools set `skipIntro`.
-3. Then item 3 (README screenshots, bug-report button), 4 (shared depth polish), 5 (rollout by rule).
+2. **Item 2 is done**, waiting for Sego to merge. Not seen on his M2: a real context loss.
+3. **Next build: item 3** (README screenshots, bug-report button), then 4 (shared depth polish), 5 (rollout by rule; record the pilots' draw calls and triangles with `hitprof` first).
 
 Open decision for him: improve the players or accept them.
 
@@ -24,12 +26,12 @@ Open decision for him: improve the players or accept them.
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
 - One feature branch per release, handoff edits included. Commit and push it; he raises and merges the PR. Never push or merge `main` unless he asks.
 - Version bump and docs pass when he asks: `src/version.js`, `package.json`, the first two `"version"` lines of `package-lock.json`, `CHANGELOG.md`, `README.md`, `QUICKSTART.md`, `PROJECT_STATE.md`, this file.
-- Per release: `npm test`, `npm run build`, determinism at Quick and Broadcast, a rendered run through the intro, console check. Say plainly what was not verified.
+- Per release: `npm test`, `npm run build`, determinism at Quick and Broadcast, `node tools/smoke.cjs` (through the intro, fails on console errors). Say plainly what was not verified.
 - Sim changes run on sim time, keep replays matching, pass determinism, get a `V8OFF=` switch and are re-measured with `tools/balance.cjs` on two seeds. Visual randomness (`Math.random`) never uses the sim's `rand`.
 
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
-- 64 fictional grounds as data; leagues are International, Indian, Australian and English T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
+- 71 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
 - No licence file (Sego, 2026-12-12).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - Fatigue and workload are dropped. Pitch wear is built and on (he has not answered whether to default it off).
@@ -37,14 +39,14 @@ Open decision for him: improve the players or accept them.
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
-- Not yet played: the three franchise leagues and the nine new grounds.
+- Not yet played: the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
 - Fine: tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never played: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?); should the second-innings "Get ready" card dismiss itself?
 - Parked by him: the chasing AI not slogging. Hard AI boundary share was unparked 2026-12-12 (v9.5).
 
 ## Tools and hooks
-- **Balance:** `npm run build && npx vite preview --port 5199`, then `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; noise about +-2 points; the test bot bowls and bats, so do not tune against its own batting, which hits about a third of balls for four or six). Never rebuild `dist` while a run uses it. Stop the preview server you started, by its process id.
+- **Balance:** `npm run build && npx vite preview --port 5199`, then `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; identical for the same build, about +-2 points of noise after a sim change; the test bot bowls and bats, so do not tune against its own batting, which hits about a third of balls for four or six). Never rebuild `dist` while a run uses it. Stop the preview server you started, by its process id.
 - **Determinism:** `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`). Run it at Quick and at Broadcast after changes to pacing or timing.
 - **Contact sheets** (all need the preview server and `npx playwright install chromium`): `tools/batshots.cjs` (shots, footwork, moods, and the v8.2 mistimed shots: `driveEarly`, `driveLate`, `topEdge`, `toeEnd`, `missEarly` and so on; pass `front` as the camera), `tools/bowlshots.cjs` (actions, reactions; the first frame of each sheet is a tool glitch), `tools/poses.cjs` and `tools/fieldshots.cjs` (fielders), `tools/venues.cjs` (grounds), `tools/shots.cjs`.
 - **Headless autoplay:** `dbg.noRender = true`, `dbg.fixedDt = 0.02`, `dbg.stepsPerTick = 80`, `dbg.autoplay = true`, `dbg.skipIntro = true`, `dbg.toss = { userWins: true, decision: 'bat' | 'bowl' }`, then `__cricket.start({...})`; Playwright flags `--use-gl=swiftshader --enable-unsafe-swiftshader --no-sandbox`. Rendered runs are slow (4 to 17 fps): use short matches and poll for state. When the user bowls, the test bot picks line, length, pace and ball itself; `dbg.bowlPlan = { line, length, pace, ball }` fixes them.
@@ -66,6 +68,7 @@ Open decision for him: improve the players or accept them.
 - A landmark id must be in `LANDMARK_IDS` and the `BUILD` table in `backdrop.js` or it is silently skipped; surfaces closer than about 10 cm at 300 m z-fight.
 - Wall-clock timers in play must use `simAfter` / `simNow()`.
 - Run `node --check src/main.js` after every edit.
+- Change `state` only with `setState`; a new transition needs a line in `src/states.js`, or the smoke run fails.
 - Never set `rotation.y` alone on a node a replay may have restored (use `squareUp`).
 - `deliveriesBowled` is already 1 when `endIntro` runs: test "first ball" with `<= 1`.
 - Check `git ls-files test/` before adding a test file, so none is overwritten.

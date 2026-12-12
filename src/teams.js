@@ -141,7 +141,7 @@ export const IPL_TEAMS = [
   { id: 'GUJ', name: 'Gujarat Thunder', primary: 0x1a2a52, secondary: 0x2ab0b8, strength: 0.78, home: 'ahmedabad' },
   { id: 'LKO', name: 'Lucknow Nawabs', primary: 0x0f8f8a, secondary: 0xf08a2a, strength: 0.75, home: 'lucknow' },
 ];
-// v8.12: Australian and English franchises, eight each, one home ground apiece.
+// v8.12: Australian and English franchises, eight each, one home ground apiece. The English sides carry county names.
 export const AUS_T20_TEAMS = [
   { id: 'SYT', name: 'Sydney Tidebreakers', primary: 0xd6246e, secondary: 0x14213d, strength: 0.80, home: 'sydney' },
   { id: 'MCO', name: 'Melbourne Comets', primary: 0x0f9d58, secondary: 0x101418, strength: 0.78, home: 'melbourne' },
@@ -153,27 +153,61 @@ export const AUS_T20_TEAMS = [
   { id: 'DWM', name: 'Darwin Monsoon', primary: 0x1f55c4, secondary: 0x7ed957, strength: 0.74, home: 'darwin' },
 ];
 export const ENG_T20_TEAMS = [
-  { id: 'LNL', name: 'London Lamplighters', primary: 0x14213d, secondary: 0xf6c453, strength: 0.80, home: 'london' },
-  { id: 'MNM', name: 'Manchester Millers', primary: 0xb5362f, secondary: 0xf0ece0, strength: 0.79, home: 'manchester' },
-  { id: 'LDF', name: 'Leeds Foundry', primary: 0x3c4750, secondary: 0xff7a1a, strength: 0.77, home: 'leeds' },
-  { id: 'BHA', name: 'Birmingham Anvils', primary: 0x6d1f7a, secondary: 0xc9d1d9, strength: 0.77, home: 'birmingham' },
-  { id: 'NTA', name: 'Nottingham Archers', primary: 0x14663a, secondary: 0xe8c547, strength: 0.78, home: 'nottingham' },
-  { id: 'DHR', name: 'Durham Ramparts', primary: 0x7a6a55, secondary: 0x123a6b, strength: 0.74, home: 'durham' },
-  { id: 'SOT', name: 'Southampton Tritons', primary: 0x0a86c9, secondary: 0x06283d, strength: 0.76, home: 'southampton' },
-  { id: 'BRC', name: 'Bristol Corsairs', primary: 0xc81d4e, secondary: 0x1d1d1d, strength: 0.75, home: 'bristol' },
+  { id: 'MDX', name: 'Middlesex Lamplighters', primary: 0x14213d, secondary: 0xf6c453, strength: 0.80, home: 'london' },
+  { id: 'LAN', name: 'Lancashire Millers', primary: 0xb5362f, secondary: 0xf0ece0, strength: 0.79, home: 'manchester' },
+  { id: 'YOR', name: 'Yorkshire Foundry', primary: 0x3c4750, secondary: 0xff7a1a, strength: 0.77, home: 'leeds' },
+  { id: 'WAR', name: 'Warwickshire Anvils', primary: 0x6d1f7a, secondary: 0xc9d1d9, strength: 0.77, home: 'birmingham' },
+  { id: 'NOT', name: 'Nottinghamshire Archers', primary: 0x14663a, secondary: 0xe8c547, strength: 0.78, home: 'nottingham' },
+  { id: 'DUR', name: 'Durham Ramparts', primary: 0x7a6a55, secondary: 0x123a6b, strength: 0.74, home: 'durham' },
+  { id: 'HAM', name: 'Hampshire Tritons', primary: 0x0a86c9, secondary: 0x06283d, strength: 0.76, home: 'southampton' },
+  { id: 'GLO', name: 'Gloucestershire Corsairs', primary: 0xc81d4e, secondary: 0x1d1d1d, strength: 0.75, home: 'bristol' },
 ];
-const FRANCHISES = [...IPL_TEAMS, ...AUS_T20_TEAMS, ...ENG_T20_TEAMS];
+// v8.12: Caribbean, South African and New Zealand franchises, eight each.
+export const CAR_T20_TEAMS = [
+  { id: 'BDF', name: 'Barbados Flying Fish', primary: 0x0057b8, secondary: 0xffd100, strength: 0.79, home: 'barbados' },
+  { id: 'TRS', name: 'Trinidad Steelpans', primary: 0xc8102e, secondary: 0x111111, strength: 0.80, home: 'portofspain' },
+  { id: 'JAH', name: 'Jamaica Hummingbirds', primary: 0x007a3d, secondary: 0xf4c300, strength: 0.76, home: 'kingston' },
+  { id: 'GUK', name: 'Guyana Kaieteur', primary: 0x1f7a4d, secondary: 0xe8efe0, strength: 0.77, home: 'guyana' },
+  { id: 'SLP', name: 'Saint Lucia Pitons', primary: 0x35b4e8, secondary: 0x0b2e4f, strength: 0.75, home: 'stlucia' },
+  { id: 'ANF', name: 'Antigua Frigatebirds', primary: 0xd11f3a, secondary: 0xf2f2f2, strength: 0.74, home: 'antigua' },
+  { id: 'SKB', name: 'St Kitts Brimstones', primary: 0xf0a500, secondary: 0x3b1f14, strength: 0.73, home: 'basseterre' },
+  { id: 'SVV', name: 'Saint Vincent Volcanoes', primary: 0xe85d04, secondary: 0x20262b, strength: 0.72, home: 'stvincent' },
+];
+export const SAF_T20_TEAMS = [
+  { id: 'JBG', name: 'Johannesburg Gold Reef', primary: 0xd4a017, secondary: 0x141414, strength: 0.80, home: 'johannesburg' },
+  { id: 'CEJ', name: 'Centurion Jacarandas', primary: 0x7b5ea7, secondary: 0xf2e9ff, strength: 0.79, home: 'centurion' },
+  { id: 'DBB', name: 'Durban Breakers', primary: 0x0077b6, secondary: 0x90e0ef, strength: 0.78, home: 'durban' },
+  { id: 'CTS', name: 'Cape Town Southeasters', primary: 0x0b132b, secondary: 0x5bc0be, strength: 0.79, home: 'capetown' },
+  { id: 'PEG', name: 'Port Elizabeth Gales', primary: 0xe4572e, secondary: 0xf3f7f0, strength: 0.76, home: 'portelizabeth' },
+  { id: 'BFM', name: 'Bloemfontein Meerkats', primary: 0x8d6b3f, secondary: 0x1f3d2b, strength: 0.73, home: 'bloemfontein' },
+  { id: 'PAV', name: 'Paarl Vintners', primary: 0x7a1f3d, secondary: 0xe9c46a, strength: 0.76, home: 'paarl' },
+  { id: 'ELH', name: 'East London Herons', primary: 0x2b9348, secondary: 0xffffff, strength: 0.73, home: 'eastlondon' },
+];
+export const NZL_T20_TEAMS = [
+  { id: 'AKH', name: 'Auckland Harbourmen', primary: 0x003a70, secondary: 0x59c3e8, strength: 0.79, home: 'auckland' },
+  { id: 'MML', name: 'Mount Maunganui Longboards', primary: 0x00a6a6, secondary: 0xff6b35, strength: 0.77, home: 'maunganui' },
+  { id: 'HMR', name: 'Hamilton Rivermen', primary: 0xb7202e, secondary: 0xf5d547, strength: 0.76, home: 'hamilton' },
+  { id: 'NPD', name: 'Napier Deco', primary: 0xe76f8c, secondary: 0x2a6f77, strength: 0.75, home: 'napier' },
+  { id: 'WLG', name: 'Wellington Gusts', primary: 0x1b1b1f, secondary: 0xf2c200, strength: 0.78, home: 'wellington' },
+  { id: 'CCA', name: 'Christchurch Anchors', primary: 0x9d0208, secondary: 0xe9ecef, strength: 0.77, home: 'christchurch' },
+  { id: 'DUA', name: 'Dunedin Albatrosses', primary: 0x1d3557, secondary: 0xf1faee, strength: 0.74, home: 'dunedin' },
+  { id: 'QTK', name: 'Queenstown Keas', primary: 0x4f772d, secondary: 0xff7f11, strength: 0.73, home: 'queenstown' },
+];
+const FRANCHISES = [...IPL_TEAMS, ...AUS_T20_TEAMS, ...ENG_T20_TEAMS, ...CAR_T20_TEAMS, ...SAF_T20_TEAMS, ...NZL_T20_TEAMS];
 FRANCHISES.forEach((t, i) => { FLAGS[t.id] = () => crest(t, CREST_STYLES[i % CREST_STYLES.length]); });
 
 // 'ipl' stays as the Indian league's id so saved settings keep working; only the label changed.
-export const LEAGUES = ['intl', 'ipl', 'aus', 'eng'];
-export const LEAGUE_LABEL = { intl: 'International', ipl: 'Indian T20', aus: 'Australian T20', eng: 'English T20' };
-const BY_LEAGUE = { intl: TEAMS, ipl: IPL_TEAMS, aus: AUS_T20_TEAMS, eng: ENG_T20_TEAMS };
+export const LEAGUES = ['intl', 'ipl', 'aus', 'eng', 'car', 'saf', 'nzl'];
+export const LEAGUE_LABEL = { intl: 'International', ipl: 'Indian T20', aus: 'Australian T20', eng: 'English T20', car: 'Caribbean T20', saf: 'South African T20', nzl: 'New Zealand T20' };
+const BY_LEAGUE = { intl: TEAMS, ipl: IPL_TEAMS, aus: AUS_T20_TEAMS, eng: ENG_T20_TEAMS, car: CAR_T20_TEAMS, saf: SAF_T20_TEAMS, nzl: NZL_T20_TEAMS };
 export const normalizeLeague = (v) => (LEAGUES.includes(v) ? v : 'intl');
 /** The sides of one league (the menu lists only these). */
 export const teamsOf = (league) => BY_LEAGUE[league] || TEAMS;
 export const leagueOf = (id) => LEAGUES.find((l) => BY_LEAGUE[l].some((t) => t.id === id)) || 'intl';
-export const teamById = (id) => TEAMS.find((t) => t.id === id) || FRANCHISES.find((t) => t.id === id);
+// The English sides had city names and codes before the county rename; saved settings and logs may still hold the old codes.
+const OLD_IDS = { LNL: 'MDX', MNM: 'LAN', LDF: 'YOR', BHA: 'WAR', NTA: 'NOT', DHR: 'DUR', SOT: 'HAM', BRC: 'GLO' };
+export const currentTeamId = (id) => (Object.hasOwn(OLD_IDS, id) ? OLD_IDS[id] : id);
+export const teamById = (id) => { const k = currentTeamId(id); return TEAMS.find((t) => t.id === k) || FRANCHISES.find((t) => t.id === k); };
 /** The ground a franchise suggests when you pick it (null for an international side). */
 export const homeGroundOf = (id) => (FRANCHISES.find((t) => t.id === id) || {}).home || null;
 
@@ -181,7 +215,10 @@ export const homeGroundOf = (id) => (FRANCHISES.find((t) => t.id === id) || {}).
 export const SPONSORS = { IND: 'NOVAPAY', AUS: 'KORVEX', ENG: 'LUMENCO', PAK: 'ZEDRA', RSA: 'TALVIA', NZL: 'FERNOX', SRI: 'ORIBA', BAN: 'MERIDIA', WIN: 'SOLVANT', AFG: 'KAYRO',
   MUM: 'AQUAVEX', CHE: 'SOLARA', KOL: 'NEXORA', BLR: 'VELTRIX', DEL: 'ORBITEL', HYD: 'LUMIQ', PBK: 'ZENTRA', RAJ: 'PRISMO', GUJ: 'KYNETA', LKO: 'DYNAVO',
   SYT: 'PELAGO', MCO: 'ASTRIX', BRM: 'VERDANO', PSS: 'DUNEX', ADI: 'FERRUM', HBS: 'GALEON', CBC: 'CRESTEL', DWM: 'PLUVIA',
-  LNL: 'LUMORA', MNM: 'WEAVIX', LDF: 'SMELTON', BHA: 'FORGEL', NTA: 'FLETCH', DHR: 'BASTIA', SOT: 'MARINEX', BRC: 'PRIVEO' };
+  MDX: 'LUMORA', LAN: 'WEAVIX', YOR: 'SMELTON', WAR: 'FORGEL', NOT: 'FLETCH', DUR: 'BASTIA', HAM: 'MARINEX', GLO: 'PRIVEO',
+  BDF: 'SKIMMA', TRS: 'TEMPRA', JAH: 'NECTARO', GUK: 'CATARA', SLP: 'TWINPEX', ANF: 'AIRLOFT', SKB: 'EMBERIX', SVV: 'CINDRA',
+  JBG: 'AURIVO', CEJ: 'PURPLEO', DBB: 'SWELLCO', CTS: 'MISTRAX', PEG: 'BREEZIO', BFM: 'BURROWE', PAV: 'CASKLY', ELH: 'WADELO',
+  AKH: 'DOCKARA', MML: 'LONGSET', HMR: 'PADDLIX', NPD: 'DECORA', WLG: 'SQUALLO', CCA: 'KEDGER', DUA: 'SOARIX', QTK: 'ALPIKA' };
 export const sponsorFor = (id) => SPONSORS[id] || '';
 
 /** v8.7: a shirt pattern for each side, fixed by its id (no random): plain, pinstripe or sash. */
@@ -226,6 +263,21 @@ const ENG_POOL = [
 ];
 for (const t of AUS_T20_TEAMS) NAMES[t.id] = AUS_POOL;
 for (const t of ENG_T20_TEAMS) NAMES[t.id] = ENG_POOL;
+const CAR_POOL = [
+  'Akeem Brandon Cordell Delroy Everton Fitzroy Garfield Jerome Kendal Lennox Marlon Nevin Orlando Tyrone Winston Andre Carlos Dario Jovan Keon Rashawn Shamar Tevin Zachary Aarav Hamza Finn Lachlan Kit Bram',
+  'Alleyne Boyce Daley Edghill Forde Gittens Ifill Jeffers Knight Lashley Millington Nurse Phillip Sealy Thorne Greaves Arrindell Baptiste Cumberbatch Ramdeen Hinkson Joseph Lewis Mapp Prescod Ashcroft Kulkarni Kruger Qureshi Penrose',
+];
+const SAF_POOL = [
+  'Bram Cornelis Dewald Eben Francois Gerhard Hennie Jaco Kobus Lungile Mpho Neo Pieter Sipho Themba Wian Andile Kagiso Ruan Tiaan Ayaan Callum Jasper Akeem Finn Riley Hamza Kabir Rufus Marlon',
+  'Coetzer Drotsky Engelbrecht Fourie Grobler Hattingh Joubert Kruger Lourens Mabaso Ndlovu Oosthuizen Prinsloo Retief Steenkamp Viljoen Botha Dlamini Khumalo Mokoena Nel Swanepoel Venter Zulu Ashcroft Forde Sethi Stanhope Gallagher Lodhi',
+];
+const NZL_POOL = [
+  'Blair Cameron Dylan Ethan Finn Hemi Isaac Jamie Kaleb Liam Manu Nikau Rawiri Tane Wiremu Ari Cooper Hunter Mason Ollie Arjun Callum Bram Jerome Hugo Zeeshan Aarav Lachlan Toby Neo',
+  'Ashby Brennan Carrington Dalziel Edmonds Gallagher Harawira Kereama Lindsay McAllister Pomare Rangihuna Toomey Whaanga Nathan Rowley Aldridge Bramwell Fairbairn Henare Kingi Matheson Parata Tamaki Winslade Chandak Coetzer Lashley Penrose Safi',
+];
+for (const t of CAR_T20_TEAMS) NAMES[t.id] = CAR_POOL;
+for (const t of SAF_T20_TEAMS) NAMES[t.id] = SAF_POOL;
+for (const t of NZL_T20_TEAMS) NAMES[t.id] = NZL_POOL;
 
 // ---------------------------------------------------------------- rosters
 function hashStr(s) {

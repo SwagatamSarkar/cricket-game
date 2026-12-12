@@ -8,7 +8,7 @@ import { batterMood, walkStyle, fielderWicketMode, bowlerWicketStyle, groanCrew,
 import { createStadium, TIMES } from './stadium.js';
 import { SoundFX } from './audio.js';
 import { TUTORIAL, TUTORIAL_KEY, normalizeRole, parseSeen, tutorialDue, stepAfter } from './tutorial.js';
-import { teamById, makeRoster, bowlerProfile, kitFor, flagDataURL, sponsorFor, patternFor } from './teams.js';
+import { currentTeamId, teamById, makeRoster, bowlerProfile, kitFor, flagDataURL, sponsorFor, patternFor } from './teams.js';
 import { pickVariation, displayKmh, userSpinVariation, userPaceVariation, paceRisk, bowlerGifts, giftText, PACE_KINDS, PACE_BALL_LABEL, SPIN_KINDS, SPIN_AMOUNTS, SPIN_LABEL, AMOUNT_LABEL, FLIGHT_LABEL, stepList } from './bowling.js';
 import { deliveryRating, batterHint } from './bowlfeedback.js';
 import { NetCoach, hintsEnabled } from './nethints.js';
@@ -41,6 +41,8 @@ import { shapeFor } from './stadiumshape.js';
 import { traitsFor } from './traits.js';
 import { CrowdMood, DETAIL as CROWD_DETAIL, normalizeDetail, homeTeamFor, splitFor, pressureOf, idleAmount, noiseBase } from './crowd.js';
 import { createPost, makeSkyEnv } from './post.js';
+import { canChange } from './states.js';
+import { createGlGuard, showNoWebGL } from './glguard.js';
 import { makeGrass, makePitch } from './turf.js';
 import { stripePlan, bandAt } from './stripes.js';
 import { profileFor } from './groundprofile.js';
@@ -71,7 +73,7 @@ import { mountCharts, renderLive } from './chartpanel.js';
 import { paceWall } from './framepace.js';
 import { fovForAspect, AIM_LOOK, hitCameraTarget } from './framing.js';
 import { connectTier, connectProfile, releaseProfile, bounceProfile, wicketProfile, scaleProfile, framesSlow, FxClock } from './connect.js';
-import { markerEnabled, predictBounce, markerFade, timeToBounce, bowlSpread, aimPoint, pitchReport } from './landing.js';
+import { markerEnabled, normalizeMarker, predictBounce, markerFade, timeToBounce, bowlSpread, aimPoint, pitchReport } from './landing.js';
 import { createFxRender, EllipseRing } from './fxrender.js';
 import { MACHINE_OPTIONS, MACHINE_LABELS, normalizeMachine, resolveMachine, machineSpeed, machineVariation, machineBowlerType, MACHINE_ERR, ballsLabel, FORCE_SHOTS, normalizeForce } from './practice.js';
 import { PACES, PACE_LABEL, stepPace, meterOf, meterPos, meterLayout, resolveRelease, aiNoBallChance, releaseGrade, paceOf } from './bowlmeter.js';
@@ -109,7 +111,10 @@ const gpuInfo = (() => {
   return { renderer, cores: navigator.hardwareConcurrency, memoryGB: navigator.deviceMemory, mobile: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) };
 })();
 let tier = qualitySetting === 'auto' ? autoPick(gpuInfo) : normalizeTier(qualitySetting);
-const renderer = new THREE.WebGLRenderer({ antialias: QUALITY[tier].antialias });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: QUALITY[tier].antialias }); } catch (err) { showNoWebGL(); throw err; }
+// A lost context pauses the game (tick checks `blocked`); what was rendered into textures has to be drawn again.
+const glGuard = createGlGuard(renderer.domElement, { onRestored: () => { envRT = null; applyTimeMix(...lastMix); replayWarm = false; } });
 renderer.setPixelRatio(pixelRatioFor(tier, window.devicePixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight);
 // v7.0 lighting pass: Khronos neutral tone mapping keeps kit and flag colours true while rolling off the bright sun on
@@ -406,7 +411,7 @@ function followShadow() {
   sun.target.position.copy(shadowFocus); sun.target.updateMatrixWorld();
   sun.position.copy(shadowFocus).add(sunDir);
 }
-let envRT = null;
+let envRT = null, lastMix = ['day', 'day', 0];
 function applyEnv(T, k) {
   if (flatLook || QUALITY[tier].post === false) { scene.environment = null; return; }
   const rt = makeSkyEnv(renderer, { top: scene.userData.skyTop ?? T.skyTop, horizon: scene.background ? scene.background.getHex() : T.skyHorizon, ground: T.hemiGround });
@@ -416,6 +421,7 @@ function applyEnv(T, k) {
 const ENV_K = { day: 0.55, dusk: 0.45, night: 0.35 };
 // One look: a time name, or (v8.10, a 20-over match whose light changes) a blend of two names by t 0..1.
 function applyTimeMix(a, b, t) {
+  lastMix = [a, b, t];
   const A = TIMES[a] || TIMES.day, B = TIMES[b] || TIMES.day, mix = t > 0 && a !== b;
   const T = mix ? blendTimes(A, B, t) : A, near = mix && t >= 0.5 ? b : a;
   stadium.setTime(mix ? T : near, near);
@@ -875,7 +881,16 @@ const histOf = (idx) => { let h = setupHist.get(idx); if (!h) { h = new SetupHis
 const order = new BattingOrder(11);
 const ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, bounces: 0, onPitch: true, ax: 0, turn: 0, pitchX: 0 };
 
-let state = 'menu'; // menu | runup | bowling | pass | hit | run | result | finished
+let state = 'menu'; // the states, and the changes allowed between them, are in src/states.js
+// Every change goes through here. An unlisted one still happens, and is reported so the headless runs can fail on it.
+const badChanges = [];
+function setState(to) {
+  if (!canChange(state, to, { userBatting })) {
+    badChanges.push({ from: state, to, userBatting, tick: simTick });
+    console.warn(`unlisted state change ${state} -> ${to} (userBatting ${userBatting}, tick ${simTick})`);
+  }
+  state = to;
+}
 let stateTime = 0;
 let settleT = 0; // v6.6.2: time the run-up has waited for the camera to come home
 let ritualLeft = 0, resultExtra = 0; // v8.2: the pause at the mark before a run-up; extra hold after a wicket, a big hit or a milestone
@@ -895,7 +910,6 @@ let practiceOn = false, practiceMode = 'bat', practiceBall = null;
 let practiceMachine = normalizeMachine((() => { try { return JSON.parse(window.localStorage.getItem('cricket-machine')); } catch { return null; } })());
 let practiceForce = normalizeForce((() => { try { return window.localStorage.getItem('cricket-force'); } catch { return null; } })());
 const forcedShot = () => (practiceOn && userBatting && practiceForce !== 'auto' ? practiceForce : null);
-const aidOn = () => practiceOn || markerOn(); // the spread ring is an aid: on in the nets, else Easy or setting On. (The landing map shows unless the setting is Off: v8.1.)
 let battingTeam = null, fieldingTeam = null, battingRoster = null, bowlingRoster = null;
 let curBatter = null, curNon = null, curBowler = null, lastBatterName = null, lastOver = -1;
 let introduced = new Set(); // v8.6: batters who have had their card this innings (the old check compared the striker's name, so it fired on a single and missed a new batter who walked in at the non-striker's end)
@@ -967,7 +981,7 @@ function beginRun(mode, c, extra = {}) {
   botRand = forkRng(seed, 'bot');
   simTick = 0; simTimers = []; acc = 0;
   const r = rand(); // exactly one draw whether or not the venue is 'random', so a replay stays in step
-  const cfgOut = { ...c, venue: resolveVenue(normalizeVenue(c.venue), () => r) };
+  const cfgOut = { ...c, user: currentTeamId(c.user), opp: currentTeamId(c.opp), venue: resolveVenue(normalizeVenue(c.venue), () => r) };
   { const vv = venueById(cfgOut.venue); cfgOut.weather = normalizeWeather(c.weather, vv ? vv.weather : ['clear']); } // v8.1.1: only what the ground allows
   if (!replaying) simCam = camMode;
   const env = { cam: replaying ? simCam : camMode, step: simStep(), fx: !!fxOn(), intro: envIntro(), outroSkip: envOutroSkip(), machine: { ...practiceMachine }, force: practiceForce };
@@ -997,7 +1011,7 @@ let batStrengths = { ...NEUTRAL_STRENGTHS };   // v8.0: the striker's front/back
 // v6.6.2 batting intent (Q more defensive, E more attacking) adjusts the human's assist numbers
 let stance = 'balanced';
 const batAssist = () => applyIntent(assistOf(cfg.difficulty), stance);
-const markerOn = () => markerEnabled(cfg.marker, cfg.difficulty);
+const markerOn = () => markerEnabled(cfg.marker); // every mark on the pitch: bounce ring, your target, spread ring and pitch map
 function fxTrigger(profile, x, y, z, opts) {
   if (!fxOn() || !profile) return null;
   const p = scaleProfile(profile, { reduceMotion: cfg.motion === 'reduced', slowFrames: framesSlow(frameMs) || tier === 'low' });
@@ -1009,7 +1023,7 @@ function onPitchBounce() {
   pitchedAt = { x: ball.x, z: ball.z };
   if (fxOn()) fxr.bounce(bounceProfile({ speed: ballSpeed, length: BAT_Z - ball.z }), ball.x, ball.z);
   pitchReportNow = null;
-  if (!userBatting && aimTarget && (aidOn() || cfg.marker !== 'off') && !dbg.noRender) { // v8.1: the landing map is feedback, so it shows unless the aids are switched Off
+  if (!userBatting && aimTarget && markerOn() && !dbg.noRender) {
     pitchReportNow = pitchReport({ target: { ...aimTarget, x: aimTarget.x * batSgn() }, pitched: { x: ball.x * batSgn(), z: ball.z } }); // v8.9: its words are on the batter's own off side
     showPitchMap(aimTarget, { x: ball.x, z: ball.z }, pitchReportNow.tone);
   }
@@ -1182,7 +1196,7 @@ function setTossStage(stage) {
 function enterToss() {
   menu.hide();
   clearToss();
-  state = 'toss';
+  setState('toss');
   stateTime = 0;
   runners.active = false;
   document.body.classList.remove('cinematic', 'user-bowling', 'aiming');
@@ -1290,7 +1304,7 @@ function startInnings(opts = {}) {
 
 function showMenu() {
   endRun(); endReady();
-  state = 'menu';
+  setState('menu');
   practiceOn = false; practiceBall = null; hideNets();
   hidePitchMap(); fxr.reset(); fx.reset(); landMarker.visible = false; spreadRing.mesh.visible = false;
   runners.active = false;
@@ -1357,7 +1371,7 @@ function beginIntro() {
   lowerQueue.length = 0; lowerCurrent = null; // the intro shows the opening cards itself, so the strips queued by the first delivery would only repeat them during ball 1
   // v7.7.5: remember what nextDelivery() set up (runup when you bat; pick/aim when you bowl) so the intro hands back to it.
   introResume = (state === 'pick' || state === 'aim' || state === 'runup') ? state : 'runup';
-  state = 'intro';
+  setState('intro');
   introT = 0;
   introStageNow = null;
   introSkipping = false;
@@ -1377,7 +1391,7 @@ function endIntro() {
   document.body.classList.remove('cinematic');
   introSkipping = false;
   snapCamera();
-  state = introResume; // was always 'runup', which bowled a ball that was never prepared when you bowl first
+  setState(introResume); // was always 'runup', which bowled a ball that was never prepared when you bowl first
   stateTime = 0;
   introResume = 'runup';
 }
@@ -1490,7 +1504,7 @@ function nextDelivery() {
 
 // ---- choosing the bowler for an over (v6)
 function enterPick() {
-  state = 'pick';
+  setState('pick');
   stateTime = 0;
   pickSel = aiPickBowler({ attack: bowlingRoster.attack, options: pickOpts });
   renderPickPanel();
@@ -1608,7 +1622,7 @@ function continueDelivery(o) {
 
 // ---- the user's bowling: choose line and length, then bowl
 function enterAim() {
-  state = 'aim';
+  setState('aim');
   stateTime = 0;
   aimProf = bowlerProfile(curBowler, () => 0.5);
   spreadCur.x = spreadCur.z = -1;
@@ -1815,7 +1829,7 @@ function prepareDelivery(choice, rel) {
   // and centred, so a right-hander sees the mirror of what a left-hander sees from the same bowler; at most +-3% of the hitting window.
   matchupNow = dbg.v8off && dbg.v8off.lefty || practiceOn ? 0 : Math.max(-1, Math.min(1, Math.sign((variation.swing || 0) + (variation.turn || 0)) * hs * moveNow));
   windowMul *= 1 - MATCHUP_WINDOW * matchupNow;
-  bounceInfo = userBatting && markerOn() ? predictBounce(delivery) : null;
+  bounceInfo = userBatting ? predictBounce(delivery) : null; // drawn only while the marker is on, which can change mid-ball
   relFx = rel ? releaseProfile({ grade: rel.grade, pace: rel.pace }) : null;
   aimTarget = choice ? (() => { const a = aimPoint(choice.line, choice.length); return { ...a, x: a.x * hs }; })() : null;
   pitchReportNow = null;
@@ -1832,7 +1846,7 @@ function prepareDelivery(choice, rel) {
   bowler.position.copy(bowlerStart);
   releaseT = 0;
   stepTimer = 0;
-  state = 'runup';
+  setState('runup');
   stateTime = 0;
   // v8.2: the bowler stands at his mark and the batter settles before the run-up (not in the nets); the length is derived from
   // the ball number, never from a random source, so a replay keeps the same timeline
@@ -1961,7 +1975,7 @@ function finishDelivery(o0) {
   if (runLog) { runLog.ball(ballRecord(o)); if (!replaying) saveRunLog(null); }
   resultPending = o;
   autoReplayPending = !practiceOn && !replaying && !dbg.noRender && worthReplaying(o);
-  state = 'result';
+  setState('result');
   stateTime = 0;
 
   // scorecard bookkeeping (before the batting order changes)
@@ -2262,7 +2276,7 @@ function physicsStep(dt) {
           showTiming(`Missed · ${mc.label}`, 'bad', joinWhy(mw && mw.tone === 'bad' ? mw.text : '', tip));
         }
         passInfo = { wide: Math.abs(cx) > WIDE_LINE, where, cx };
-        state = 'pass';
+        setState('pass');
         stateTime = 0;
       }
     }
@@ -2347,14 +2361,14 @@ function beginReview(r) {
   if (!wants) { r.done(r.onFieldOut); return; }
   const trace = r.kind === 'edge' ? edgeTrace(!!r.track.edge, 1 + innings.legalBalls * 7 + innings.runs) : null;
   drsRun = { ...r, side, userSide, who: drsWho(side), phase: 'call', t: 0, promptLeft: DRS_T.prompt, trace, trackData: r.data, res: null, verdict: null, reduced: cfg.motion === 'reduced' };
-  state = 'review'; stateTime = 0;
+  setState('review'); stateTime = 0;
   showDrs(); drawDrs({ ...drsRun, userCan: userSide }, 0);
   logDrs('begin');
 }
 function logDrs(what, extra) { (dbg.drsLog = dbg.drsLog || []).push({ what, kind: drsRun && drsRun.kind, side: drsRun && drsRun.side, onField: drsRun && drsRun.onFieldOut, truth: drsRun && drsRun.track.truthOut, ...extra }); }
 function drsFinish(out) {
   const r = drsRun; drsRun = null; hideDrs();
-  state = 'bowling'; // finishDelivery sets 'result'; this only needs to be a state that is not 'review'
+  setState('bowling'); // finishDelivery sets 'result'; this only needs to be a state that is not 'review'
   renderDrsInfo();
   r.done(out);
 }
@@ -2367,7 +2381,7 @@ function drsStartAnalyse() {
   renderDrsInfo(); logDrs('review', { result: r.res.result, umpiresCall: r.res.umpiresCall });
 }
 function stepReview(dt) {
-  const r = drsRun; if (!r) { state = 'result'; return; }
+  const r = drsRun; if (!r) { setState('result'); return; }
   r.t += dt;
   if (r.phase === 'call') {
     if (r.t >= DRS_T.call * (r.reduced ? 0.5 : 1)) { if (r.userSide) { r.phase = 'prompt'; r.t = 0; r.promptLeft = DRS_T.prompt; } else drsStartAnalyse(); }
@@ -2451,7 +2465,7 @@ function registerHit(t) {
     hitInfo.behind = true;
   }
   if (shot.edge && fxOn()) fx.trigger({ hitStop: 0.05, slowScale: 0.45, slowDur: 0.6, shake: 0.03, shakeDur: 0.15 });
-  state = 'hit';
+  setState('hit');
   stateTime = 0;
 
   dbg.hits = dbg.hits || [];
@@ -2666,7 +2680,7 @@ function pickUp(f) {
   const dived = f.anim.mode === 'dive';
   if (!dived) f.anim.setMode('pick');
   ball.vx = ball.vy = ball.vz = 0;
-  state = 'run';
+  setState('run');
   stateTime = 0;
   const fp = f.mesh.position;
   const o0 = { x: ball.x, z: ball.z };
@@ -2775,7 +2789,8 @@ let last = performance.now();
 // timing window), changed only through setCamera() so it is logged; a replay re-creates it from the log. What is drawn in a replay is
 // always Broadcast (see visualCam). `shadowCam` runs the Classic camera's easing in the background so the sim's "wait for the camera
 // to settle" check never depends on which camera is drawn.
-let camMode = normalizeCamera((() => { try { return window.localStorage.getItem('cricket-camera'); } catch { return null; } })());
+// v8.12: Broadcast until you choose otherwise (C or Settings); your choice is saved.
+let camMode = normalizeCamera((() => { try { return window.localStorage.getItem('cricket-camera'); } catch { return null; } })() ?? 'broadcast');
 let simCam = camMode;
 const shadowCam = new THREE.Vector3(38, 13, 40);
 let hitCamT = 0, wideCut = false, wideCutWas = false, camHfov = 72, wantHfov = 72, bcPosInit = false;
@@ -3023,6 +3038,7 @@ function stepBallReplay(rdt, draw) {
 }
 
 function tick(now, forcedDt = 0, doRender = true) {
+  if (glGuard.blocked) { last = now; return; }
   // v7.0: replayed inputs arrive before anything else, so a replay can un-pause itself
   if (replayer) deliverReplay();
   if (!tutOpen) { // v8.6: the first-run cards open at the start of your first batting or bowling ball (never in the nets, a replay or a headless run)
@@ -3083,7 +3099,7 @@ function tick(now, forcedDt = 0, doRender = true) {
     if (stepTimer <= 0 && runP < 0.92) { sound.step(); stepTimer = 0.17; }
     if (runP >= 1) {
       keeper.walk = false; keeper.mesh.position.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.snapTurn(); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch');
-      state = 'bowling';
+      setState('bowling');
       stateTime = 0;
       releaseT = 0;
       relOffPending = !(dbg.v8off && dbg.v8off.release);
@@ -3181,11 +3197,12 @@ function tick(now, forcedDt = 0, doRender = true) {
 
   const aiming = state === 'aim';
   const panelOn = aiming || state === 'pick';
-  if (aiming !== aimMarker.visible) aimMarker.visible = aiming;
+  const target = aiming && markerOn();
+  if (target !== aimMarker.visible) aimMarker.visible = target;
   if (panelOn !== document.body.classList.contains('aiming')) document.body.classList.toggle('aiming', panelOn);
   if (aiming) { aimMarker.scale.setScalar(1 + 0.12 * Math.sin(now / 160)); updateMeter(); }
   // Bowling aid: the ring shows how far this delivery may stray, and tightens as the release marker nears the sweet spot.
-  if (aiming && aidOn() && aimProf) {
+  if (aiming && markerOn() && aimProf) {
     const g = releaseGrade(meterPos(stateTime, meterOf(cfg.difficulty).period), cfg.difficulty);
     const sp = bowlSpread({ profile: aimProf, difficulty: cfg.difficulty, errMul: g.errMul * paceOf(aimSel.pace).err, length: aimSel.length });
     const wx = Math.max(0.12, sp.wx), wz = Math.max(0.12, sp.wz);
@@ -3346,9 +3363,10 @@ function frame(now) {
     const step = simStep();
     let n = 0;
     const j0 = dbg.prof ? performance.now() : 0;
+    if (dbg.prof) { renderer.info.autoReset = false; renderer.info.reset(); } // count every pass (shadows, scene, bloom), not just the last
     while (simAcc >= step && n < 8) { simAcc -= step; n++; try { tick(now, step, simAcc < step); } catch (err) { loopError(err); break; } }
     if (dbg.prof) dbg.prof.push({ ms: performance.now() - j0, wall, n, state, hit: hitInfo ? hitInfo.time : -1, hits: dbg.hits ? dbg.hits.length : 0, progs: renderer.info.programs ? renderer.info.programs.length : 0, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }); // v8.1.2: JS time per frame (tools/hitprof.cjs)
-    if (qualitySetting === 'auto' && !paused && state !== 'menu') {
+    if (qualitySetting === 'auto' && !paused && !glGuard.blocked && state !== 'menu') {
       const r = autoStep(autoState, { dt: wall / 1000, ms: frameMs, tier, ceiling: 'standard' });
       autoState = r.state;
       if (r.changed) applyTier(r.tier);
@@ -3361,7 +3379,7 @@ function frame(now) {
 // If the ball stops moving for 2.5 s of real time while the game says it is in flight, say so on screen with the numbers needed to find why.
 let stallZ = NaN, stallAt = 0;
 function stallWatch(now) {
-  if (state !== 'bowling' || paused || dbg.paused || helpOpen || tutOpen || ballReplay || document.hidden) { stallAt = now; stallZ = NaN; return; }
+  if (state !== 'bowling' || glGuard.blocked || paused || dbg.paused || helpOpen || tutOpen || ballReplay || document.hidden) { stallAt = now; stallZ = NaN; return; }
   if (ball.z !== stallZ) { stallZ = ball.z; stallAt = now; return; }
   if (now - stallAt > 2500) {
     const t = document.getElementById('errtoast');
@@ -3421,7 +3439,7 @@ function endInnings() {
   const log = snapshotInnings();
   match.completeInnings({ runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, log });
   const allOut = log.allOut;
-  state = 'outro';
+  setState('outro');
   outroT = 0; nextFirework = 1.2;
   outroKind = match.isOver ? match.result().outcome : 'break'; // v8.0.3
   document.body.classList.add('cinematic');
@@ -3565,7 +3583,7 @@ function fillResult(res) {
 
 function showScorecard() {
   if (state !== 'outro') return;
-  state = 'finished';
+  setState('finished');
   document.body.classList.remove('cinematic');
   (match.isOver ? hud.result : hud.overlay).classList.add('show');
 }
@@ -3669,11 +3687,24 @@ function helpTab(t) {
 document.querySelectorAll('#help .htabs button').forEach((b) => { b.onclick = () => helpTab(b.dataset.tab); });
 function setHelp(on) {
   helpOpen = on;
+  if (on) syncHelpMarker();
   $('help').classList.toggle('open', on);
   // open on the tab that matches what you are doing: nets, bowling, or batting
   if (on) helpTab(state === 'menu' ? 'bat' : practiceOn ? (practiceMode === 'bowl' ? 'bowl' : 'bat') : state === 'aim' || state === 'pick' || !userBatting ? 'bowl' : 'bat');
 }
 function toggleHelp() { setHelp(!helpOpen); }
+// v8.12: the ball marker can be switched from the H panel, during play. Looks only: nothing in the sim reads it.
+const helpMarkerNow = () => normalizeMarker(cfg && state !== 'menu' ? cfg.marker : menu.config.marker);
+function syncHelpMarker() { document.querySelectorAll('#helpMarker button').forEach((b) => { const on = b.dataset.v === helpMarkerNow(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+document.querySelectorAll('#helpMarker button').forEach((b) => {
+  b.addEventListener('click', () => {
+    b.blur(); sound.ui();
+    menu.setMarker(b.dataset.v);
+    if (cfg) cfg.marker = b.dataset.v;
+    if (cfg && !markerOn()) hidePitchMap();
+    syncHelpMarker();
+  });
+});
 function pauseCharts() { // v8.4: this innings so far, plus the innings already played
   const done = match ? match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })) : [];
   const now = (match && battingTeam && chartBalls.length) ? [{ label: `${battingTeam.id} now`, balls: chartBalls, ...chartNames() }] : [];
@@ -3780,7 +3811,7 @@ window.addEventListener('pointerdown', (e) => {
   if (state === 'aim') lat.mark('release', e.timeStamp); else if (userBatting && (state === 'runup' || state === 'bowling')) lat.mark('swing', e.timeStamp);
   press();
 });
-document.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); return; } if (runLog && !replaying && e.isTrusted !== false && e.target.closest && e.target.closest('button')) { const sel = selectorOf(e.target); if (sel && state !== 'menu') logInput('ck', sel); } }, true);
+document.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); return; } if (runLog && !replaying && e.isTrusted !== false && e.target.closest && e.target.closest('button') && !e.target.closest('#helpMarker')) { const sel = selectorOf(e.target); if (sel && state !== 'menu') logInput('ck', sel); } }, true);
 function setPerf(on) { perfOn = on; if (perfEl) perfEl.classList.toggle('show', on); if (on) perfStats.reset(); }
 function finishReplay() { replayDone = { seed: runLog.seed, ticks: simTick, balls: runLog.balls.length, fingerprint: fingerprint(runLog.toJSON()), log: runLog.toJSON() }; replaying = false; replayer = null; replayEnv = null; }
 let replayDone = null;
@@ -3866,6 +3897,8 @@ window.__cricket = {
   loadVenue, mood, setCrowdDetail, get crowdDetail() { return crowdDetail; }, innings, order, ball, stadium, sound, fielders, keeper, umpire, menu, dbg, keys, camera, scene, bowlerAnim, batters,
   render(dt = 0.016) { stadium.update(dt, camera); drawScene(); },
   get state() { return state; },
+  get badChanges() { return badChanges; },
+  get glStatus() { return glGuard.status; }, get glContext() { return renderer.getContext(); }, // tools/smoke.cjs
   get cfg() { return cfg; },
   get batter() { return curBatter; },
   get bowler() { return curBowler; },

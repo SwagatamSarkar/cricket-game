@@ -1,4 +1,4 @@
-import { teamsOf, teamById, makeRoster, flagDataURL, LEAGUES, LEAGUE_LABEL, normalizeLeague, leagueOf, homeGroundOf } from './teams.js';
+import { teamsOf, teamById, makeRoster, flagDataURL, LEAGUES, LEAGUE_LABEL, normalizeLeague, leagueOf, homeGroundOf, currentTeamId } from './teams.js';
 import { VERSION_LABEL } from './version.js';
 import { DIFFICULTY_IDS, difficultyOf, winPercent } from './match.js';
 import { nextScreen, menuKeyAction, splashModel, setupSummary, MODE_CARDS } from './screens.js';
@@ -46,6 +46,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   const root = document.getElementById('menu');
   const saved = store.get() || {};
   // v8.6: International or franchise sides (v8.12: three franchise leagues); both teams come from the chosen league (saved settings from before it are international)
+  for (const k of ['user', 'opp']) if (saved[k]) saved[k] = currentTeamId(saved[k]);
   const league0 = teamById(saved.user) ? leagueOf(saved.user) : normalizeLeague(saved.league);
   const inLeague = (id, lg) => teamById(id) && leagueOf(id) === lg;
   const cfg = {
@@ -59,7 +60,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     weather: normalizeWeather(saved.weather), // v8.1.1: changes the ball (swing, seam, turn, bounce), not yet how the ground looks
     difficulty: DIFFICULTY_IDS.includes(saved.difficulty) ? saved.difficulty : 'medium',
     crowd: ['off', 'low', 'normal'].includes(saved.crowd) ? saved.crowd : 'low',
-    // v6.1: Landing marker (batting) and bowling aids: Auto = Easy only. Motion: Reduced halves shake and flash.
+    // v6.1: ball marker (batting) and bowling aids, On by default (v8.12; also switched from the H panel). Motion: Reduced halves shake and flash.
     marker: normalizeMarker(saved.marker),
     pace: normalizePace(saved.pace),
     drs: normalizeDrs(saved.drs), // v8.4: decision review
@@ -154,7 +155,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
             <div class="orow"><div class="oh"><b>Decision review (DRS)</b><small id="h-drs"></small></div><div id="m-drs" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Broadcast cards</b><small id="h-gfx"></small></div><div id="m-gfx" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Commentary ticker</b><small id="h-comm"></small></div><div id="m-comm" class="seg"></div></div>
-            <div class="orow"><div class="oh"><b>Landing marker</b><small id="h-marker"></small></div><div id="m-marker" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Ball marker</b><small id="h-marker"></small></div><div id="m-marker" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Camera</b><small id="h-camera"></small></div><div id="m-camera" class="seg"></div></div>
           </div>
         </div>
@@ -536,5 +537,6 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     hide() { root.classList.remove('show'); document.body.classList.remove('in-menu'); },
     refresh: renderOptions,
     setTime(v) { cfg.time = v; persist(); renderOptions(); },
+    setMarker(v) { cfg.marker = normalizeMarker(v); persist(); renderOptions(); },
   };
 }

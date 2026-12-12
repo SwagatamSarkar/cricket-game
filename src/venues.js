@@ -1,5 +1,5 @@
 // v7.0: venue registry. Pure data plus small helpers, no game imports.
-// Sixty-four fictional grounds, one per host city (the original ten, six signature backdrops in v7.6, eight more in v7.7, sixteen in v8.4, fifteen in v8.6, nine in v8.12). Adding a venue, city or skyline means adding an entry; the registry test
+// Seventy-one fictional grounds, one per host city (the original ten, six signature backdrops in v7.6, eight more in v7.7, sixteen in v8.4, fifteen in v8.6, sixteen in v8.12). Adding a venue, city or skyline means adding an entry; the registry test
 // (test/v70.test.js) checks that every entry is complete. v7.0 changes nothing visible: one ground is drawn, `cfg.venue`
 // flows to scene setup and is logged. v7.2 builds each stadium from `stadium`, v7.4 each skyline from `skyline`,
 // and v8 applies `conditions` to the physics.
@@ -273,6 +273,35 @@ export const VENUES = [
     stadium: { bowl: 'bowl', capacity: 'medium', roof: 'partial', towers: 4, feature: 'tea-hills' },
     skyline: { towers: { kind: 'midrise', count: 10, h: [15, 60] }, landmarks: ['rolling-hills', 'harbour-cranes'], palette: 'tea-green' },
     conditions: { pace: 0.35, bounce: 0.4, swing: 0.35, turn: 0.8 }, weather: ALL, defaultTime: 'day' },
+  // v8.12: home grounds for the Caribbean, South African and New Zealand franchises
+  { id: 'portofspain', geo: [10.65, -61.51], city: 'Port of Spain', country: 'Trinidad and Tobago', name: 'Savannah Steelpan Oval',
+    stadium: { bowl: 'classic', capacity: 'large', roof: 'canopy', towers: 4, feature: 'tree-lined' },
+    skyline: { towers: { kind: 'lowrise', count: 9, h: [10, 36] }, landmarks: ['pine-hills', 'palms'], palette: 'tropical' },
+    conditions: { pace: 0.45, bounce: 0.5, swing: 0.4, turn: 0.7 }, weather: ALL, defaultTime: 'night' },
+  { id: 'kingston', geo: [17.97, -76.79], city: 'Kingston', country: 'Jamaica', name: 'Blue Mountain Park',
+    stadium: { bowl: 'classic', capacity: 'medium', roof: 'partial', towers: 4, feature: 'terraced-stands' },
+    skyline: { towers: { kind: 'lowrise', count: 8, h: [10, 32] }, landmarks: ['broad-mountain', 'palms', 'harbour-cranes'], palette: 'volcanic-green' },
+    conditions: { pace: 0.8, bounce: 0.8, swing: 0.4, turn: 0.3 }, weather: ALL, defaultTime: 'day' },
+  { id: 'basseterre', geo: [17.3, -62.72], city: 'Basseterre', country: 'Saint Kitts and Nevis', name: 'Brimstone Hill Ground',
+    stadium: { bowl: 'low', capacity: 'small', roof: 'canopy', towers: 4, feature: 'palm-edge' },
+    skyline: { towers: { kind: 'lowrise', count: 5, h: [7, 20] }, landmarks: ['volcano-cone', 'sea-strip', 'palms'], palette: 'volcanic-green' },
+    conditions: { pace: 0.55, bounce: 0.55, swing: 0.45, turn: 0.45 }, weather: ALL, defaultTime: 'day' },
+  { id: 'paarl', geo: [-33.73, 18.96], city: 'Paarl', country: 'South Africa', name: 'Winelands Oval',
+    stadium: { bowl: 'low', capacity: 'small', roof: 'none', towers: 4, feature: 'grass-banks' },
+    skyline: { towers: { kind: 'lowrise', count: 5, h: [7, 20] }, landmarks: ['broad-mountain', 'tree-line'], palette: 'savanna' },
+    conditions: { pace: 0.45, bounce: 0.45, swing: 0.35, turn: 0.6 }, weather: DRY, defaultTime: 'day' },
+  { id: 'eastlondon', geo: [-33.02, 27.91], city: 'East London', country: 'South Africa', name: 'Nahoon Reef Oval',
+    stadium: { bowl: 'low', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'harbour-stands' },
+    skyline: { towers: { kind: 'lowrise', count: 7, h: [10, 30] }, landmarks: ['sea-strip', 'lighthouse', 'tree-line'], palette: 'sea-blue' },
+    conditions: { pace: 0.55, bounce: 0.55, swing: 0.65, turn: 0.4 }, weather: ALL, defaultTime: 'day' },
+  { id: 'wellington', geo: [-41.29, 174.78], city: 'Wellington', country: 'New Zealand', name: 'Windy Harbour Oval',
+    stadium: { bowl: 'low', capacity: 'medium', roof: 'partial', towers: 4, feature: 'harbour-stands' },
+    skyline: { towers: { kind: 'midrise', count: 12, h: [18, 80] }, landmarks: ['pine-hills', 'harbour-masts', 'sea-strip'], palette: 'sea-blue' },
+    conditions: { pace: 0.55, bounce: 0.5, swing: 0.8, turn: 0.3 }, weather: ALL, defaultTime: 'day' },
+  { id: 'hamilton', geo: [-37.79, 175.28], city: 'Hamilton', country: 'New Zealand', name: 'Waikato Willows',
+    stadium: { bowl: 'low', capacity: 'small', roof: 'none', towers: 4, feature: 'grass-banks' },
+    skyline: { towers: { kind: 'lowrise', count: 7, h: [8, 28] }, landmarks: ['river-bridge', 'tree-line', 'rolling-hills'], palette: 'crisp-green' },
+    conditions: { pace: 0.6, bounce: 0.55, swing: 0.6, turn: 0.35 }, weather: ALL, defaultTime: 'day' },
 ];
 
 // v8.4: the continent a country sits in (the picker groups by it) and the order the groups are listed in.
@@ -283,7 +312,7 @@ const COUNTRY_CONTINENT = {
   'South Africa': 'Africa', Zimbabwe: 'Africa',
   England: 'Europe', Ireland: 'Europe', Wales: 'Europe', Scotland: 'Europe',
   Australia: 'Oceania', 'New Zealand': 'Oceania',
-  Canada: 'North America', Barbados: 'North America', Guyana: 'North America', 'Saint Lucia': 'North America', 'Saint Vincent': 'North America', 'Antigua and Barbuda': 'North America',
+  Canada: 'North America', Barbados: 'North America', Jamaica: 'North America', 'Trinidad and Tobago': 'North America', 'Saint Kitts and Nevis': 'North America', Guyana: 'North America', 'Saint Lucia': 'North America', 'Saint Vincent': 'North America', 'Antigua and Barbuda': 'North America',
 };
 export const continentOf = (v) => (v && COUNTRY_CONTINENT[v.country]) || 'Asia';
 

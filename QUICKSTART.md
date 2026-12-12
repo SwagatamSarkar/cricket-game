@@ -20,8 +20,8 @@ Other commands:
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick a league (International, Indian, Australian or English T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day. Your record is shown on this screen.
-   **Landing marker** (Auto/On/Off; Auto = Easy only) shows where the ball will bounce when you bat, and how far your delivery may stray when you bowl. **Motion: Reduced** halves camera shake and flashes.
+1. Pick a league (International, or Indian, Australian, English, Caribbean, South African or New Zealand T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day. Your record is shown on this screen.
+   **Ball marker** (On by default; also switched in the H panel during play) shows where the ball will bounce when you bat, and your target and spread when you bowl. **Motion: Reduced** halves camera shake and flashes.
 2. Press **Play match** or Space. **Toss:** call heads (**1**) or tails (**2**). If you win, choose bat (**1**) or bowl (**2**); if the AI wins it chooses.
 3. **Batting** (first or second): swing with **Space** or click when the ball arrives. Hold **W** to loft, hold **A/D** to aim leg/off. Early timing goes leg side, late goes off side. Hold **S** to defend, hold **Shift** to step down the pitch (power, but you can be stumped).
 4. **Bowling** (the AI bats): before each ball pick a line with **A/D** (Leg, Middle, Off) and a length with **S/W** (Yorker, Full, Good, Short), or click the buttons; a ring on the pitch shows the target. Press **Space** to bowl. Your bowler's BWL rating and the difficulty decide how far the ball strays.
@@ -53,8 +53,11 @@ A match for a script: `__cricket.start({...})`, then wait until `__cricket.match
 `__cricket.dbg.paused=true` freezes the loop so you can pose rigs and call `__cricket.render()`.
 
 ## Tools (need `npm run build && npx vite preview --port 5199`)
-- Determinism (checks a replay matches): `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`).
-- Balance: `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; noise about +-2 points, wicket counts more; compare two seeds). `V8OFF=a,b` switches effects off for A/B: `brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`. `NOSPREAD=1` switches the per-batter spread off. Do not rebuild `dist` during a run.
+- Smoke run (through the intro, both cameras, context loss): `node tools/smoke.cjs` (`ONLY=bowl-classic`, `SHOTS=dir`). About 4 minutes.
+- Pull requests run the tests, build, smoke run, determinism and balance (`.github/workflows/checks.yml`).
+- Determinism (checks a replay matches; exits 1 if not): `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`).
+- Balance: `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; the same build and seed give the same numbers, but after a sim change the noise is about +-2 points, wicket counts more; compare two seeds). `BASELINE=tools/balance-baseline.json` prints drift from the saved run; add `WRITE_BASELINE=1` (with `20` matches and default settings) to save a new one after an intended balance change. `V8OFF=a,b` switches effects off for A/B: `brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`. `NOSPREAD=1` switches the per-batter spread off. Do not rebuild `dist` during a run.
+- Frame cost on a ground: `VENUE=kolkata node tools/hitprof.cjs` (draw calls and triangles; software GL, so ignore its milliseconds except as spikes).
 - Screenshots and contact sheets: the scripts in `tools/`.
 
 Per-release modules and debug hooks: `docs/archive/QUICKSTART_release_notes.md`.

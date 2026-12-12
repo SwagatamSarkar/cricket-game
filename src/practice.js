@@ -1,7 +1,7 @@
 // v6.2, pure: practice mode (the nets).
 //
 // Batting nets use a ball machine you set up (pace, line, length, type; each can be Random). Bowling nets are
-// the normal bowling controls with the aids always on. No score, overs or wickets. This file only decides what
+// the normal bowling controls (the ball marker setting applies). No score, overs or wickets. This file only decides what
 // the machine bowls; the game turns it into a delivery with the same physics as a match.
 // `rnd` is injectable (returns [0,1)) so the sequence can be made repeatable later (seeded matches are in v7.0).
 import { PACES, PACE_LABEL } from './bowlmeter.js';
