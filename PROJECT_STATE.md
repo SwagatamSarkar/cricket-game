@@ -1,9 +1,9 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.17.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.18.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
-**Owner:** Sego. A hobby project, licensed PolyForm Noncommercial 1.0.0 (`LICENSE`). All players are fictional; no real names, likenesses or logos.
+**Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`; skip `docs/archive/` unless you need history.
@@ -110,7 +110,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.17 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
+| v1 to v8.18 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -125,7 +125,7 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
 Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-**Just built (v8.17, not hand-played):** ten one-over challenges and the licence. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
+**Just built (v8.18, not hand-played):** play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
 
 | # | Item | Done when | Cost |
 | --- | --- | --- | --- |

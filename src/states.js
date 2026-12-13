@@ -11,7 +11,7 @@ export const TRANSITIONS = {
   aim: ['runup', 'intro'],
   runup: ['bowling', 'intro'],
   bowling: ['pass', 'hit', 'result', 'review'],
-  pass: ['result', 'review'],
+  pass: ['hit', 'result', 'review'],                // hit: the keeper misses it and the byes are run
   hit: ['run', 'result', 'review'],
   run: ['result'],
   review: ['bowling', 'result'],                   // bowling: for an instant, until the decision is applied

@@ -55,6 +55,23 @@ export function byeOutcome({ cx = 0, speed = 25, keeperSkill = 0.8, noBall = fal
   return { runs, p };
 }
 
+// v8.18: byes and leg byes are run, not rolled. These give the ball its way off the glove or the pad; the fielders and the
+// batters do the rest. Under the laws there are no leg byes unless a shot was offered (and, as before, none off a no-ball).
+export const legByeRuns = ({ swung = false, noBall = false } = {}) => swung && !noBall;
+
+/** Velocity off the pad, on the leg side: from fine behind to forward of square. hand: 1 right-handed, -1 left. */
+export function legByeDeflection({ hand = 1, rnd = rand } = {}) {
+  const angle = (35 + 105 * rnd()) * Math.PI / 180; // 0 = straight behind the batter
+  const speed = 8 + 8 * rnd();
+  return [-hand * Math.sin(angle) * speed, 1.2 + rnd(), Math.cos(angle) * speed];
+}
+
+/** Velocity off the keeper's glove: on behind him, slowed, pushed further the way it was already going (cx). */
+export function byeDeflection({ vel = [0, 0, 25], cx = 0, rnd = rand } = {}) {
+  const side = cx >= 0 ? 1 : -1, keep = 0.45 + 0.4 * rnd();
+  return [vel[0] * keep + side * (3 + 6 * rnd()), 1 + 1.5 * rnd(), Math.max(6, vel[2] * keep)];
+}
+
 // A ball that hits the pad and is not out. swung: the batter played at it. Returns { runs, p }.
 export function legByeOutcome({ swung = false, noBall = false, rnd = rand }) {
   if (noBall) return { runs: 0, p: 0 };

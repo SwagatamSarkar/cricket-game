@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.18.0: play-note fixes and the licence (2026-12-13)
+- **Byes and leg byes are run.** The ball comes off the pad or the keeper's glove, fielders chase it and the batters run; they can be run out, and it can go for four. They used to be a dice roll that ended the ball with nobody moving. As in the laws, there are no leg byes unless a shot was offered (none off a no-ball, as before). `V8OFF=byerun` brings the old dice back. The nets still use it.
+- **Dot balls:** batters who set off and stop now walk back to the crease. The walk was being overwritten, so they jumped there.
+- **Wicketkeeper:** he reaches for a near ball, takes one long step to a wider one and dives for the widest, instead of sliding sideways in his crouch. His jog to a new spot gathers speed as he rises. A fielder turning to chase no longer runs sideways while he turns.
+- **Intro:** 9 seconds instead of 16, as one continuous sweep round the ground.
+- **Splash version:** v8.12 to v8.16 all showed v8.11.0; a test now keeps the version numbers together.
+- **Licence:** all rights reserved (`LICENSE`), replacing PolyForm Noncommercial. Rights already granted for v8.17.0 stay.
+- Not checked: hand-play; how the keeper's step and dive and the new intro look and run on the M2.
+
 ## v8.17.0: one-over challenges and a licence (2026-12-13)
 Also the first version number since v8.11.0: it covers the v8.12 to v8.16 entries below.
 - **One-over challenges:** a new home screen card with ten fixed goals, five batting (8 off the over up to 18 with one wicket) and five bowling (dot balls, yorkers, a wicket, defending 11 and 7). Each fixes the teams, ground, time, difficulty and seed, so a retry starts from the same setup. The over ends as soon as the goal is decided.

@@ -1,7 +1,7 @@
 // Pure camera paths for the intro flyover and the end-of-innings celebration.
 // A path is a function of time returning { pos:[x,y,z], look:[x,y,z] }.
 
-export const INTRO_DURATION = 16.0;
+export const INTRO_DURATION = 9.2; // v8.18 (Sego): was 16 s
 import { homePosition } from './framing.js';
 import { broadcastHome } from './broadcast.js';
 export const HOME_POS = homePosition();
@@ -10,38 +10,21 @@ export const HOME_LOOK = [0, 1.2, -6];
 // Broadcast run-up view and the game fades from there to the chosen camera.
 const TV = broadcastHome('bat', 'run');
 
-// time (s), camera position, look-at point
-const KEYS = [
-  [0.0, [-60, 30, 52], [0, 4, 0]],
-  [2.7, [-34, 17, -50], [0, 2, 0]],
-  [4.9, [-6, 12, -46], [0, 0.5, -2]],
-  [7.0, TV.pos, TV.look],
-  [10.0, [1.5, 10.5, -41], TV.look], // a slow drift behind the weather and batter cards
-  [14.0, [-1.5, 10.5, -41], TV.look],
-  [INTRO_DURATION, TV.pos, TV.look],
-];
-
-// Catmull-Rom through the keyframes, evaluated at u in [0,1] between keys i and i+1.
-const cr = (p0, p1, p2, p3, u) => {
-  const u2 = u * u, u3 = u2 * u;
-  return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3);
-};
-const sm = (u) => u * u * (3 - 2 * u);
-
-function sample(t, which) {
-  const n = KEYS.length;
-  const tt = Math.max(KEYS[0][0], Math.min(KEYS[n - 1][0], t));
-  let i = 0;
-  while (i < n - 2 && tt > KEYS[i + 1][0]) i++;
-  const [t0, , ] = KEYS[i];
-  const t1 = KEYS[i + 1][0];
-  const u = sm((tt - t0) / (t1 - t0));
-  const g = (k) => KEYS[Math.max(0, Math.min(n - 1, k))][which];
-  return [0, 1, 2].map((a) => cr(g(i - 1)[a], g(i)[a], g(i + 1)[a], g(i + 2)[a], u));
-}
+// v8.18: one continuous move instead of stop-and-start keyframes. From high above the far stand it sweeps most of the way round
+// the ground, coming down as it goes, and settles behind the bowler's arm. Cylindrical coordinates round the TV view's axis.
+const END = { a: Math.PI, r: -TV.pos[2] - 1, h: TV.pos[1] };
+const START = { a: Math.PI - 4.1, r: 78, h: 36, look: [0, 9, 0] };
+const SETTLE = INTRO_DURATION - 0.7; // still for the last moment, under "PLAY!"
+// already moving on the first frame (slope M), coming to rest at the end
+const M = 0.8;
+const ease = (u) => M * u + (3 - 2 * M) * u * u + (M - 2) * u * u * u;
+const mix = (a, b, u) => a + (b - a) * u;
 
 export function introCamera(t) {
-  return { pos: sample(t, 1), look: sample(t, 2) };
+  const s = ease(Math.max(0, Math.min(1, t / SETTLE)));
+  const a = mix(START.a, END.a, s), r = mix(START.r, END.r, s), h = mix(START.h, END.h, s);
+  if (s >= 1) return { pos: [...TV.pos], look: [...TV.look] };
+  return { pos: [Math.sin(a) * r, h, Math.cos(a) * r - 1], look: START.look.map((v, i) => mix(v, TV.look[i], s)) };
 }
 
 // A point on an arc round the pitch, angle `a` (PI = straight behind the bowler's arm), radius `r`, height `h`.
@@ -69,9 +52,9 @@ export const outroShowFor = (kind) => (kind === 'won' ? 6.5 : kind === 'lost' ? 
 
 // Which intro stage is showing at time t.
 export function introStage(t) {
-  if (t < 3.3) return 'title';
-  if (t < 7.1) return 'cards';
-  if (t < 11.0) return 'weather'; // v8.6: the weather report
-  if (t < 14.4) return 'batters'; // v8.6: the opening batters and bowler
+  if (t < 1.8) return 'title';
+  if (t < 3.9) return 'cards';
+  if (t < 6.1) return 'weather'; // v8.6: the weather report
+  if (t < 8.4) return 'batters'; // v8.6: the opening batters and bowler
   return 'play';
 }

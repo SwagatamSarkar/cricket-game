@@ -193,7 +193,8 @@ export function chooseInterceptor(ball, fielders, opts) {
 // v7.2: when do the batters set off? Once the ball is clearly through the field. Edges used to be excluded outright, which
 // meant a ball nicked past the slips and rolling away for several seconds was always a dot ball. Now an edge is treated like
 // any other hit, but waits a little longer so a slip or keeper chance is settled before anyone sets off.
-export function shouldSetOff({ time, nearest, sixBound = false, edge = false }) {
+export function shouldSetOff({ time, nearest, sixBound = false, edge = false, extra = false }) {
   if (sixBound) return false;
+  if (extra) return time > 0.2 && nearest > 3; // v8.18: a bye or leg bye is called at once
   return time > (edge ? 0.9 : 0.5) && nearest > 5;
 }
