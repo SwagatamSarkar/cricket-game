@@ -808,6 +808,7 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
   // layers and specs
   let alertT = 0, alertS = 0, reachT = 0, reachS = 0, reachLat = 0;
   let cheerV = null; // v8.2: this event's celebration (otherwise the player's own)
+  let stepV = 0; // v8.18: -1..1, how far the keeper has stepped across to a take (+ = his left)
   let cH = 1.75, cSide = 0, dH = 0.25, dSide = 0, dHeld = false, dExt = 1, entrySpd = 0;
 
   const footPose = (out, x, u, S, H, lead) => {
@@ -914,6 +915,11 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
         const hy = mixn(h, mixn(1.15, 1.65, hi), give * 0.65), hz = mixn(0.5 + 0.1 * hi - 0.1 * lo, 0.3, give);
         tgt.hR.set(-0.14 + sx * 0.75, hy, hz); tgt.hL.set(0.14 + sx * 0.75, hy, hz);
         if (one) { const far = sx > 0 ? tgt.hR : tgt.hL; far.set(sx > 0 ? -0.28 : 0.28, 1.1, 0.3); }
+        if (keeper && stepV) { // one long step across: the near foot goes out, the weight goes over it, the other stays behind
+          const k = Math.abs(stepV), lead = stepV > 0 ? tgt.fL : tgt.fR;
+          lead.x += stepV * 0.42; lead.y += 0.1 * Math.sin(Math.PI * k);
+          tgt.hipsX += stepV * 0.2; tgt.hipsY -= 0.07 * k;
+        }
         break;
       }
       case 'fumble': { // the ball pops out: hands snap open, then drop away
@@ -1033,7 +1039,7 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
       }
     }
     // keeper and slips move along the line with short side steps (any grounded mode)
-    if ((mode === 'ready' || mode === 'crouch' || mode === 'keeperTake') && haveMotion) {
+    if ((mode === 'ready' || mode === 'crouch') && haveMotion) { // v8.18: not while taking: pedalling on a slide read as a crab walk
       const sh = clamp(Math.abs(latV) / 2.5, 0, 1);
       if (sh > 0.01) {
         const s1 = Math.sin(shufflePh), c1 = Math.cos(shufflePh);
@@ -1065,6 +1071,7 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
     snapTurn() { turnEase.snap(); },
     // ball height (m) and sideways offset from the body (m, + = his left) where a catch is taken; set before setMode('catch' | 'keeperTake' | 'fumble')
     setCheer(v) { cheerV = v || null; },
+    setStep(v) { stepV = Number.isFinite(v) ? clamp(v, -1, 1) : 0; },
     cheerNow() { return cheerV; },
     ownCheer() { return TR.celebration; },
     setCatch(h, side) { cH = Number.isFinite(h) ? h : 1.75; cSide = Number.isFinite(side) ? side : 0; },

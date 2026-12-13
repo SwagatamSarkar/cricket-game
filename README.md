@@ -1,4 +1,4 @@
-# Arcade Cricket v8.17.0
+# Arcade Cricket v8.18.0
 
 **Play it now:** https://swagatamsarkar.github.io/cricket-game/ (keyboard only; no touch until v11)
 
@@ -65,6 +65,7 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 
 - **Toss, two innings, target and chase, result card, super over**, and your record saved in the browser. Easy, Medium and Hard change the AI's batting, fielding and your windows.
 - **One-over challenges (v8.17):** ten fixed one-over goals, five batting and five bowling ("Fifteen off the over", "Two yorkers", "Death over"), each with its own teams, ground and difficulty. A retry starts from the same setup, passes are saved in the browser, and nothing goes on your match record.
+- **Byes and leg byes (v8.18):** run for real. The ball comes off the pad or the glove, it is chased, and the batters can be run out. No leg byes unless you played a shot.
 - **Timing readout (v8.16):** every hit shows how many milliseconds early or late you were, and after a poor one which shots suited the ball.
 - **Batting depth (v8.0):** timing decides direction, power and elevation; footwork and the ball's length decide how well a shot works; batters have strengths (front foot, back foot, pace, spin, power, defence); a feedback line says why a shot worked or failed. Batters move differently on the front foot, back foot and stepping out (v8.0.3).
 - **Bowling depth (v8.1):** a release meter, then choose pace, line, length and the ball itself (swing, seam, cutter, slower ball, spin variations). Trying more costs accuracy and only works at the right length; every bowler has a specialty. After each ball you get a verdict and where it pitched against your aim, and a hint about the batter before you bowl.

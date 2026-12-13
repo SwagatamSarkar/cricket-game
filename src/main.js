@@ -84,7 +84,7 @@ import { bowlerOptions, aiPickBowler, canPick, maxOversPer } from './bowlers.js'
 import { flawFor } from './mistime.js';
 import { gatherStyle, stopRadius, misfieldChance, gatherTime, catchMoveAdj, MISFIELD_DELAY } from './gather.js';
 import { keeperStance, keeperZ, pullInSlip, stumpFactor, byeFactor } from './keeping.js';
-import { settleDelivery, byeOutcome, legByeOutcome, extraText } from './extras.js';
+import { settleDelivery, byeOutcome, legByeOutcome, legByeRuns, legByeDeflection, byeDeflection, extraText } from './extras.js';
 import { weatherReport } from './weatherreport.js';
 import { menuOrbit } from './matchday.js';
 import { introCamera, outroCamera, outroShowFor, introStage, INTRO_DURATION, HOME_POS, HOME_LOOK } from './cutscene.js';
@@ -623,9 +623,9 @@ function stepDiveSlide(f, dt) {
 let keeperStanceNow = 'back';
 function resetFielders() {
   for (const f of allFielders) {
-    f.slide = null; f.anim.setCheer(null);
+    f.slide = null; f.anim.setCheer(null); f.anim.setStep(0);
     // v8.2: the keeper walks to a new spot (visual only: he is snapped there at the release, before the sim reads him)
-    if (f === keeper && f.placed && !replaying && Math.abs(f.mesh.position.z - f.home.z) > 0.8 && state !== 'menu') { f.walk = true; f.anim.setMode('run'); continue; }
+    if (f === keeper && f.placed && !replaying && Math.abs(f.mesh.position.z - f.home.z) > 0.8 && state !== 'menu') { if (!f.walk) f.walkT = 0; f.walk = true; f.anim.setMode('run'); continue; }
     f.walk = false; f.placed = true;
     f.mesh.position.copy(f.home);
     f.mesh.rotation.y = Math.atan2(-f.home.x, BAT_Z - f.home.z);
@@ -1452,7 +1452,7 @@ function beginIntro() {
 }
 function endIntro() {
   // v8.7.2: skipping the intro before its batters stage threw the opening cards away (beginIntro clears the strips), so Sego never saw any: show them as strips instead
-  if (introT < 11.0 && !practiceOn && gfxOn() && deliveriesBowled <= 1 && curBatter && curBowler) {
+  if (['title', 'cards', 'weather'].includes(introStage(introT)) && !practiceOn && gfxOn() && deliveriesBowled <= 1 && curBatter && curBowler) {
     for (const b of [curBatter, curNon]) if (b) showCard(batterIntroCard({ name: b.name, bat: b.bat, power: b.power, role: b.role, style: STYLE_LABEL[batterProfile(b).style] }));
     showCard(bowlerIntroCard({ name: curBowler.short, type: curBowler.type, bowl: curBowler.bowl, specialty: giftText(bowlerGifts(curBowler)) }));
   }
@@ -2064,7 +2064,7 @@ function finishDelivery(o0) {
   stats.record({ batter: strikerIdx, bowler: curBowlerIdx, runs: o.runs, extra: o.extra, wicket: !!o.wicket, how: o.how || null, dismissed: dismissedIdx });
   const standBefore = { runs: stand.runs + o.runs, balls: stand.balls + (o.extra === 'wide' || o.extra === 'noball' ? 0 : 1) }, batBefore = stats.batter(strikerIdx).runs - (!o.extra || o.extra === 'noball' ? o.runs : 0); // v8.4: for the broadcast cards
   if (!practiceOn && !chartsOff()) { // v8.4: one chart record per ball; the live card shows it while the result is on screen
-    chartBalls.push(chartRecord({ hand: batSgn() < 0 ? 'L' : 'R', bat: strikerIdx, bowl: curBowlerIdx, runs: o.runs, wicket: !!o.wicket, extra: o.extra, hit: !!hitInfo, x: ball.x, z: ball.z, px: pitchedAt ? pitchedAt.x : null, pz: pitchedAt ? pitchedAt.z : null }));
+    chartBalls.push(chartRecord({ hand: batSgn() < 0 ? 'L' : 'R', bat: strikerIdx, bowl: curBowlerIdx, runs: o.runs, wicket: !!o.wicket, extra: o.extra, hit: !!hitInfo && !hitInfo.extra, x: ball.x, z: ball.z, px: pitchedAt ? pitchedAt.x : null, pz: pitchedAt ? pitchedAt.z : null }));
     if (liveCharts && !dbg.noRender) renderLive($('liveChart'), chartBalls);
   }
   { // v8.2: a wicket, a big hit, a milestone or a tense moment hold the result a little longer
@@ -2095,7 +2095,7 @@ function finishDelivery(o0) {
     if (o.extra !== 'bye') showTiming(dr.label, dr.tone, dr.why);
   }
   // v7.12: the bowler reacts to how the ball ended (wicket, boundary against him, beaten, dropped catch)
-  const bowlReact = reactionFor({ wicket: !!oShown.wicket, runs: o.runs, extra: o.extra, swung: !!swing.used, hit: !!hitInfo });
+  const bowlReact = reactionFor({ wicket: !!oShown.wicket, runs: o.runs, extra: o.extra, swung: !!swing.used, hit: !!hitInfo && !hitInfo.extra });
   let bowlStyle = null;
   if (bowlReact === 'wicket') { bowlStyle = bowlerWicketStyle({ celebration: traitsFor(curBowler.name).celebration, how: oShown.how, last: lastReact.bowl }); lastReact.bowl = [bowlStyle, (lastReact.bowl || [])[0] || null]; }
   bowlerAnim.react(bowlReact, bowlStyle);
@@ -2323,6 +2323,11 @@ function physicsStep(dt) {
         const padOut = () => finishDelivery({ runs: 0, wicket: true, how: 'lbw', text: 'OUT! LBW', color: RED, where });
         const padNotOut = () => {
           showTiming(`Not out · ${d.reason}`);
+          if (byeRunning()) { // v8.18
+            if (legByeRuns({ swung: swing.used, noBall: noBallNow })) startExtra('legbye', legByeDeflection({ hand: batSgn(), rnd: dbg.byeRnd || rand }));
+            else finishDelivery({ runs: 0, wicket: false, extra: null, text: 'PAD! NOT OUT', color: '#cfd8dc', where });
+            return;
+          }
           const lb = legByeOutcome({ swung: swing.used, noBall: noBallNow, rnd: dbg.byeRnd || rand });
           if (lb.runs > 0) finishDelivery({ runs: lb.runs, wicket: false, extra: 'legbye', text: extraText('legbye', lb.runs), color: '#ffd23f', where });
           else finishDelivery({ runs: 0, wicket: false, extra: null, text: 'PAD! NOT OUT', color: '#cfd8dc', where });
@@ -2362,6 +2367,34 @@ function physicsStep(dt) {
   }
 }
 
+// v8.18: a bye or leg bye is a ball in play: fielders chase it and the batters run, with no catches to be had.
+const byeRunning = () => !practiceOn && !(dbg.v8off && dbg.v8off.byerun);
+function startExtra(kind, vel) {
+  [ball.vx, ball.vy, ball.vz] = vel;
+  ball.bounces = Math.max(1, ball.bounces); ball.onPitch = false; ball.ax = 0; ball.turn = 0; // nothing more off the pitch
+  passInfo = null;
+  fxr.clearTrail();
+  const skip = kind === 'bye' ? keeper : null; // he has just missed it
+  const pool = allFielders.filter((f) => f !== skip);
+  for (const f of allFielders) f.vNow = 0;
+  const meet = chooseInterceptor({ x: ball.x, y: ball.y, z: ball.z, vx: ball.vx, vy: ball.vy, vz: ball.vz, bounces: ball.bounces }, pool.map((f) => [f.mesh.position.x, f.mesh.position.z]));
+  const far = (f) => Math.hypot(f.mesh.position.x - ball.x, f.mesh.position.z - ball.z);
+  const land = predictLanding(ball);
+  hitInfo = {
+    time: 0, chaser: meet ? pool[meet.index] : [...pool].sort((a, b) => far(a) - far(b))[0], meet: null, landing: meet ? { x: meet.x, z: meet.z } : land, mishit: false, edge: false, shot: null,
+    rolled: new Set(), near: new Map(), dived: false, dive: null, went: false, six: false, behind: ball.vz > 0, extra: kind, skip,
+  };
+  setState('hit');
+  stateTime = 0;
+}
+// What a fielded ball scored: off the bat, or as byes or leg byes.
+function runResult(runs) {
+  const extra = (hitInfo && hitInfo.extra) || null;
+  if (!extra) return { runs, extra, ...describeRuns(runs) };
+  if (runs <= 0) return { runs: 0, extra: null, text: extra === 'legbye' ? 'PAD! NOT OUT' : 'DOT BALL', color: '#cfd8dc' };
+  return { runs, extra, text: extraText(extra, runs), color: '#ffd23f' };
+}
+
 // A swing that found nothing: how early or late, and what suited the ball. cx / cy: the ball as it passes the stumps.
 function showMiss(cx, cy) {
   const hand = batSgn(), relX = (cx - strikerRig.root.position.x) * hand, spin = bowlerKind === 'spin';
@@ -2388,21 +2421,38 @@ function updateCue() {
   hud.cue.classList.toggle('inzone', c.dot >= c.zoneFrom && c.dot <= c.zoneTo);
 }
 
+// v8.18: he used to slide sideways in his crouch after the ball. Now he reaches for a near one, takes one long step to a wider
+// one and dives for the widest (looks only: the sim reads his z, not his x).
+function keeperTakePlan(kz) {
+  const time = Math.max(0, kz - 0.5 - ball.z) / Math.max(1, ball.vz);
+  const atX = ball.x + ball.vx * time;
+  const gap = atX - keeper.mesh.position.x, wide = Math.abs(gap);
+  const kind = wide <= 0.6 ? 'reach' : wide <= 1.6 ? 'step' : 'dive';
+  const move = kind === 'reach' ? 0 : Math.sign(gap) * (wide - (kind === 'step' ? 0.5 : 0.9));
+  return { kind, atX, from: keeper.mesh.position.x, move, t: 0, time: Math.max(kind === 'dive' ? 0.25 : 0.18, time) };
+}
 function stepPass(dt) {
   const kz = keeper.mesh.position.z;
-  const dx = ball.x - keeper.mesh.position.x;
-  keeper.mesh.position.x += Math.max(-6 * dt, Math.min(6 * dt, dx));
-  if (ball.z > kz - 4) { // v7.10: the take follows the ball's height and side
+  const take = passInfo.take || (passInfo.take = keeperTakePlan(kz));
+  take.t += dt;
+  const u = smooth01(take.t / take.time), side = latOf(keeper, take.atX, kz);
+  keeper.mesh.position.x = take.from + take.move * u;
+  if (take.kind === 'dive') {
+    if (keeper.anim.mode !== 'dive') { keeper.anim.setDive(ball.y, side, false, (Math.abs(take.atX - take.from) - 1) / 1.2); keeper.anim.setMode('dive'); }
+  } else if (take.kind === 'step' || ball.z > kz - 4) { // v7.10: the take follows the ball's height and side
+    keeper.anim.setStep(take.kind === 'step' ? Math.sign(side) * u : 0);
     keeper.anim.setCatch(ball.y, latOf(keeper, ball.x, ball.z));
     if (keeper.anim.mode !== 'keeperTake') keeper.anim.setMode('keeperTake');
   }
   if (ball.z >= kz - 0.5 || ball.z > BAT_Z + 30) {
+    const arriving = [ball.vx, ball.vy, ball.vz];
     ball.vx = ball.vy = ball.vz = 0;
-    ball.x = keeper.mesh.position.x; ball.y = 0.95; ball.z = kz - 0.5;
+    keeper.mesh.position.x = take.from + take.move;
+    ball.x = keeper.mesh.position.x + Math.max(-0.5, Math.min(0.5, take.atX - keeper.mesh.position.x)); ball.y = 0.95; ball.z = kz - 0.5;
     sound.bounce(0.5);
     const close = drsOn() && swing.used && !swing.hitDone && !passInfo.wide && Math.abs(passInfo.cx - strikerRig.root.position.x) <= FALSE_REACH;
     if (close && umpireEdge({ edge: false, close: true }, rand)) { // v8.4: a close miss the umpire mistakes for a nick; the batter can review
-      keeper.anim.setMode('keeperTake');
+      if (take.kind !== 'dive') keeper.anim.setMode('keeperTake');
       beginReview({ kind: 'edge', onFieldOut: true, track: trackEdge({ edge: false }), done: (out) => (out
         ? finishDelivery({ runs: 0, wicket: true, extra: null, how: 'caught behind', text: 'CAUGHT BEHIND!', color: RED, where: passInfo.where })
         : finishDelivery({ runs: 0, wicket: false, extra: null, text: 'MISSED!', color: '#cfd8dc', where: passInfo.where })) });
@@ -2419,7 +2469,12 @@ function stepPass(dt) {
       const bye = byeOutcome({ cx: passInfo.cx, speed: ballSpeed, keeperSkill: keeper.skill, noBall: noBallNow, rnd: dbg.byeRnd || rand, factor: dbg.v8off && dbg.v8off.keeper ? 1 : byeFactor(keeperStanceNow) });
       if (bye.runs > 0) {
         showTiming('Keeper misses it', 'bad');
-        finishDelivery({ runs: bye.runs, wicket: false, extra: 'bye', text: extraText('bye', bye.runs), color: '#ffd23f', where: passInfo.where });
+        if (byeRunning()) { // v8.18: it goes on behind him and is chased
+          const vel = byeDeflection({ vel: arriving, cx: passInfo.cx, rnd: dbg.byeRnd || rand });
+          ball.z = kz + 0.4; ball.y = 0.6;
+          keeper.anim.setMode('fumble');
+          startExtra('bye', vel);
+        } else finishDelivery({ runs: bye.runs, wicket: false, extra: 'bye', text: extraText('bye', bye.runs), color: '#ffd23f', where: passInfo.where });
       } else {
         const o = describeRuns(0);
         finishDelivery({ runs: 0, wicket: false, extra: null, text: swing.used ? 'MISSED!' : o.text, color: o.color, where: passInfo.where });
@@ -2615,6 +2670,7 @@ function stepFielding(dt) {
       let da = want - chaser.mesh.rotation.y;
       da = Math.atan2(Math.sin(da), Math.cos(da));
       chaser.mesh.rotation.y += da * Math.min(1, 14 * dt);
+      chaser.anim.snapTurn(); // v8.18: the 14 rad/s turn above is the whole turn; a second, slower ease had him running sideways
       chaser.anim.setPace(chaser.vNow);
       chaser.anim.setMode('run');
       // v7.10: stoop to a ball running along the ground as he closes on it (animation only)
@@ -2628,10 +2684,10 @@ function stepFielding(dt) {
   }
 
   // Batters set off once the ball is clearly through the field.
-  if (!hitInfo.went && hitInfo.time > 0.5) { // (shouldSetOff applies the longer edge delay)
+  if (!hitInfo.went && hitInfo.time > (hitInfo.extra ? 0.2 : 0.5)) { // (shouldSetOff applies the longer edge delay)
     const nearest = Math.min(...allFielders.map((f) => Math.hypot(f.mesh.position.x - ball.x, f.mesh.position.z - ball.z)));
     const sixBound = ball.bounces === 0 && Math.hypot(hitInfo.landing.x, hitInfo.landing.z) > BOUNDARY + 1;
-    if (shouldSetOff({ time: hitInfo.time, nearest, sixBound, edge: !!hitInfo.edge })) { hitInfo.went = true; startRunners(); }
+    if (shouldSetOff({ time: hitInfo.time, nearest, sixBound, edge: !!hitInfo.edge, extra: !!hitInfo.extra })) { hitInfo.went = true; startRunners(); }
   }
 
   const dist0 = Math.hypot(ball.x, ball.z);
@@ -2639,16 +2695,15 @@ function stepFielding(dt) {
   // Boundary
   if (dist0 >= BOUNDARY) {
     const six = ball.bounces === 0;
-    const r = six ? 6 : 4;
-    const o = describeRuns(r);
-    finishDelivery({ runs: r, wicket: false, extra: null, ...o, where: { x: ball.x, z: ball.z } });
+    const r = six && !hitInfo.extra ? 6 : 4;
+    finishDelivery({ wicket: false, ...runResult(r), where: { x: ball.x, z: ball.z } });
     return;
   }
 
   // Catches: each fielder gets one chance per ball, and chances can be dropped.
   // v6.6.2: the chance is rolled at the ball's closest approach (not the moment it first enters his reach, which was its
   // farthest point and inflated the stretch penalty), and a hopeless dive is just a ball that beat him, not a "Dropped!".
-  const inBand = ball.bounces === 0 && ball.y < 2.6 && ball.y > 0.3;
+  const inBand = !hitInfo.extra && ball.bounces === 0 && ball.y < 2.6 && ball.y > 0.3;
   if (inBand) {
     for (const f of allFielders) {
       if (hitInfo.rolled.has(f)) continue;
@@ -2712,6 +2767,7 @@ function stepFielding(dt) {
   // Pick-up after the ball has touched the ground
   if (ball.bounces > 0 && ball.y < 1.0) {
     for (const f of allFielders) {
+      if (f === hitInfo.skip && hitInfo.time < 0.9) continue; // the keeper has to turn round first
       const radius = hitInfo.dived ? (gatherOff() ? 1.4 : stopRadius(chaser.skill, f === chaser)) : 0.9;
       if (Math.hypot(f.mesh.position.x - ball.x, f.mesh.position.z - ball.z) < radius) {
         pickUp(f);
@@ -2734,7 +2790,7 @@ function stepFielding(dt) {
   // Safety timeout
   if (hitInfo.time > 14) {
     dbg.stallTimeouts = (dbg.stallTimeouts || 0) + 1;
-    finishDelivery({ runs: 1, wicket: false, extra: null, text: '1 RUN', color: '#fff', where: { x: ball.x, z: ball.z } });
+    finishDelivery({ wicket: false, ...runResult(1), where: { x: ball.x, z: ball.z } });
   }
 }
 
@@ -2772,7 +2828,7 @@ function pickUp(f) {
   const o0 = { x: ball.x, z: ball.z };
 
   if (!hitInfo.went) { // batters never set off: dot ball
-    const o = describeRuns(0);
+    const o = runResult(0);
     plan = { n: 0, f, t: 0, res: { runs: 0, runOut: false, attempted: 0 }, endAt: 0.5, fp: fp.clone(), where: o0, text: o.text, color: o.color };
     return;
   }
@@ -2798,8 +2854,8 @@ function pickUp(f) {
   });
   const k = runInProgress(res.arrive);
   const who = targetFar === (k % 2 === 1) ? 'striker' : 'nonStriker';
-  if (res.attempted === 0 && runners.active && runners.tau > RUN_REACT + 0.3) abortRunners(); // already mid-pitch: turn back
-  runners.mode = 'plan';
+  if (res.attempted === 0 && runners.active && runners.tau > RUN_REACT) abortRunners(); // already out of the crease: walk back
+  if (runners.mode !== 'return') runners.mode = 'plan'; // v8.18: 'plan' used to overwrite the walk back, so they jumped to the crease
   runners.n = Math.max(res.attempted, 0);
   runners.turn = !!res.turned;
   if (res.turned) showTiming('Turned back', '', 'the fielder was too quick for the extra run');
@@ -2854,7 +2910,7 @@ function stepRun(dt) {
         knockStumps(target, pl.targetFar ? -1 : 1);
         runners.frozen = true;
         finishDelivery({
-          runs: pl.res.runs, wicket: true, extra: null, how: 'run out', runOutWho: pl.who,
+          runs: pl.res.runs, wicket: true, extra: (hitInfo && hitInfo.extra) || null, how: 'run out', runOutWho: pl.who,
           text: pl.dist > 25 ? 'RUN OUT! Direct hit from the deep' : 'RUN OUT!', color: RED, where: { x: 0, z: target.z },
         });
         return;
@@ -2863,8 +2919,7 @@ function stepRun(dt) {
   }
   const runsDone = runners.tau >= runTime(pl.n);
   if (pl.arrived && runsDone) {
-    const o = describeRuns(pl.res.runs);
-    finishDelivery({ runs: pl.res.runs, wicket: false, extra: null, ...o, where: pl.where });
+    finishDelivery({ wicket: false, ...runResult(pl.res.runs), where: pl.where });
   }
 }
 
@@ -3246,7 +3301,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   if (keeper.walk) { // the keeper jogs to his new spot, then settles
     const k = keeper.mesh.position, dz = keeper.home.z - k.z, dx = keeper.home.x - k.x, d = Math.hypot(dx, dz);
     if (d < 0.1) { keeper.walk = false; k.copy(keeper.home); keeper.mesh.rotation.y = Math.atan2(-keeper.home.x, BAT_Z - keeper.home.z); keeper.anim.setRest('crouch'); keeper.anim.setMode('crouch'); }
-    else { const st = Math.min(d, 4.5 * dt); k.x += dx / d * st; k.z += dz / d * st; keeper.mesh.rotation.y = Math.atan2(dx, dz); keeper.anim.snapTurn(); keeper.anim.setPace(4.5); } // v8.9: heading at once, so he does not shuffle sideways while the turn eases
+    else { keeper.walkT += dt; const v = 4.5 * Math.min(1, keeper.walkT / 0.35), st = Math.min(d, v * dt); k.x += dx / d * st; k.z += dz / d * st; keeper.mesh.rotation.y = Math.atan2(dx, dz); keeper.anim.snapTurn(); keeper.anim.setPace(v); } // v8.9: heading at once, so he does not shuffle sideways while the turn eases
   }
   for (const f of allFielders) { f.anim.setAlert(bowlerComing); f.anim.update(dt, ballLive ? ballVec : (celebrating ? centreLook : batterLook)); }
   // v7.10: a stumping is made at the stumps: the keeper steps up to them as he sweeps the bails (his position is not used after a wicket)

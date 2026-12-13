@@ -62,5 +62,5 @@ test('outro camera orbits at a safe distance; intro stages advance', () => {
     const c = outroCamera(t);
     assert.ok(Math.hypot(c.pos[0], c.pos[2]) > 8 && c.pos[1] > 1.5);
   }
-  assert.deepEqual([introStage(0), introStage(4), introStage(9), introStage(12), introStage(15)], ['title', 'cards', 'weather', 'batters', 'play']);
+  assert.deepEqual([introStage(0), introStage(2.5), introStage(5), introStage(7), introStage(9)], ['title', 'cards', 'weather', 'batters', 'play']);
 });
