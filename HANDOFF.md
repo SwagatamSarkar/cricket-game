@@ -7,18 +7,18 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-13)
-- Version label v8.11.0. Unversioned v8.12 to v8.15 work is on `main` and live. Version bump not asked for.
-- **v8.16 on `feature/v8.16`, not merged:** the deploy gate (with a skip box for urgent fixes), Node 24 actions, timing in milliseconds on every hit, suited shots after a poor one, and `third-party-notices.md` in the build (Three.js). CHANGELOG has the details.
-- **Not seen for v8.16:** hand-play; the deploy gate itself, which first runs when it reaches `main`.
-- **v8.15 (merged at his request, 2026-12-13):** two-tier profiles for the 30 large and huge roofed grounds (item 5 of the old roadmap), cut scenes kept at the Broadcast distance, the "Get ready" card closes itself after 5 s, pitch wear off by default (Rules setting), balance baseline re-recorded. CHANGELOG has the details.
-- Sego hand-played v8.15 (2026-12-13): all fine. Not reported on: the v8.13 bug-report button and replay window.
-- Sego hand-played v8.14 (2026-12-13): all fine.
+- Version label v8.11.0. Unversioned v8.12 to v8.16 work is on `main`. Version bump not asked for.
+- **v8.16 (merged at his request, 2026-12-13):** the deploy gate, Node 24 actions, timing in milliseconds on every hit with suited shots after a poor one (`src/suited.js`), and `third-party-notices.md` in the build (Three.js). CHANGELOG has the details.
+- **Check first:** the v8.16 merge was the gate's first run. `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` (about 12 minutes). If it failed, the live site still has v8.15.
+- **Not hand-played:** v8.16. Look for: whether the three readout lines are readable in 2.6 s and the suggestions make sense.
+- **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
+- Sego hand-played v8.15 and v8.14 (2026-12-13): all fine. Not reported on: the v8.13 bug-report button and replay window.
 - Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), the last match log, tutorial seen. Clearing site data removes all of it.
 
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.16.
-1. **One-over challenges.**
-2. **Series mode** with export and import of the save. Championship mode comes later (noted in `PROJECT_STATE.md`).
+1. **One-over challenges** ("15 off the over", "two yorkers"), seeded: a challenge can be replayed and passed or failed. 0.5 to 1 session.
+2. **Series mode** (best of 3 or 5) with export and import of the save, including the win/loss record. Championship mode comes later (noted in `PROJECT_STATE.md`).
 
 He also wants the player figures improved (item 9 by cost).
 
@@ -32,7 +32,7 @@ He also wants the player figures improved (item 9 by cost).
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
-- No licence file (Sego, 2026-12-12).
+- No licence file (Sego, 2026-12-12). Options were laid out again on 2026-12-13 (keep none, PolyForm Noncommercial, MIT); he asked only for the Three.js notice, so the project stays without one.
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).
 - Cut scenes show players only from far (Sego, 2026-12-13): the player graphics do not hold up close.

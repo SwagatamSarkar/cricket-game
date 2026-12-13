@@ -82,7 +82,7 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 - Every match is seeded and logged (`?seed=N`; `?replay=last` plays the last match back exactly). Graphics quality: Auto, Low, Standard or High (`?quality=`).
 
 ## Share it (GitHub Pages)
-The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from any folder, and `.github/workflows/pages.yml` deploys it.
+The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from any folder, and `.github/workflows/pages.yml` deploys it after the tests, build, smoke run and determinism pass (about 12 minutes; a manual run has a box to skip the browser checks).
 1. Create an empty GitHub repo named `cricket-game` (no README) and, in this folder: `git init -b main`, `git add .`, `git commit -m "Arcade Cricket"`, `git remote add origin https://github.com/<you>/cricket-game.git`, `git push -u origin main`.
 2. In the repo: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
 3. Each push to `main` runs the tests, builds and publishes to `https://<you>.github.io/cricket-game/` (this repo: https://swagatamsarkar.github.io/cricket-game/). You can also run it by hand from the Actions tab.

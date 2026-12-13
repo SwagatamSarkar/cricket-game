@@ -1,7 +1,7 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.11.0, plus unreleased v8.12 and v8.13 work on `main` (six franchise leagues, sixteen grounds, the safety net, the bug-report button and README screenshots). Live build: https://swagatamsarkar.github.io/cricket-game/
-**Last updated:** 2026-12-12. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
+**Current version:** v8.11.0, plus unversioned v8.12 to v8.16 work on `main` (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
 
@@ -30,6 +30,7 @@
 | `src/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; `main.js` changes `state` only through `setState`. |
 | `src/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
 | `src/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
+| `src/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
 | `src/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence). Pure. |
 | `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
 | `src/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
@@ -123,7 +124,7 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
 Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-**Just built (v8.16, on `feature/v8.16`, not hand-played):** the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
+**Just built (v8.16, on `main`, not hand-played):** the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
 
 | # | Item | Done when | Cost |
 | --- | --- | --- | --- |
