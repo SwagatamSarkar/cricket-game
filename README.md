@@ -23,7 +23,7 @@ While it is still on screen, press **H**, then **Copy bug report**, paste the te
 - `QUICKSTART.md`: install, run, debug hooks, tools
 - `CHANGELOG.md`: version history, newest first
 - `ASSET_MANIFEST.md`: every shipped asset and its licence status
-- `LICENSE`: PolyForm Noncommercial 1.0.0
+- `LICENSE`: all rights reserved
 
 ## Run it
 
@@ -96,7 +96,7 @@ The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from 
 ## Credits and licences
 
 - No third-party model or file ships: the players, stadiums, crowd, skylines, kit and sound are all generated in code (v8.6 removed the unverified Xbot model; see `ASSET_MANIFEST.md`).
-- Licence: [PolyForm Noncommercial 1.0.0](LICENSE). You may use, copy and change the game for non-commercial purposes; you may not sell it. Three.js and Vite keep their own licences; the build publishes the notices of what it bundles in `third-party-notices.md`.
+- Licence: [all rights reserved](LICENSE). You may play the published game; you may not copy, change, redistribute or sell it without written consent. Three.js and Vite keep their own licences; the build publishes the notices of what it bundles in `third-party-notices.md`.
 
 ## Layout
 

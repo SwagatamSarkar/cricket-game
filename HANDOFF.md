@@ -32,7 +32,7 @@ He also wants the player figures improved (item 9 by cost).
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
-- Licence: PolyForm Noncommercial 1.0.0 (Sego, 2026-12-13; replaces the earlier no-licence choice).
+- Licence: all rights reserved, because he has other games in mind (Sego, 2026-12-13; replaces PolyForm Noncommercial, which v8.17.0 shipped with).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).
 - Cut scenes show players only from far (Sego, 2026-12-13): the player graphics do not hold up close.

@@ -3,7 +3,7 @@
 **Current version:** v8.17.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
-**Owner:** Sego. A hobby project, licensed PolyForm Noncommercial 1.0.0 (`LICENSE`). All players are fictional; no real names, likenesses or logos.
+**Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`; skip `docs/archive/` unless you need history.
