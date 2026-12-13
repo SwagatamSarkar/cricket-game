@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSIST, assistOf, forgiveT, contactTiming, gradeTiming, missCall, heldRecently, cueLayout } from '../src/timing.js';
+import { ASSIST, assistOf, forgiveT, contactTiming, gradeTiming, missCall, heldRecently, cueLayout, contactMs, withMs } from '../src/timing.js';
 
 test('assist gets looser as difficulty gets easier', () => {
   assert.ok(ASSIST.easy.accept > ASSIST.medium.accept && ASSIST.medium.accept > ASSIST.hard.accept);
@@ -70,4 +70,17 @@ test('computeShot edge parameters make edges rarer for the assisted human', () =
 });
 test('assist difficulty tables define edge params', () => {
   for (const k of ['easy', 'medium', 'hard']) assert.ok(ASSIST[k].edgeFrom >= 0.5 && ASSIST[k].edgeMax <= 0.55);
+});
+
+test('contact timing is shown in milliseconds, early negative', () => {
+  assert.equal(contactMs(-1, 25), -40);
+  assert.equal(contactMs(0.5, 25), 20);
+  assert.equal(contactMs(1, 0), null);
+  assert.equal(withMs('Good, a touch late', 35), 'Good · 35 ms late');
+  assert.equal(withMs('Early', -80), 'Early by 80 ms');
+  assert.equal(withMs('Mistimed: too early', -95), 'Mistimed · 95 ms early');
+  assert.equal(withMs('Perfect timing!', -6), 'Perfect timing! · 6 ms early');
+  assert.equal(withMs('Edged', 40), 'Edged · 40 ms late');
+  assert.equal(withMs('Perfect timing!', 0), 'Perfect timing! · on the button');
+  assert.equal(withMs('Late', null), 'Late');
 });

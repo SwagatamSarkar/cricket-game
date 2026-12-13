@@ -1,7 +1,7 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.11.0, plus unreleased v8.12 and v8.13 work on `main` (six franchise leagues, sixteen grounds, the safety net, the bug-report button and README screenshots). Live build: https://swagatamsarkar.github.io/cricket-game/
-**Last updated:** 2026-12-12. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
+**Current version:** v8.11.0, plus unversioned v8.12 to v8.16 work on `main` (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
 
@@ -30,6 +30,7 @@
 | `src/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; `main.js` changes `state` only through `setState`. |
 | `src/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
 | `src/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
+| `src/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
 | `src/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence). Pure. |
 | `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
 | `src/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
@@ -123,12 +124,10 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
 Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-**Just built (v8.15, not hand-played):** two-tier profiles for the 30 large and huge roofed grounds; cut scenes at the Broadcast distance; the "Get ready" card closes itself; pitch wear off by default with a menu switch. Balance baseline re-recorded with wear off: Hard AI edges 0.9 to 1.5% against 8.4% for the test bot, Medium AI boundaries 24%.
+**Just built (v8.16, on `main`, not hand-played):** the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
 
 | # | Item | Done when | Cost |
 | --- | --- | --- | --- |
-| 1 | **Deploy gate**: `pages.yml` runs the smoke and determinism checks before it publishes; move the remaining Node 20 actions up (`configure-pages`, `deploy-pages`, `upload-artifact`, and check `upload-pages-artifact`) | a failing browser check blocks a deploy | 0.25 |
-| 2 | **Timing in milliseconds on every hit** (misses already show it), with which shots suited that ball | the timing bar readout shows how early or late | 0.25 |
 | 3 | **One-over challenges** ("15 off the over", "two yorkers"), seeded | a challenge can be replayed and passed or failed | 0.5 to 1 |
 | 4 | **Series mode** (Sego, 2026-12-13; the win/loss record is already saved, include it in the export): best of 3 or 5 against one team, a series score, a ground for each match and a winner's card; progress saved in the browser between matches, with **export and import** of it as a text code (Sego, 2026-12-13: clearing site data would otherwise lose it; championship mode reuses this) | a series survives a reload, can be moved to another browser with the code, and ends with a winner | 0.5 to 1 |
 | 5 | **Sim the over or the innings** | the result is the same kind of score as playing it | 0.5 to 1 |

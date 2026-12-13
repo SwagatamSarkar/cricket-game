@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (v8.16): deploy gate and timing in milliseconds (2026-12-13)
+- **Deploy gate:** `pages.yml` now calls `checks.yml` and publishes only after tests, build, the smoke run and both determinism runs pass. A deploy takes about 12 minutes (was 25 seconds). For an urgent fix: Run workflow on `main` and tick **Skip the browser checks**. Balance warnings stay on pull requests.
+- **Actions on Node 24:** `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`, `upload-artifact@v7`.
+- **Timing in milliseconds on every hit** you play, as misses already showed ("Good · 35 ms late"). Also shown when you are bowled swinging.
+- **Suited shots** after a poor hit (early, late, mistimed, edged, wrong length) or a miss: a third line such as "Suited: cover drive (D)", "defend (S)", "leave it alone" or "step down (Shift)" against spin, with keys mirrored for left-handers. Each comes from the game's own shot picker (`src/suited.js`). No advice on a full toss.
+- Display only: the simulation and balance are unchanged.
+- **Third-party notices:** the build writes `third-party-notices.md` beside the game with the Three.js MIT notice, which the published bundle did not carry (`build.license` in `vite.config.js`). The project itself still has no licence file.
+
 ## Unreleased (v8.15): two-tier grounds and play notes (2026-12-13)
 - **Two tiers on 30 more grounds** (every large or huge roofed ground, plus the London and Kolkata pilots): stands with stairways, an upper deck that overhangs, a trussed roof, lattice floodlight towers, a framed big screen, dugouts, camera towers and boundary cushions in the ground's colour. No signature buildings. Each keeps its own roof: partial roofs stay partial, rings and sails stay rings and sails. The rule is `derivedProfile` in `src/groundprofile.js`. `?flat` shows the single ring.
 - The small pavilion box inside Nottingham and Port of Spain is gone with their single ring.

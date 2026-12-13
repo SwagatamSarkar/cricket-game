@@ -7,18 +7,18 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-13)
-- Version label v8.11.0. Unversioned v8.12 to v8.15 work is on `main` and live. Version bump not asked for.
-- **v8.15 (merged at his request, 2026-12-13):** two-tier profiles for the 30 large and huge roofed grounds (item 5 of the old roadmap), cut scenes kept at the Broadcast distance, the "Get ready" card closes itself after 5 s, pitch wear off by default (Rules setting), balance baseline re-recorded. CHANGELOG has the details.
-- **Not hand-played.** Also not seen: frame rate on the M2, the match-end camera by eye, most of the 30 grounds close up, the v8.13 bug-report button and replay window.
-- Sego hand-played v8.14 (2026-12-13): all fine.
+- Version label v8.11.0. Unversioned v8.12 to v8.16 work is on `main`. Version bump not asked for.
+- **v8.16 (merged at his request, 2026-12-13):** the deploy gate, Node 24 actions, timing in milliseconds on every hit with suited shots after a poor one (`src/suited.js`), and `third-party-notices.md` in the build (Three.js). CHANGELOG has the details.
+- **Check first:** the v8.16 merge was the gate's first run. `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` (about 12 minutes). If it failed, the live site still has v8.15.
+- **Not hand-played:** v8.16. Look for: whether the three readout lines are readable in 2.6 s and the suggestions make sense.
+- **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
+- Sego hand-played v8.15 and v8.14 (2026-12-13): all fine. Not reported on: the v8.13 bug-report button and replay window.
 - Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), the last match log, tutorial seen. Clearing site data removes all of it.
 
 ## Next: start here
-The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.15.
-1. **Deploy gate** and the remaining Node 20 actions (`configure-pages@v5`, `deploy-pages@v4`, `upload-artifact@v4`; check `upload-pages-artifact@v3`).
-2. **Timing in milliseconds** on every hit.
-3. **One-over challenges.**
-4. **Series mode** with export and import of the save. Championship mode comes later (noted in `PROJECT_STATE.md`).
+The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.16.
+1. **One-over challenges** ("15 off the over", "two yorkers"), seeded: a challenge can be replayed and passed or failed. 0.5 to 1 session.
+2. **Series mode** (best of 3 or 5) with export and import of the save, including the win/loss record. Championship mode comes later (noted in `PROJECT_STATE.md`).
 
 He also wants the player figures improved (item 9 by cost).
 
@@ -32,7 +32,7 @@ He also wants the player figures improved (item 9 by cost).
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
-- No licence file (Sego, 2026-12-12).
+- No licence file (Sego, 2026-12-12). Options were laid out again on 2026-12-13 (keep none, PolyForm Noncommercial, MIT); he asked only for the Three.js notice, so the project stays without one.
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).
 - Cut scenes show players only from far (Sego, 2026-12-13): the player graphics do not hold up close.
@@ -41,8 +41,8 @@ He also wants the player figures improved (item 9 by cost).
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
-- Not yet played: v8.15; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
-- Fine: v8.14 (2026-12-13), tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
+- Not yet played: v8.16; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
+- Fine: v8.15 and v8.14 (2026-12-13), tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never confirmed: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?).
 - Parked by him: the chasing AI not slogging. Hard AI boundary share was unparked 2026-12-12.
@@ -78,5 +78,6 @@ He also wants the player figures improved (item 9 by cost).
 - For ground screenshots use `tools/venues.cjs` (`IDS=a,b`, pass an existing output folder); it waits for the run-up. A screenshot taken right after `__cricket.start` is black.
 - `tools/balance.cjs` counts a match as unfinished after 240 s of wall time: do not run other browser work beside it.
 - A headless match passes the result cut scene in a few frames; catch it from `dbg.afterTick`, not by polling.
+- A deploy waits for the browser checks (about 12 minutes); a newer push to `main` cancels the older run.
 - A failed Pages deploy needs a fresh run (Run workflow on `main`), never "Re-run jobs".
 - Use `?quality=standard` for screenshots; `?flat` is the look A/B switch.

@@ -50,6 +50,21 @@ export function gradeTiming(t, { mishit = false, edge = false } = {}) {
   return { label: t < 0 ? 'Early' : 'Late', tone: 'ok' };
 }
 
+// v8.16: milliseconds early (negative) or late (positive) at the moment of contact. dz = ball.z - contactZ, vz = ball speed.
+export function contactMs(dz, vz) {
+  return Number.isFinite(dz) && vz > 0 ? Math.round(dz / vz * 1000) : null;
+}
+// The label after a hit with the milliseconds in it; the words that only said "early" or "late" give way to the number.
+export function withMs(label, ms) {
+  if (ms == null) return label;
+  const n = Math.abs(ms), side = ms < 0 ? 'early' : 'late';
+  const by = n === 0 ? 'on the button' : `${n} ms ${side}`;
+  if (label.startsWith('Good')) return `Good · ${by}`;
+  if (label === 'Early' || label === 'Late') return n === 0 ? label : `${label} by ${n} ms`;
+  if (label.startsWith('Mistimed')) return `Mistimed · ${by}`;
+  return `${label} · ${by}`;
+}
+
 // Why a swing found nothing. zAtStart = ball z when the swing began, vz = ball speed toward
 // the bat (m/s), swingMid = seconds from swing start to the middle of its active phase.
 export function missCall({ zAtStart, vz, contactZ, swingMid = SWING_CONTACT }) {

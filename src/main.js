@@ -1,4 +1,5 @@
-import { assistOf, SWING_CONTACT, contactTiming, gradeTiming, missCall, heldRecently, cueLayout } from './timing.js';
+import { assistOf, SWING_CONTACT, contactTiming, gradeTiming, missCall, heldRecently, cueLayout, contactMs, withMs } from './timing.js';
+import { suitedShots, suitedText } from './suited.js';
 import * as THREE from 'three';
 import { Innings, BattingOrder } from './rules.js';
 import { isLeft, sideSign, mirrorField } from './hand.js';
@@ -738,13 +739,13 @@ function showBanner(text, color = '#fff', sub = '') {
   hud.banner.classList.add('show');
   bannerTimer = resultTimeNow() - 0.3;
 }
-function showTiming(text, tone = '', why = '') {
+function showTiming(text, tone = '', why = '', suited = '') {
   hud.timing.textContent = text;
-  if (why) { const w = document.createElement('small'); w.textContent = why; hud.timing.appendChild(w); }
+  for (const line of [why, suited]) if (line) { const w = document.createElement('small'); w.textContent = line; hud.timing.appendChild(w); }
   hud.timing.dataset.tone = tone;
   hud.timing.classList.add('show');
   clearTimeout(showTiming.h);
-  showTiming.h = setTimeout(() => hud.timing.classList.remove('show'), 1800);
+  showTiming.h = setTimeout(() => hud.timing.classList.remove('show'), suited ? 2600 : 1800);
 }
 // Lower-third strips (new batter, end of over); queued so two in a row both get seen.
 const lowerQueue = [];
@@ -2227,7 +2228,7 @@ function physicsStep(dt) {
         if (!ct.hit && !(dbg.v8off && dbg.v8off.mistime)) strikerRig.setFlaw(flawFor({ t: Math.sign(ct.x || 0.001), miss: true })); // v8.2: beaten: off balance, a look round at the keeper
         if (ct.hit && ball.y > 0.12 && ball.y < 2.0 && Math.abs(ball.x) < 1.4) {
           swing.hitDone = true;
-          registerHit(ct.t);
+          registerHit(ct.t, contactMs(ball.z - contactZ, ball.vz));
           return;
         }
       }
@@ -2270,17 +2271,12 @@ function physicsStep(dt) {
       const cy = prev.y + (ball.y - prev.y) * f;
       const where = { x: 0, z: BAT_Z };
       if (swing.used && !swing.hitDone && swing.ai && !(dbg.v8off && dbg.v8off.mistime)) strikerRig.setFlaw(flawFor({ t: ai && ai.plan.t < 0 ? -0.5 : 0.5, miss: true })); // v8.2
+      if (swing.used && !swing.hitDone && !swing.ai && userBatting) showMiss(cx, cy);
       if (Math.abs(cx) < STUMP_HALF_WIDTH + BALL_R * 0.6 && cy < STUMP_HEIGHT) {
         knockStumps(nearStumps, 1);
         finishDelivery({ runs: 0, wicket: true, extra: null, how: 'bowled', text: 'BOWLED!', color: RED, where });
       } else {
         // the keeper collects it (and may stump a batter who has stepped out)
-        if (swing.used && !swing.hitDone && !swing.ai && userBatting) {
-          const mc = missCall({ zAtStart: swing.zStart, vz: swing.vzStart, contactZ: CONTACT_Z - swing.advanceDist });
-          const mw = explainShot({ band: swing.band, foot: swing.foot, fit: swing.fit, skill: swing.skill, timingKind: mc.side < 0 ? 'early' : 'late' });
-          const tip = practiceOn && coach.enabled ? tipOf(coach.bat({ missSide: mc.side, pitchLen, aim: swing.aim * batSgn(), ballX: (cx - strikerRig.root.position.x) * batSgn(), fit: swing.fit, spin: bowlerKind === 'spin', defend: swing.defend, loft: swing.loft })) : '';
-          showTiming(`Missed · ${mc.label}`, 'bad', joinWhy(mw && mw.tone === 'bad' ? mw.text : '', tip));
-        }
         passInfo = { wide: Math.abs(cx) > WIDE_LINE, where, cx };
         setState('pass');
         stateTime = 0;
@@ -2291,6 +2287,15 @@ function physicsStep(dt) {
   } else if (state === 'hit') {
     stepFielding(dt);
   }
+}
+
+// A swing that found nothing: how early or late, and what suited the ball. cx / cy: the ball as it passes the stumps.
+function showMiss(cx, cy) {
+  const hand = batSgn(), relX = (cx - strikerRig.root.position.x) * hand, spin = bowlerKind === 'spin';
+  const mc = missCall({ zAtStart: swing.zStart, vz: swing.vzStart, contactZ: CONTACT_Z - swing.advanceDist });
+  const mw = explainShot({ band: swing.band, foot: swing.foot, fit: swing.fit, skill: swing.skill, timingKind: mc.side < 0 ? 'early' : 'late' });
+  const tip = practiceOn && coach.enabled ? tipOf(coach.bat({ missSide: mc.side, pitchLen, aim: swing.aim * hand, ballX: relX, fit: swing.fit, spin, defend: swing.defend, loft: swing.loft })) : '';
+  showTiming(`Missed · ${mc.label}`, 'bad', joinWhy(mw && mw.tone === 'bad' ? mw.text : '', tip), suitedText(suitedShots({ pitchLen, ballY: cy, ballX: relX, spin }), hand));
 }
 
 function updateCue() {
@@ -2418,7 +2423,7 @@ function renderDrsInfo() {
   e.textContent = `Review ${dots(drsLeft.bat)} bat · ${dots(drsLeft.field)} field`;
 }
 
-function registerHit(t) {
+function registerHit(t, ms = null) { // ms: your own timing, shown in the readout
   if (typeof dbg.hitT === 'number') t = dbg.hitT; // debugging aid: force the timing of the next hits
   const hsg = batSgn();
   const relX = (ball.x - strikerRig.root.position.x) * hsg; // batter-relative: + = his off side
@@ -2479,9 +2484,11 @@ function registerHit(t) {
   const g = gradeTiming(t, { mishit: shot.mishit, edge: shot.edge });
   const moveWhy = bowlerKind === 'spin' ? 'turn' : Math.abs(variation.swing || 0) > 0 ? 'swing' : 'seam';
   const why = explainShot(shot); // v8.0: why it worked or failed (footwork, length, strengths, the kind of mishit)
-  const head = shot.edge ? `Edge! · ${shot.edgeKind === 'movement' ? `beaten by ${moveWhy}` : g.label}` : shot.mishit && shot.mishitKind ? `${shot.label} · ${shot.mishitKind}` : `${shot.label} · ${g.label}`;
+  const head = shot.edge ? `Edge! · ${shot.edgeKind === 'movement' ? withMs(`beaten by ${moveWhy}`, ms) : withMs(g.label, ms)}` : shot.mishit && shot.mishitKind ? `${shot.label} · ${withMs(shot.mishitKind, ms)}` : `${shot.label} · ${withMs(g.label, ms)}`;
+  const poor = !swing.ai && (shot.edge || shot.mishit || g.tone === 'ok' || (why && why.tone === 'bad'));
+  const suited = poor ? suitedText(suitedShots({ pitchLen, ballY: ball.y, ballX: relX, spin: bowlerKind === 'spin' }), hsg) : '';
   const tip = practiceOn && coach.enabled && !swing.ai ? tipOf(coach.bat({ t, pitchLen, aim: swing.aim * batSgn(), ballX: relX, fit: shot.fit, spin: bowlerKind === 'spin', defend: swing.defend, loft: swing.loft })) : '';
-  showTiming(head, why && why.tone === 'bad' && g.tone === 'ok' ? 'bad' : g.tone, joinWhy(why ? why.text : '', tip));
+  showTiming(head, why && why.tone === 'bad' && g.tone === 'ok' ? 'bad' : g.tone, joinWhy(why ? why.text : '', tip), suited);
 }
 
 // v7.10: sideways offset (m, + = the fielder's left) of a world point from where he stands and faces; animation only
