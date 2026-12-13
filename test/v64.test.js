@@ -71,7 +71,7 @@ test('home screen text and cards', () => {
   assert.equal(setupSummary({ user: 'IND', opp: 'AUS', overs: 5, difficulty: 'medium' }, (d) => d[0].toUpperCase() + d.slice(1)), 'IND v AUS · 5 overs · Medium');
   assert.equal(setupSummary({ user: 'ENG', opp: 'PAK', overs: 1, difficulty: 'hard' }), 'ENG v PAK · 1 over · hard');
   const ids = MODE_CARDS.map((c) => c.id);
-  assert.deepEqual(ids, ['quick', 'nets-bat', 'nets-bowl', 'controls', 'settings']);
+  assert.deepEqual(ids, ['quick', 'nets-bat', 'nets-bowl', 'challenges', 'controls', 'settings']);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(MODE_CARDS.every((c) => c.title && c.blurb));
 });

@@ -1,6 +1,7 @@
 import { teamsOf, teamById, makeRoster, flagDataURL, LEAGUES, LEAGUE_LABEL, normalizeLeague, leagueOf, homeGroundOf, currentTeamId } from './teams.js';
 import { VERSION_LABEL } from './version.js';
 import { DIFFICULTY_IDS, difficultyOf, winPercent } from './match.js';
+import { CHALLENGES, goalText } from './challenges.js';
 import { nextScreen, menuKeyAction, splashModel, setupSummary, MODE_CARDS } from './screens.js';
 import { QUALITY_SETTINGS, QUALITY_LABEL } from './quality.js';
 import { VENUES, venueById, normalizeVenue, groupVenues, continentOf } from './venues.js';
@@ -43,7 +44,7 @@ import { COMMENTARY_SETTINGS, COMMENTARY_LABEL, normalizeCommentary } from './co
 import { canFade, normalizeFade } from './daynight.js';
 import { groundReport, squadReport, OPTION_HELP, weatherHelp, tipAt, TIPS } from './menuinfo.js';
 
-export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
+export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, onChallenge, getProgress, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
   const root = document.getElementById('menu');
   const saved = store.get() || {};
   // v8.6: International or franchise sides (v8.12: three franchise leagues); both teams come from the chosen league (saved settings from before it are international)
@@ -79,6 +80,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     quick: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14"/><path d="M13 17c6 3 6 11 0 14M35 17c-6 3-6 11 0 14"/></svg>',
     'nets-bat': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
     'nets-bowl': '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="30" r="9"/><path d="M8 12l12 8M6 22l10 4M12 5l6 11"/></svg>',
+    challenges: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><circle cx="24" cy="24" r="2"/></svg>',
     controls: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="14" width="38" height="22" rx="4"/><path d="M12 22h4M20 22h4M28 22h4M16 29h16"/></svg>',
     settings: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14h32M8 24h32M8 34h32"/><circle cx="17" cy="14" r="3.5"/><circle cx="31" cy="24" r="3.5"/><circle cx="21" cy="34" r="3.5"/></svg>',
   };
@@ -106,7 +108,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
             <div class="q-teams"><img id="m-q-a" alt="" /><span>v</span><img id="m-q-b" alt="" /></div>
             <div class="q-info"><span class="mt">Quick match</span><span class="q-sum" id="m-q-sum"></span></div>
             <div class="q-btns"><div id="m-qleague" class="seg" role="group" aria-label="Team type"></div><select id="m-qvenue" class="sel venue-sel" aria-label="Ground"></select><button id="m-play" class="play">Play match <kbd>Space</kbd></button><button id="m-setup" class="seg-btn">Change setup</button></div>
-          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
+          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
         </div>
         <div id="m-record" class="rec"></div>
       </section>
@@ -166,6 +168,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
           <div class="sumtext"><div id="m-sum" class="sum"></div><button type="button" id="m-tip" class="tipline" title="Next tip"></button></div>
           <button id="m-play2" class="play">Play match <kbd>Space</kbd></button>
         </footer>
+      </section>
+      <section class="scr scr-challenges">
+        <div class="shead"><button class="back" id="m-back-challenges">&larr; Back</button><h1>One-over challenges</h1></div>
+        <div id="m-chlist" class="chlist"></div>
       </section>
       <section class="scr scr-settings">
         <div class="shead"><button class="back" id="m-back-settings">&larr; Back</button><h1>Settings</h1></div>
@@ -478,6 +484,19 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     const m = bannerModel({ userName: teamById(cfg.user).name, oppName: teamById(cfg.opp).name, venue: v, time: cfg.time, weatherLabel: w ? w.label : '', overs: cfg.overs });
     $('#m-banner').innerHTML = `<div class="bn-t"><i style="background:#${(teamById(cfg.user).primary || 0x2e9e5b).toString(16).padStart(6, '0')}"></i><b>${m.title}</b></div><div class="bn-w">${m.where}</div><div class="bn-s">${m.sub}</div>`;
   }
+  function renderChallenges() {
+    const done = getProgress ? getProgress() : {};
+    const row = (ch) => {
+      const e = done[ch.id];
+      return `<button type="button" class="ch${e && e.passed ? ' done' : ''}" data-id="${ch.id}"><b>${ch.title}</b><span>${goalText(ch)}</span>` +
+        `<i>${difficultyOf(ch.difficulty).label}<br />${e ? (e.passed ? 'Passed' : `${e.tries} ${e.tries === 1 ? 'try' : 'tries'}`) : 'Not tried'}</i></button>`;
+    };
+    $('#m-chlist').innerHTML = [['bat', 'Batting'], ['bowl', 'Bowling']].map(([role, label]) => `<h2>${label}</h2>` + CHALLENGES.filter((ch) => ch.role === role).map(row).join('')).join('');
+  }
+  $('#m-chlist').onclick = (e) => {
+    const b = e.target.closest('.ch'); if (!b) return;
+    sound?.init(); sound?.ui(true); persist(); onChallenge?.(b.dataset.id);
+  };
   const renderHome = () => {
     renderBanner();
     const a = $('#m-q-a'), b2 = $('#m-q-b');
@@ -493,9 +512,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     root.dataset.screen = screen;
     document.body.classList.toggle('splashing', screen === 'splash');
     if (screen === 'home') { renderHome(); renderRecord(); }
+    if (screen === 'challenges') renderChallenges();
     if (screen !== 'splash') cancelAnimationFrame(splashRaf);
   };
-  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } };
+  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } if (screen === 'challenges') renderChallenges(); };
   const splashLetters = [...root.querySelectorAll('.sp-l')];
   function splashFrame(now) {
     if (screen !== 'splash') return;
@@ -514,6 +534,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   $('#m-splash').addEventListener('click', () => { if (splashDone) { sound?.init(); sound?.ui(true); go('continue'); } });
   $('#m-setup').onclick = () => { sound?.init(); sound?.ui(); go('setup'); };
   $('#m-settings').onclick = () => { sound?.init(); sound?.ui(); go('settings'); };
+  $('#m-challenges').onclick = () => { sound?.init(); sound?.ui(); go('challenges'); };
+  $('#m-back-challenges').onclick = () => { sound?.ui(); go('back'); };
   $('#m-back-setup').onclick = () => { sound?.ui(); go('back'); };
   $('#m-back-settings').onclick = () => { sound?.ui(); go('back'); };
 

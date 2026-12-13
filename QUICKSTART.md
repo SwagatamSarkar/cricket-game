@@ -3,7 +3,7 @@
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/cricket-game/
 Two-tier grounds: London and Kolkata by hand (`PROFILES`), other large and huge roofed grounds derived (`derivedProfile`), both in `src/groundprofile.js`; shots with `VENUE=kolkata TIMES=day,night node tools/lookshots.cjs <outdir>` (needs `npx vite preview --port 5199`).
 
-Requires Node 20+ (tested on Node 22) and a modern browser (Chrome/Edge recommended).
+Requires Node 20.19+ or 22.12+ (tested on Node 22) and a modern browser (Chrome/Edge recommended).
 
 ```
 cd cricket-game
@@ -20,14 +20,17 @@ Other commands:
 | `npm run preview` | Serve the production build locally |
 
 ## Playing
-1. Pick a league (International, or Indian, Australian, English, Caribbean, South African or New Zealand T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day. Your record is shown on this screen.
+1. Pick a league (International, or Indian, Australian, English, Caribbean, South African or New Zealand T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day (**Change setup**). Your record is shown on the home screen.
    **Ball marker** (On by default; also switched in the H panel during play) shows where the ball will bounce when you bat, and your target and spread when you bowl. **Motion: Reduced** halves camera shake and flashes.
 2. Press **Play match** or Space. **Toss:** call heads (**1**) or tails (**2**). If you win, choose bat (**1**) or bowl (**2**); if the AI wins it chooses.
 3. **Batting** (first or second): swing with **Space** or click when the ball arrives. Hold **W** to loft, hold **A/D** to aim leg/off. Early timing goes leg side, late goes off side. Hold **S** to defend, hold **Shift** to step down the pitch (power, but you can be stumped). After each ball the readout shows how many milliseconds early or late you were, and after a poor one which shots suited it.
 4. **Bowling** (the AI bats): before each ball pick a line with **A/D** (Leg, Middle, Off) and a length with **S/W** (Yorker, Full, Good, Short), or click the buttons; a ring on the pitch shows the target. Press **Space** to bowl. Your bowler's BWL rating and the difficulty decide how far the ball strays.
-   **v8.1:** pace bowlers also choose the ball with **Z** (stock, away, in, cutter, slower) and how much it does with **X**; spinners choose stock, arm ball or wrong'un and the amount of spin the same way. A bigger swing or a slower ball strays further from your line and only works at the right length. After each ball a verdict and the landing spot against your aim appear, and a hint about the batter shows under the meter. **F** sets your field (Auto, Attack, Balanced, Defend, Death). **v8.1.1:** a line under the meter shows the ground's conditions for your bowler (for example `Overcast · Swing +14%`) and a **Set-up** indicator (three pips) names the next ball that would gain most (`pitch it up now`, `switch from outside off`, `the slower ball`); the verdict says when a set-up or the conditions helped. The Weather option in the setup footer is limited to what the ground allows.
+   **v8.1:** pace bowlers also choose the ball with **Z** (stock, away, in, cutter, slower) and how much it does with **X**; spinners choose stock, arm ball or wrong'un and the amount of spin the same way. A bigger swing or a slower ball strays further from your line and only works at the right length. After each ball a verdict and the landing spot against your aim appear, and a hint about the batter shows under the meter. **F** sets your field (Auto, Attack, Balanced, Defend, Death). **v8.1.1:** a line under the meter shows the ground's conditions for your bowler (for example `Overcast · Swing +14%`) and a **Set-up** indicator (three pips) names the next ball that would gain most (`pitch it up now`, `switch from outside off`, `the slower ball`); the verdict says when a set-up or the conditions helped. The Weather option on the setup screen's Ground tab is limited to what the ground allows.
 5. After innings 1 the break card shows the target; press **Space** to start innings 2. The chase ends as soon as the target is reached. The result card shows the margin; **Space** is a rematch (back to the toss).
 6. **M** mute, **T** cycle day/dusk/night, **C** camera, **R** replay the last ball, **L** frame-time overlay, **P** pause, **H** (or **?**) controls panel, **Esc** back to the menu. See `README.md` for the full key table.
+
+## One-over challenges
+**Challenges** on the home screen lists ten one-over goals. Pick one; after it, **Space** retries from the same setup, **N** goes to the next one if you passed, **Esc** returns to the list. The list and pass rules are in `src/challenges.js`.
 
 ## Debugging in the browser console
 `window.__cricket` exposes `innings`, `ball`, `stadium`, `sound`, `fielders`, `menu`, `state`, `cfg`,
@@ -35,9 +38,10 @@ Other commands:
 and `stadium.celebrate('six'|'four'|'wicket'|'innings', {x,z})`.
 v5 additions: `match` (the `Match`), `record`, `userBatting`, `ai` (the AI batter's plan for the current ball), `chase` (the chase line text),
 `userShots`, `aimSel` and `launch()` (the user's line/length choice and bowling).
+`startChallenge(id)`, `challenge` and `challengeResult` (v8.17) start and read a one-over challenge.
 
 ## Headless checks (optional)
-Playwright with system Chrome works for smoke tests and screenshots. Launch with
+Playwright's Chromium (`npx playwright install chromium`) is used for smoke tests and screenshots. Launch with
 `--use-gl=swiftshader --enable-unsafe-swiftshader --no-sandbox`. Software GL runs at ~17 fps,
 so allow generous timeouts.
 

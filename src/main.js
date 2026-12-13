@@ -55,6 +55,7 @@ import { collectNodes, frameSize, capture as captureNodes, apply as applyNodes }
 import { OVER_BREAK_SECONDS, lastOverEntries, overSummary, overBreakDue, breakLeft } from './overbreak.js';
 import { lookFor, SKINS } from './looks.js';
 import { setCharacterDetail } from './humanoid.js';
+import { challengeById, challengeState, challengeTarget, goalText, nextChallenge, loadProgress, recordAttempt, saveProgress, CHALLENGES } from './challenges.js';
 import { rand, seedRandom, unseedRandom, randomSeed, forkRng, toSeed, getSeed, drawCount } from './rng.js';
 import {
   Match, DIFFICULTIES, difficultyOf, resolveToss, aiTossDecision, chaseText, resultText, aiShotPlan, aiRunRisk,
@@ -796,7 +797,7 @@ function renderScore() {
     if (lastRuns !== innings.runs) { hud.runs.classList.remove('bump'); void hud.runs.offsetWidth; hud.runs.classList.add('bump'); }
   }
   lastRuns = innings.runs;
-  const proj = gfxOn() && match && !match.isChase ? projectedScore(innings.runs, innings.legalBalls, innings.maxOvers * innings.ballsPerOver) : 0; // v8.4: a projected total in the first innings
+  const proj = gfxOn() && match && !match.isChase && !challenge ? projectedScore(innings.runs, innings.legalBalls, innings.maxOvers * innings.ballsPerOver) : 0; // v8.4: a projected total in the first innings
   hud.overs.textContent = `Overs ${innings.oversText} / ${innings.maxOvers} · RR ${innings.runRate.toFixed(2)}${ppNow() ? ' · PP' : ''}${proj ? ` · Proj ${proj}` : ''}`;
   hud.stand.textContent = practiceOn || standOff() ? '' : partnershipLine(stand.current);
   hud.over.innerHTML = '';
@@ -817,6 +818,7 @@ function renderScore() {
 function liveState() { return { runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls }; }
 // "Target 134 · Need 20 from 12 balls · RRR 10.00" during the chase, empty otherwise.
 function chaseLine() {
+  if (challenge && match) return challengeNow().text;
   if (!match || !match.isChase) return '';
   const base = `Target ${match.target} · ${chaseText(match.chase(liveState()))}`;
   if (practiceOn || match.chase(liveState()).state !== 'live') return base;
@@ -1090,7 +1092,7 @@ function setupSides() {
   stadium.setScreen({
     team: battingTeam.name,
     flagURL: flagDataURL(batId),
-    ticker: practiceOn ? `NET PRACTICE  •  NO SCORE, NO WICKETS  •  ALL PLAYERS ARE FICTIONAL  •  ESC TO LEAVE  •  ` : `${battingTeam.name} vs ${fieldingTeam.name}  •  ${match.inSuper ? 'SUPER OVER' : cfg.overs + ' OVERS'}  •  ALL PLAYERS ARE FICTIONAL  •  PRESS M TO MUTE  •  `,
+    ticker: challenge ? `ONE-OVER CHALLENGE  •  ${challenge.title.toUpperCase()}  •  ALL PLAYERS ARE FICTIONAL  •  ` : practiceOn ? `NET PRACTICE  •  NO SCORE, NO WICKETS  •  ALL PLAYERS ARE FICTIONAL  •  ESC TO LEAVE  •  ` : `${battingTeam.name} vs ${fieldingTeam.name}  •  ${match.inSuper ? 'SUPER OVER' : cfg.overs + ' OVERS'}  •  ALL PLAYERS ARE FICTIONAL  •  PRESS M TO MUTE  •  `,
   });
   hud.flag.src = flagDataURL(batId);
   hud.cardFlag.src = flagDataURL(batId);
@@ -1103,6 +1105,7 @@ function setupSides() {
 
 function newMatch(c) {
   practiceOn = false;
+  challenge = null; challengeResult = null;
   hideNets();
   cfg = { ...c, difficulty: DIFFICULTIES[c.difficulty] ? c.difficulty : 'medium', pace: normalizePace(c.pace), drs: normalizeDrs(c.drs), gfx: normalizeGfx(c.gfx), commentary: normalizeCommentary(c.commentary), wear: normalizeWear(c.wear) };
   loadVenue(resolveVenue(normalizeVenue(c.venue), () => 0)); // beginRun already made it concrete
@@ -1115,6 +1118,65 @@ function startMatch(c0, opts = {}) {
   recorder.reset(); replayWarm = false; autoReplayPending = false; if (ballReplay) endBallReplay();
   const c = beginRun('match', c0, opts);
   fadeThrough(() => { newMatch(c); enterToss(); });
+}
+
+// ---- v8.17: one-over challenges (src/challenges.js). One innings of one over; a goal with a target gets a made-up first
+// innings so the chase logic (AI intent, the target on the HUD) works as in a match. Nothing goes on the win/loss record.
+let challenge = null, challengeResult = null;
+let challengeProgress = null; // read after `store` exists, on first use
+const progressNow = () => challengeProgress || (challengeProgress = loadProgress(store));
+function overTally() {
+  return { runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, fours: innings.fours, sixes: innings.sixes,
+    dots: innings.history.filter((h) => h.legal && h.runs === 0).length, yorkers: innings.history.filter((h) => h.legal && h.yorker).length };
+}
+const challengeNow = () => challengeState(challenge, overTally());
+function startChallenge(id, opts = {}) {
+  const ch = challengeById(id);
+  if (!ch) return false;
+  recorder.reset(); replayWarm = false; autoReplayPending = false; if (ballReplay) endBallReplay();
+  // your own display and pacing settings; the challenge fixes everything about the contest
+  const conf = opts.cfg || { ...menu.config, user: ch.user, opp: ch.opp, venue: ch.venue, time: ch.time, weather: 'clear', difficulty: ch.difficulty, overs: 1, wear: 'off', challenge: ch.id };
+  const c = beginRun('challenge', conf, { seed: opts.seed != null ? opts.seed : ch.seed });
+  fadeThrough(() => {
+    newMatch(c);
+    challenge = ch; challengeResult = null;
+    match = new Match({ user: c.user, opp: c.opp, overs: 1, difficulty: cfg.difficulty, maxWickets: ch.wickets, superOver: false });
+    const target = challengeTarget(ch), bats = ch.role === 'bat';
+    match.setToss({ winner: 'user', decision: bats !== (target !== null) ? 'bat' : 'bowl' });
+    if (target !== null) match.completeInnings({ runs: target - 1, wickets: 0, legalBalls: 6, log: { teamId: match.teamId(match.battingSide), charts: [] } });
+    setupSides();
+    startInnings();
+    if (!bats) showBanner(ch.title, '#ffd23f', goalText(ch));
+  });
+  return true;
+}
+function retryChallenge(id = challenge && challenge.id) {
+  if (state !== 'finished' || !challenge || queued) return;
+  queued = true;
+  endRun();
+  startChallenge(id);
+}
+function playNextChallenge() {
+  const next = challenge && challengeResult && challengeResult.status === 'passed' ? nextChallenge(challenge.id) : null;
+  if (next) retryChallenge(next.id);
+}
+function finishChallenge(res, log) {
+  const passed = res.status === 'passed';
+  challengeResult = res;
+  if (!replaying) { challengeProgress = recordAttempt(progressNow(), challenge.id, passed); saveProgress(store, challengeProgress); }
+  if (runLog) { saveRunLog({ challenge: challenge.id, passed, runs: innings.runs, wickets: innings.wickets, text: `${challenge.title}: ${passed ? 'passed' : 'failed'}` }); if (replaying) finishReplay(); }
+  fillScorecard(log);
+  $('liveChart').classList.remove('show'); // it would sit over the card
+  const entry = progressNow()[challenge.id], passedCount = CHALLENGES.filter((x) => progressNow()[x.id] && progressNow()[x.id].passed).length;
+  hud.title.textContent = passed ? 'Challenge passed' : 'Challenge failed';
+  hud.msg.textContent = `${challenge.title} · ${goalText(challenge)}`;
+  $('cardHi').innerHTML = [['Runs', `${innings.runs}/${innings.wickets}`], ['Fours', innings.fours], ['Sixes', innings.sixes], ['Tries', entry ? entry.tries : 0], ['Passed', `${passedCount} of ${CHALLENGES.length}`]]
+    .map(([k, v], i) => `<div style="animation-delay:${0.7 + i * 0.08}s">${k}<b>${v}</b></div>`).join('');
+  hud.stats.textContent = passed ? (nextChallenge(challenge.id) ? 'Press N for the next one.' : 'That was the last one on the list.') : 'A retry starts from the same setup.';
+  $('btn-again').innerHTML = 'Try again <kbd>Space</kbd>';
+  $('btn-teams').innerHTML = 'Challenges <kbd>Esc</kbd>';
+  $('btn-next').hidden = !(passed && nextChallenge(challenge.id));
+  if (passed) sound.cheer(1); else sound.groan();
 }
 
 // ---- v6.2: practice (the nets). No toss, no innings limits, no score. Batting nets use a ball machine.
@@ -1302,7 +1364,7 @@ function startInnings(opts = {}) {
   renderScore();
   snapCamera();
   if (opts.intro && envIntro()) beginIntro();
-  else if (userBatting && !practiceOn && match && (match.isChase || match.inSuper)) beginReady();
+  else if (userBatting && !practiceOn && match && (challenge || match.isChase || match.inSuper)) beginReady();
 }
 
 function showMenu() {
@@ -1322,7 +1384,11 @@ function showMenu() {
   hud.intro.classList.remove('show');
   hud.banner.classList.remove('show');
   hud.lower.classList.remove('show');
+  const wasChallenge = !!challenge;
+  $('splash2').classList.remove('show');
+  challenge = null; challengeResult = null;
   menu.show();
+  if (wasChallenge) menu.go('challenges');
 }
 function goMenu() { fadeThrough(showMenu); }
 
@@ -1432,6 +1498,7 @@ function beginOverBreak() {
 }
 // v7.3: broadcast-style splash at the start of each innings. Purely visual (CSS animation, never blocks play).
 function showInningsSplash() {
+  if (challenge) return; // the ready card (batting) or the banner at the start (bowling) gives the goal
   const n = match.isChase ? 2 : 1;
   const sub = match.target ? `${battingTeam.name} need ${match.target} to win` : `${battingTeam.name} bat first · ${cfg.overs} overs`;
   $('sp2k').textContent = `${n === 2 ? '2ND' : '1ST'} INNINGS${match.inSuper ? ' · SUPER OVER' : ''}`;
@@ -1449,8 +1516,12 @@ function beginReady() {
   readyOn = true; readyT = 0; readyGo = -1;
   const balls = innings.maxOvers * innings.ballsPerOver;
   const op = battingRoster.players;
-  $('overcard').innerHTML =
-    `<div class="k">${match.inSuper ? 'SUPER OVER' : '2ND INNINGS'} · GET READY</div>` +
+  $('overcard').innerHTML = challenge
+    ? `<div class="k">ONE-OVER CHALLENGE · GET READY</div>` +
+      `<div class="row"><b>${challenge.title}</b></div><div class="row">${goalText(challenge)}</div>` +
+      `<div class="row">Openers: ${op[0].short} &amp; ${op[1].short} · facing ${curBowler ? curBowler.short : fieldingTeam.name}</div>` +
+      `<div class="hint" id="readyhint">Press Space to start now</div>`
+    : `<div class="k">${match.inSuper ? 'SUPER OVER' : '2ND INNINGS'} · GET READY</div>` +
     `<div class="big">${match.target}<small>to win</small></div>` +
     `<div class="row">${battingTeam.name} need ${match.target} from ${balls} balls</div>` +
     `<div class="row">Openers: ${op[0].short} &amp; ${op[1].short} · facing ${curBowler ? curBowler.short : fieldingTeam.name}</div>` +
@@ -1765,6 +1836,7 @@ const simCamKey = () => (simCam === 'broadcast' ? 1 : 0);
 function isTenseNow() {
   if (!match || practiceOn) return false;
   const left = match.maxBalls - innings.legalBalls;
+  if (challenge) return left <= 2; // the whole challenge is a last over: hold only its end
   if (left <= innings.ballsPerOver) return true;
   if (!match.isChase || left > match.maxBalls * 0.3) return false;
   const pr = winProbability({ target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets });
@@ -2069,7 +2141,8 @@ function finishDelivery(o0) {
     if (o.runs % 2 === 1) swapRigs();
   }
   const r0 = innings.runs, lb0 = innings.legalBalls, w0 = innings.wickets;
-  innings.recordBall({ runs: o.runs, wicket: o.wicket, extra: o.extra, how: o.how || null });
+  const entry = innings.recordBall({ runs: o.runs, wicket: o.wicket, extra: o.extra, how: o.how || null });
+  entry.yorker = lengthBand(pitchLen) === 'yorker'; // v8.17: for the yorker challenge (only legal balls are counted)
   if (!practiceOn) { // v8.3: the stand (the pair at the crease for this ball; curBatter and curNon are not changed until the next ball)
     const ms = stand.ball({ runs: innings.runs - r0, legal: innings.legalBalls > lb0, wicket: innings.wickets > w0, pair: [curBatter ? curBatter.name : '', curNon ? curNon.name : ''] });
     if (ms && !standOff()) showLower('Partnership', `${ms} stand`, `${curBatter ? curBatter.name : ''} and ${curNon ? curNon.name : ''}`);
@@ -2841,7 +2914,7 @@ function autoPlay() {
     launchDelivery(dbg.meterPos !== undefined ? dbg.meterPos : botRand());
     return;
   }
-  if (state === 'finished' && match && !match.isOver && !dbg.holdBreak) { startSecondInnings(); return; }
+  if (state === 'finished' && match && !challenge && !match.isOver && !dbg.holdBreak) { startSecondInnings(); return; }
   if (userBatting && (state === 'runup' || state === 'bowling')) {
     if (dbg.botSigma !== undefined) { // human-like bot: swing time ~ N(bias, sigma) seconds around ideal
       if (state === 'runup') botOff = null;
@@ -2957,6 +3030,9 @@ function captureBallInner(dt) {
   // v8.6: the DRS review freezes the scene for about 12 s; recording it filled the ring (the release fell out of it) and made the
   // slow-motion replay of a ball with no bat contact (lbw) run for 25 s or more. The review is not part of the replay.
   if (state === 'review') return;
+  // v8.17: the intro plays after the first ball of an innings is prepared, and its frames counted as "after the release",
+  // so a replay of that ball sat through the whole intro in slow motion (29 s against about 3 s). It is not recorded.
+  if (state === 'intro') return;
   recAcc += dt;
   if (simTick & 1) return;
   const hit = state === 'hit' || state === 'run' || (state === 'result' && !!hitInfo);
@@ -3201,7 +3277,7 @@ function tick(now, forcedDt = 0, doRender = true) {
       if (overBreakT >= OVER_BREAK_SECONDS) nextDelivery();
     }
   } else if (state === 'result' && stateTime > resultTimeNow()) {
-    if (!practiceOn && match.inningsOver(liveState())) endInnings();
+    if (!practiceOn && (match.inningsOver(liveState()) || (challenge && challengeNow().status !== 'live'))) endInnings();
     else if (overBreakDue({ legalBalls: innings.legalBalls, perOver: innings.ballsPerOver, inningsOver: false, practice: practiceOn, shownFor: overBreakShownFor })) beginOverBreak();
     else nextDelivery();
   }
@@ -3460,11 +3536,12 @@ function snapshotInnings() {
 
 function endInnings() {
   const log = snapshotInnings();
-  match.completeInnings({ runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, log });
+  const res = challenge ? challengeNow() : null;
+  if (!res) match.completeInnings({ runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, log });
   const allOut = log.allOut;
   setState('outro');
   outroT = 0; nextFirework = 1.2;
-  outroKind = match.isOver ? match.result().outcome : 'break'; // v8.0.3
+  outroKind = res ? (res.status === 'passed' ? 'won' : 'lost') : match.isOver ? match.result().outcome : 'break'; // v8.0.3
   document.body.classList.add('cinematic');
   holdLower();
   document.body.classList.remove('aiming');
@@ -3498,7 +3575,7 @@ function endInnings() {
     r.root.rotation.y = Math.atan2(-slots[i][0], -slots[i][1]);
     r.setMode(outroKind === 'won' ? 'salute' : outroKind === 'lost' || outroKind === 'tied' ? 'rest' : allOut ? 'rest' : 'salute');
   });
-  if (match.isOver) finalizeMatch(); else fillScorecard(log);
+  if (res) finishChallenge(res, log); else if (match.isOver) finalizeMatch(); else fillScorecard(log);
   // v8.6 (Sego): no cutscene at the innings break, straight to the break card (V8OFF=breakscene brings the shot back)
   if (envOutroSkip() || (outroKind === 'break' && !(dbg.v8off && dbg.v8off.breakscene))) showScorecard();
 }
@@ -3506,7 +3583,9 @@ function endInnings() {
 // Innings break card: the first innings scorecard plus the target.
 function fillScorecard(log) {
   const total = log.runs;
-  const kind = match.breakKind;
+  const kind = challenge ? null : match.breakKind;
+  $('btn-teams').innerHTML = 'Change teams <kbd>Esc</kbd>';
+  $('btn-next').hidden = true;
   hud.title.textContent = log.allOut ? `${log.teamName} all out!` : `${log.teamName} innings complete`;
   hud.msg.textContent = `${total}/${log.wickets} off ${log.oversText} overs vs ${log.bowlingTeamName}`;
   if (kind === 'super') { hud.title.textContent = 'Match tied!'; hud.msg.textContent = `${log.teamName} ${total}/${log.wickets} · scores level. Super over: one over each, two wickets.`; }
@@ -3608,7 +3687,7 @@ function showScorecard() {
   if (state !== 'outro') return;
   setState('finished');
   document.body.classList.remove('cinematic');
-  (match.isOver ? hud.result : hud.overlay).classList.add('show');
+  (match.isOver && !challenge ? hud.result : hud.overlay).classList.add('show');
 }
 
 function startSecondInnings() {
@@ -3638,6 +3717,8 @@ const menu = initMenu({
   sound,
   getRecord: () => record,
   onStart: startMatch,
+  onChallenge: (id) => startChallenge(id),
+  getProgress: () => progressNow(),
   onPractice: (c, m) => startPractice(c, m),
   getCrowdDetail: () => crowdDetail,
   onCrowdDetail: setCrowdDetail,
@@ -3668,7 +3749,7 @@ function press() {
   if (state === 'pick') { confirmPick(); return; }
   if (state === 'intro') { skipIntro(); return; }
   if (state === 'outro') { showScorecard(); return; }
-  if (state === 'finished') { if (match.isOver) rematch(); else startSecondInnings(); return; }
+  if (state === 'finished') { if (challenge) retryChallenge(); else if (match.isOver) rematch(); else startSecondInnings(); return; }
   if (readyOn) { goReady(); return; }
   if (overBreakOn) { nextDelivery(); return; }
   startSwing();
@@ -3755,7 +3836,7 @@ async function copyReport() {
 $('helpReportBtn').addEventListener('click', (e) => { e.currentTarget.blur(); sound.ui(); copyReport(); });
 for (const type of ['keydown', 'keyup']) $('helpReportText').addEventListener(type, (e) => { if (e.key !== 'Escape') e.stopPropagation(); }); // Cmd+C here must not change the camera
 function pauseCharts() { // v8.4: this innings so far, plus the innings already played
-  const done = match ? match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })) : [];
+  const done = match && !challenge ? match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })) : [];
   const now = (match && battingTeam && chartBalls.length) ? [{ label: `${battingTeam.id} now`, balls: chartBalls, ...chartNames() }] : [];
   mountCharts($('pCharts'), [...done, ...now], { keep: false });
 }
@@ -3832,6 +3913,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'h' || k === '?' || k === 'f1') { e.preventDefault(); toggleHelp(); }
   if (k === 'escape' && helpOpen) { setHelp(false); return; }
+  if (k === 'n' && !e.repeat && state === 'finished' && challenge) playNextChallenge();
   if (k === 'm') toggleMute();
   if (k === 't') cycleTime();
   if (k === 'c' && !e.repeat && state !== 'menu' && !replaying) { setCamera(nextCamera(camMode)); showTiming(`Camera: ${camMode === 'broadcast' ? 'Broadcast' : 'Classic'}`); }
@@ -3880,6 +3962,7 @@ function startReplay(log) {
   if (L.env.force) practiceForce = normalizeForce(L.env.force);
   if (L.env.carry) { aimSel = { ...aimSel, ...L.env.carry.aim }; fieldChoice = L.env.carry.field; }
   if (L.mode === 'match') startMatch(L.cfg, { seed: L.seed });
+  else if (L.mode === 'challenge') { if (!startChallenge(L.cfg.challenge, { seed: L.seed, cfg: L.cfg })) { replaying = false; replayer = null; replayEnv = null; return { ok: false, error: 'unknown challenge' }; } }
   else startPractice(L.cfg, L.mode === 'practice-bowl' ? 'bowl' : 'bat', { seed: L.seed });
   return { ok: true };
 }
@@ -3905,7 +3988,8 @@ netsEl.addEventListener('click', (e) => {
 });
 hud.btnMute.addEventListener('click', toggleMute);
 hud.btnTime.addEventListener('click', cycleTime);
-$('btn-again').addEventListener('click', () => { sound.ui(true); startSecondInnings(); });
+$('btn-again').addEventListener('click', () => { sound.ui(true); if (challenge) retryChallenge(); else startSecondInnings(); });
+$('btn-next').addEventListener('click', () => { sound.ui(true); playNextChallenge(); });
 $('btn-teams').addEventListener('click', () => { sound.ui(); goMenu(); });
 $('btn-rematch').addEventListener('click', () => { sound.ui(true); rematch(); });
 $('btn-teams2').addEventListener('click', () => { sound.ui(); goMenu(); });
@@ -3972,7 +4056,7 @@ window.__cricket = {
   get aiFieldReason() { return aiFieldReason; }, get fieldNow() { return fieldNow; }, get aiProfile() { return aiProfileNow; }, aiCaptain,
   aimSel, launch: launchDelivery,
   fx, fxr, fxTrigger,
-  startPractice,
+  startPractice, startChallenge, get challenge() { return challenge; }, get challengeResult() { return challengeResult; },
   get practice() { return { on: practiceOn, mode: practiceMode, machine: practiceMachine, ball: practiceBall }; },
   setMachine(m) { practiceMachine = normalizeMachine({ ...practiceMachine, ...m }); renderNets(); return practiceMachine; },
   get frameMs() { return frameMs; },

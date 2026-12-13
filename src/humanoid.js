@@ -208,7 +208,9 @@ export function createHumanoid(scene, {
 
   const head = new THREE.Group();
   head.position.y = 0.815;
-  head.scale.setScalar(1.24); // stylised: a bigger head reads better from the broadcast camera (v8.6 faces: 1.14 to 1.24)
+  // stylised: a bigger head reads better from the broadcast camera (v8.6 faces: 1.14 to 1.24). v8.17: a helmeted head at that size
+  // looked too large (the shell adds to it), so it is smaller; with the smaller shell below it is about 19% narrower
+  head.scale.setScalar(helmet !== null ? 1.08 : 1.24);
   head.rotation.order = 'YXZ';
   torso.add(head);
   head.add(cast(new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), matSkin)));
@@ -296,8 +298,9 @@ export function createHumanoid(scene, {
     const hm = new THREE.MeshLambertMaterial({ color: helmet });
     helmetMat = hm;
     const dome = cast(new THREE.Mesh(
-      new THREE.SphereGeometry(0.15, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hm));
-    dome.position.y = 0.015;
+      new THREE.SphereGeometry(0.139, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hm));
+    dome.position.y = 0.022;
+    hairExtra.scale.set(0.92, 1, 0.92); // curls would poke through the closer shell
     head.add(dome);
     // an open grille (peak, side rails and bars) so the face shows through; the old solid block hid it completely
     const bars = [];
@@ -305,7 +308,7 @@ export function createHumanoid(scene, {
     for (const x of [-0.04, 0.04]) bars.push(at(box(0.008, 0.075, 0.01), x, -0.052, 0.134));
     for (const x of [-0.09, 0.09]) bars.push(at(box(0.01, 0.07, 0.03), x, -0.04, 0.115, 1, 1, 1, 0, x > 0 ? -0.35 : 0.35));
     part(merged(bars), matGrille);
-    const peak = part(merged([at(box(0.2, 0.012, 0.06), 0, 0.062, 0.125, 1, 1, 1, -0.3)]), hm);
+    const peak = part(merged([at(box(0.19, 0.012, 0.06), 0, 0.064, 0.133, 1, 1, 1, -0.3)]), hm);
     peak.castShadow = true;
   } else if (hat !== null) {
     const hm = new THREE.MeshLambertMaterial({ color: hat });

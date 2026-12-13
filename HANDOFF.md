@@ -7,18 +7,18 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-13)
-- Version label v8.11.0. Unversioned v8.12 to v8.16 work is on `main`. Version bump not asked for.
-- **v8.16 (merged at his request, 2026-12-13):** the deploy gate, Node 24 actions, timing in milliseconds on every hit with suited shots after a poor one (`src/suited.js`), and `third-party-notices.md` in the build (Three.js). CHANGELOG has the details.
-- **Check first:** the v8.16 merge was the gate's first run. `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` (about 12 minutes). If it failed, the live site still has v8.15.
-- **Not hand-played:** v8.16. Look for: whether the three readout lines are readable in 2.6 s and the suggestions make sense.
+- **v8.17.0 is merged into `main`** (at his request): ten one-over challenges (`src/challenges.js`), the PolyForm Noncommercial licence, a docs pass, and fixes for two play notes (the first-ball replay included the whole intro; helmeted heads too large).
+- **Check first:** `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` for the v8.17 merge (about 12 minutes). If it failed, the live site still has v8.16.
+- **Not hand-played:** v8.17 and v8.16. Look for: whether each challenge target is fair (they are untuned guesses); the new helmet size and the first-ball replay on the M2; whether the three timing readout lines are readable in 2.6 s and the suggestions make sense.
+- The replay fix covers the first ball of an innings. If a replay sticks on a later ball, ask which ball and what happened.
 - **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
 - Sego hand-played v8.15 and v8.14 (2026-12-13): all fine. Not reported on: the v8.13 bug-report button and replay window.
-- Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), the last match log, tutorial seen. Clearing site data removes all of it.
+- Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), challenge progress (`cricket-challenges-v1`), the last match log, tutorial seen. Clearing site data removes all of it.
 
 ## Next: start here
-The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.16.
-1. **One-over challenges** ("15 off the over", "two yorkers"), seeded: a challenge can be replayed and passed or failed. 0.5 to 1 session.
-2. **Series mode** (best of 3 or 5) with export and import of the save, including the win/loss record. Championship mode comes later (noted in `PROJECT_STATE.md`).
+The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.17 and v8.16.
+One feature branch per release (next: `feature/v8.18`).
+1. **Series mode** (best of 3 or 5) with export and import of the save, including the win/loss record (and the challenge progress). Championship mode comes later (noted in `PROJECT_STATE.md`).
 
 He also wants the player figures improved (item 9 by cost).
 
@@ -32,7 +32,7 @@ He also wants the player figures improved (item 9 by cost).
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
-- No licence file (Sego, 2026-12-12). Options were laid out again on 2026-12-13 (keep none, PolyForm Noncommercial, MIT); he asked only for the Three.js notice, so the project stays without one.
+- Licence: PolyForm Noncommercial 1.0.0 (Sego, 2026-12-13; replaces the earlier no-licence choice).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).
 - Cut scenes show players only from far (Sego, 2026-12-13): the player graphics do not hold up close.
@@ -41,7 +41,7 @@ He also wants the player figures improved (item 9 by cost).
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
-- Not yet played: v8.16; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
+- Not yet played: v8.17; v8.16; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
 - Fine: v8.15 and v8.14 (2026-12-13), tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never confirmed: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?).
@@ -70,6 +70,8 @@ He also wants the player figures improved (item 9 by cost).
 - A landmark id must be in `LANDMARK_IDS` and the `BUILD` table in `backdrop.js` or it is silently skipped; surfaces closer than about 10 cm at 300 m z-fight.
 - Wall-clock timers in play must use `simAfter` / `simNow()`.
 - Run `node --check src/main.js` after every edit.
+- Autoplay runs cannot be replayed (the bot's inputs are not logged): test replays with real key events, as `tools/determinism.cjs` does. In a fresh browser profile the how-to-play cards take every key: add `?notutorial`.
+- Challenges are one innings with no toss; one with a target gets a made-up first innings, so code that reads `match.innings[].log` must allow for it.
 - A new way to open, close or pause something during play must be logged (`logInput`), or bug-report replays drift. A new setting that survives from one match to the next and changes the sim goes in `env.carry` (`beginRun`).
 - Change `state` only with `setState`; a new transition needs a line in `src/states.js`, or the smoke run fails.
 - Never set `rotation.y` alone on a node a replay may have restored (use `squareUp`).
