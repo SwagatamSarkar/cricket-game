@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased (v8.16): deploy gate and timing in milliseconds (2026-12-13)
+## v8.17.0: one-over challenges and a licence (2026-12-13)
+Also the first version number since v8.11.0: it covers the v8.12 to v8.16 entries below.
+- **One-over challenges:** a new home screen card with ten fixed goals, five batting (8 off the over up to 18 with one wicket) and five bowling (dot balls, yorkers, a wicket, defending 11 and 7). Each fixes the teams, ground, time, difficulty and seed, so a retry starts from the same setup. The over ends as soon as the goal is decided.
+- Passes and tries are saved in the browser (`cricket-challenges-v1`). Challenges do not count towards the win/loss record. A bug report from a challenge replays.
+- Keys after a challenge: Space retries, N goes to the next one, Esc returns to the list.
+- **Fixed (his play note): the replay of an innings' first ball sat still for a long time.** The intro was recorded as part of that ball; it replayed for 29 s and now takes about as long as any other.
+- **Smaller helmeted heads (his play note):** about 19% narrower, and the face shows through the grille. Bareheaded players are unchanged.
+- **Licence:** PolyForm Noncommercial 1.0.0 (`LICENSE`).
+- Docs brought up to date and the README pictures retaken.
+- Not checked: hand-play; whether the targets are fair; the new heads on the M2.
+
+## v8.16: deploy gate and timing in milliseconds (2026-12-13)
 - **Deploy gate:** `pages.yml` now calls `checks.yml` and publishes only after tests, build, the smoke run and both determinism runs pass. A deploy takes about 12 minutes (was 25 seconds). For an urgent fix: Run workflow on `main` and tick **Skip the browser checks**. Balance warnings stay on pull requests.
 - **Actions on Node 24:** `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`, `upload-artifact@v7`.
 - **Timing in milliseconds on every hit** you play, as misses already showed ("Good · 35 ms late"). Also shown when you are bowled swinging.
@@ -8,7 +19,7 @@
 - Display only: the simulation and balance are unchanged.
 - **Third-party notices:** the build writes `third-party-notices.md` beside the game with the Three.js MIT notice, which the published bundle did not carry (`build.license` in `vite.config.js`). The project itself still has no licence file.
 
-## Unreleased (v8.15): two-tier grounds and play notes (2026-12-13)
+## v8.15: two-tier grounds and play notes (2026-12-13)
 - **Two tiers on 30 more grounds** (every large or huge roofed ground, plus the London and Kolkata pilots): stands with stairways, an upper deck that overhangs, a trussed roof, lattice floodlight towers, a framed big screen, dugouts, camera towers and boundary cushions in the ground's colour. No signature buildings. Each keeps its own roof: partial roofs stay partial, rings and sails stay rings and sails. The rule is `derivedProfile` in `src/groundprofile.js`. `?flat` shows the single ring.
 - The small pavilion box inside Nottingham and Port of Spain is gone with their single ring.
 - **Cut scenes stay far from the players** (intro, win, loss, tie): all at the Broadcast camera's distance and lens. The intro ends on the Broadcast view and fades to your camera.
@@ -18,7 +29,7 @@
 - Cost, measured on software GL at Standard: at most about 50 more draw calls on a two-tier ground, and no more triangles (up to 9% fewer).
 - Not checked: hand-play; frame rate on the M2; the match-end camera by eye; most of the 30 grounds close up (eight were).
 
-## Unreleased (v8.14): shared depth polish and Belfast (2026-12-12)
+## v8.14: shared depth polish and Belfast (2026-12-12)
 - **Layered city on every ground** (was London and Kolkata): it follows the city's kind of tower, so low-rise grounds get no generic skyscrapers and keep their mountains, castles and sea.
 - **Depth in the city:** three haze bands by distance, fog on the lowest third of the taller towers, and a lit edge on the sunward side (stronger at dusk, off at night). Tower masts are thicker and darker, a likely cause of the pale streaks (not confirmed).
 - **Trees by ground** (`trees` in `src/venues.js`): broadleaf with clumped crowns, palms, pines or none.
@@ -32,7 +43,7 @@
 - **Workflows:** `actions/checkout` and `actions/setup-node` are on v7 (Node 24).
 - Not checked: hand-play; frame rate on the M2; most grounds by eye.
 
-## Unreleased (v8.13): ready to share (2026-12-12)
+## v8.13: ready to share (2026-12-12)
 - **Copy bug report** (H panel, any time): a few readable lines (version, build commit, browser, window, graphics, state, seed and match, last errors) and the event log, gzipped and base64 (`src/bugreport.js`). If the browser refuses the clipboard, the text appears in a box to copy by hand. It copies the current match or nets session, or the last one since the page loaded; a reload clears it.
 - **Replaying a report:** `node tools/replay-report.cjs report.txt` plays it in a browser window; `CHECK=1` runs it without one and says whether every ball matches (exit 1 if not). It serves `dist` itself and warns when the report comes from another commit.
 - **Build id:** the commit is set into the build (`vite.config.js`; `+` means uncommitted changes).
@@ -41,7 +52,7 @@
 - The smoke run also presses the button and reads the report back.
 - Not checked: hand-play; the clipboard in Safari, Firefox or a real Chrome; the replay window (only `CHECK=1` was run).
 
-## Unreleased (v8.12): Sego's play notes (2026-12-12)
+## v8.12: Sego's play notes (2026-12-12)
 - **Ball marker** (was "Landing marker"): a switch at the top of the H panel, usable during play, and in match setup. On by default on every difficulty; the old Auto (Easy only) is gone and a saved Auto becomes On. It covers every mark on the pitch: the bounce ring, your bowling target and spread, and the pitch map, in the nets too.
 - **Camera:** Broadcast until you pick one (C or Settings). Anyone with a saved choice keeps it. Broadcast's timing window is a little wider than Classic's.
 - **Leagues:** Caribbean, South African and New Zealand T20, eight invented sides each, with crests, sponsors, squads and home grounds.
@@ -50,14 +61,14 @@
 - **Balance tool:** plays a fixed rotation of ten grounds in the Classic camera, so new grounds or defaults do not move its numbers; the baseline was saved again.
 - Not checked: hand-play; balance with the new sides and grounds.
 
-## Unreleased (v8.12): safety net (2026-12-12)
+## v8.12: safety net (2026-12-12)
 - **PR checks** (`.github/workflows/checks.yml`): tests and build; a smoke run and determinism (Classic, and Broadcast at Broadcast pace); balance against a saved baseline, which warns and cannot fail the pull request. The Pages deploy is unchanged.
 - **Smoke run** (`tools/smoke.cjs`): goes through the intro batting and bowling first, in both cameras; one scenario plays a whole 2-over match and one loses and restores the WebGL context. It fails on a page or console error, an error toast, an unlisted state change or a timeout.
 - **State table** (`src/states.js`, `test/states.test.js`): every state change in `src/main.js` goes through `setState`. An unlisted one still happens; it is logged and the smoke and determinism runs fail on it. The table also knows who is bowling, because a plain list would have allowed the old bowl-first freeze (`intro` to `runup`). Putting that bug back made the smoke run fail on the first ball.
 - **WebGL** (`src/glguard.js`): a lost context pauses the game with a message, rebuilds the sky reflections when it returns and waits for Space or Continue; after 6 s without it, a Reload button. A browser with no WebGL now gets a message instead of a blank screen. Keys and clicks during the loss are not logged. Tested with the browser's simulated loss on software GL, not a real one.
 - **Tools:** `determinism.cjs` exits 1 on a mismatch and writes its recording to the temp folder; `balance.cjs` seeds every match (the same build now gives identical numbers) and splits innings on the tick, so its numbers are not comparable with earlier runs; `hitprof.cjs` takes `VENUE` and reports draw calls and triangles over every pass (the old draw-call figure counted only the last one when post was on).
 
-## Unreleased (v8.12): franchise leagues and nine grounds (2026-12-12)
+## v8.12: franchise leagues and nine grounds (2026-12-12)
 - **Leagues:** the menu now offers International, Indian T20 (the old "IPL" switch, renamed), Australian T20 and English T20. Eight invented Australian and eight invented English sides, each with a crest, sponsor, squad and home ground (`src/teams.js`; `test/leagues.test.js`). One league per match. Saved settings keep working.
 - **Grounds, 55 to 64:** Canberra, Darwin, Southampton and Bristol (homes for the new sides), and Multan, Port Elizabeth, Toronto, Singapore and Hong Kong. All invented names and pitch numbers, built from existing stadium features and landmarks. Canada, Singapore and Hong Kong have no map outline, so the fly-down uses the regional view. The "North America (Caribbean)" heading is now "North America".
 - Not checked: hand-play; balance with the new strengths and pitches.

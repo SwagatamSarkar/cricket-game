@@ -1,4 +1,4 @@
-# Arcade Cricket v8.11.0
+# Arcade Cricket v8.17.0
 
 **Play it now:** https://swagatamsarkar.github.io/cricket-game/ (keyboard only; no touch until v11)
 
@@ -23,6 +23,7 @@ While it is still on screen, press **H**, then **Copy bug report**, paste the te
 - `QUICKSTART.md`: install, run, debug hooks, tools
 - `CHANGELOG.md`: version history, newest first
 - `ASSET_MANIFEST.md`: every shipped asset and its licence status
+- `LICENSE`: PolyForm Noncommercial 1.0.0
 
 ## Run it
 
@@ -55,6 +56,7 @@ Press **H** in a match for the full panel (it pauses the game). The essentials:
 | L | Frame-time and latency overlay |
 | P | Pause (shows the wagon wheel and pitch map) |
 | G | Show or hide the live wagon wheel and pitch map |
+| N | Next challenge, after you pass one |
 | Esc | Back to the menu |
 
 Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.
@@ -62,6 +64,8 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 ## What is in the game
 
 - **Toss, two innings, target and chase, result card, super over**, and your record saved in the browser. Easy, Medium and Hard change the AI's batting, fielding and your windows.
+- **One-over challenges (v8.17):** ten fixed one-over goals, five batting and five bowling ("Fifteen off the over", "Two yorkers", "Death over"), each with its own teams, ground and difficulty. A retry starts from the same setup, passes are saved in the browser, and nothing goes on your match record.
+- **Timing readout (v8.16):** every hit shows how many milliseconds early or late you were, and after a poor one which shots suited the ball.
 - **Batting depth (v8.0):** timing decides direction, power and elevation; footwork and the ball's length decide how well a shot works; batters have strengths (front foot, back foot, pace, spin, power, defence); a feedback line says why a shot worked or failed. Batters move differently on the front foot, back foot and stepping out (v8.0.3).
 - **Bowling depth (v8.1):** a release meter, then choose pace, line, length and the ball itself (swing, seam, cutter, slower ball, spin variations). Trying more costs accuracy and only works at the right length; every bowler has a specialty. After each ball you get a verdict and where it pitched against your aim, and a hint about the batter before you bowl.
 - **Conditions and set-ups (v8.1.1):** each ground's pitch (swing, seam, turn, bounce, pace) and the weather you pick (Clear, Overcast, Light rain, Fog; drawn since v8.1.2 as dimmer light, a grey sky, fog and rain streaks) change the ball by at most 20%. Changing length, line or pace after a run of the same "sets a batter up", for you and for the AI bowler; a Set-up indicator in the bowling panel says what to try next.
@@ -92,13 +96,14 @@ The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from 
 ## Credits and licences
 
 - No third-party model or file ships: the players, stadiums, crowd, skylines, kit and sound are all generated in code (v8.6 removed the unverified Xbot model; see `ASSET_MANIFEST.md`).
-- No licence file: the code is all rights reserved. Three.js and Vite keep their own licences; the build publishes the notices of what it bundles in `third-party-notices.md`.
+- Licence: [PolyForm Noncommercial 1.0.0](LICENSE). You may use, copy and change the game for non-commercial purposes; you may not sell it. Three.js and Vite keep their own licences; the build publishes the notices of what it bundles in `third-party-notices.md`.
 
 ## Layout
 
 ```
 src/main.js        game loop, state machine, match flow, input, HUD (not unit tested: check the console after edits)
 src/match.js       toss, innings, target and result, difficulty, AI batting plan, user bowling error (pure)
+src/challenges.js  the one-over challenges: the list, pass or fail, saved progress (pure)
 src/ai.js          AI batter styles, gap reading, captain, run choice (pure)
 src/batting.js     length bands, footwork fit, batter strengths, timing effects, shot explanations (pure)
 src/physics.js     ball flight, the shot model, fielding runs (pure)

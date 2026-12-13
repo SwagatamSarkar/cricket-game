@@ -1,9 +1,9 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.11.0, plus unversioned v8.12 to v8.16 work on `main` (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.17.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
-**Owner:** Sego. Personal use only. All players are fictional; no real names, likenesses or logos.
+**Owner:** Sego. A hobby project, licensed PolyForm Noncommercial 1.0.0 (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`; skip `docs/archive/` unless you need history.
@@ -16,6 +16,7 @@
 | --- | --- |
 | `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
 | `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
+| `src/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/main.js`. |
 | `src/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
 | `src/physics.js` | Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
 | `src/bowling.js` | Bowler style and arm (v7.7) from the name hash; `pickVariation` (the AI bowler's mix, tilted by his specialty); `userSpinVariation` (v7.7: your Stock / Arm ball / Wrong'un, spin amount and flight); **v8.1:** `userPaceVariation` (Stock / Away / In / Cutter / Slower and an amount), `paceRisk` (line error and length fit), `bowlerGifts` (one specialty and a steadiness per bowler); left-arm orthodox and chinaman; `displayKmh`. Pure. |
@@ -41,7 +42,7 @@
 | `src/bowlers.js` | **v6, pure.** `bowlerOptions` (over limit ceil(overs/5), no consecutive overs, relaxes if stuck), `aiPickBowler` |
 | `src/extras.js` | **v6, pure.** `settleDelivery` (no-ball and free-hit rules), `byeOutcome`, `legByeOutcome`, `isFreeHit`, `extraText` |
 | `src/framing.js` | **v5.2, pure.** `fovForAspect` (fixed 72 degree horizontal FOV), `homePosition` (play camera home, also the intro end point), `projectedHeightPx`. **v6.1:** `AIM_LOOK` (camera look point while you aim, so the target ring clears the bowling panel), `screenY` (ground point to screen fraction) |
-| `src/landing.js` | **v6.1, pure.** Aids: `predictBounce` (bounce point and time using the game's own stepper), `markerFade`, `timeToBounce`, `markerEnabled` (Auto = Easy only), `bowlSpread` (how far your delivery may stray), `aimPoint`, `pitchReport` (where it pitched against the aim) |
+| `src/landing.js` | **v6.1, pure.** Aids: `predictBounce` (bounce point and time using the game's own stepper), `markerFade`, `timeToBounce`, `markerEnabled` (on unless switched off), `bowlSpread` (how far your delivery may stray), `aimPoint`, `pitchReport` (where it pitched against the aim) |
 | `src/connect.js` | **v6.1, pure.** Effect strengths: `connectTier`/`connectProfile` (edge, good, great, perfect), `releaseProfile` (poor, ok, good, perfect), `bounceProfile`, `wicketProfile`, `scaleProfile` (reduce motion, slow frames), `FxClock` (hit-stop, slow-mo, shake, punch, flash decay). All tunable tables are here |
 | `src/screens.js` | **v6.4, pure.** Menu screen flow (`nextScreen`, `menuKeyAction`), the splash timeline (`splashModel`), the pause rule (`canPause`, `togglePause`), home card data. `src/ui.js` renders the screens |
 | `src/edges.js` | **v6.3, pure.** `edgeChance` (late timing, outside off, moving ball), `edgeVelocity` (late = off side toward the slips at catchable height, early = leg glance) |
@@ -64,7 +65,7 @@
 | `src/partnership.js` | **v8.3, pure.** `Partnership` (runs and legal balls between wickets, best stand, milestones at 50/100/150/200), `settleWindow` (0.96 to 1.04 on the hitting window), `partnershipLine`. |
 | `src/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
 | `src/cutscene.js` | Intro flyover; `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`. Pure. |
-| `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config |
+| `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config, the challenge list |
 | `src/rng.js`, `src/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
 | `src/quality.js`, `src/perf.js`, `src/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
 | `src/venues.js`, `src/weather.js` | Pure registries: the 72 grounds and the weather types. |
@@ -109,7 +110,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.11 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
+| v1 to v8.17 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -124,11 +125,10 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
 Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-**Just built (v8.16, on `main`, not hand-played):** the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
+**Just built (v8.17, not hand-played):** ten one-over challenges and the licence. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
 
 | # | Item | Done when | Cost |
 | --- | --- | --- | --- |
-| 3 | **One-over challenges** ("15 off the over", "two yorkers"), seeded | a challenge can be replayed and passed or failed | 0.5 to 1 |
 | 4 | **Series mode** (Sego, 2026-12-13; the win/loss record is already saved, include it in the export): best of 3 or 5 against one team, a series score, a ground for each match and a winner's card; progress saved in the browser between matches, with **export and import** of it as a text code (Sego, 2026-12-13: clearing site data would otherwise lose it; championship mode reuses this) | a series survives a reload, can be moved to another browser with the code, and ends with a winner | 0.5 to 1 |
 | 5 | **Sim the over or the innings** | the result is the same kind of score as playing it | 0.5 to 1 |
 | 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); signature types for open grounds; three-ridge banding; boats, birds, ring road | checked with `L` per batch | about 0.5 per batch |
@@ -144,7 +144,7 @@ Cost is in working sessions (estimates). Ask scope questions before each item. S
 
 **Upcoming, not yet scheduled: Championship mode** (Sego, 2026-12-13: later, after series mode). A league's teams in a round robin and final, with a points table, net run rate and progress saved between matches; matches you do not play are worked out from team strength. About 1.5 to 2.5 sessions. Career stats, records and trophies stay in v10.
 
-**Tidy-up, done alongside other work (no release of its own):** move new logic out of `main.js` when it is touched (about 4,000 lines); rename the version-named tests (35 of 63 files) by subject; drop `V8OFF` switches that are no longer used for comparison; split the single 1.25 MB bundle (lazy-load venue and skyline data).
+**Tidy-up, done alongside other work (no release of its own):** move new logic out of `main.js` when it is touched (about 4,000 lines); rename the version-named tests (35 of 65 files) by subject; drop `V8OFF` switches that are no longer used for comparison; split the single 1.25 MB bundle (lazy-load venue and skyline data).
 
 Done earlier: the safety net, "ready to share", the shared depth polish (hand-played, fine, 2026-12-13).
 
@@ -153,7 +153,7 @@ Done earlier: the safety net, "ready to share", the shared depth polish (hand-pl
 **`main.js`:** no refactor release. When touched, move code out in this order of safety: HUD and cards, camera rigs, input action map (needed before gamepad or touch), match flow.
 
 #### Idea backlog from the outside reviews (unscheduled; Sego picks)
-- **Best value:** seeded one-over scenario challenges; share links and a daily seed (a seed is only comparable within one version); gamepad, then a minimal tap-and-swipe touch mode (would come before v11)
+- **Best value:** share links and a daily seed (a seed is only comparable within one version); gamepad, then a minimal tap-and-swipe touch mode (would come before v11)
 - **Modes:** nets drills with targets; four-team mini-tournament; a "Realistic" difficulty without marker or radar; `?quick` one-over start; save and resume from the event log (breaks across sim changes)
 - **Weather:** rain delay with a simplified DLS target; pitch footmarks and dust
 - **Looks:** scorebug restyle (reopens "keep the current HUD"); ball seam that shows swing and turn, brighter ball at dusk and night; night multi-shadows; night window and stairway glow; aviation lights; pavilion flag and bunting; ring road and car park; thinner, shaded upper-tier crowd; darkening under the stands; a glow over the city at night; dark terrain ring outside the stands; slight Broadcast camera sway; shirt flutter; a "batter under pressure" meter on the batter card
