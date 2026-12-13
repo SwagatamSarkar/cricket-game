@@ -32,7 +32,7 @@ import { FrameStats, LatencyTracker, overlayLines } from './perf.js';
 import { planSkyline, hashSeed } from './skyline.js';
 import { normalizeVenue, resolveVenue, venueById, DEFAULT_VENUE } from './venues.js';
 import { normalizeWeather, WEATHER } from './weather.js';
-import { wearRate, wearLevel, applyWear, wearWord, turnGainPct } from './wear.js';
+import { wearRate, wearLevel, applyWear, wearWord, turnGainPct, normalizeWear } from './wear.js';
 import { conditionMuls, bounceFactors, applyConditions, conditionNote, conditionLine, conditionTags, NEUTRAL as NEUTRAL_CONDITIONS } from './conditions.js';
 import { tuneField } from './fieldplan.js';
 import { Partnership, settleWindow, partnershipLine } from './partnership.js';
@@ -48,7 +48,7 @@ import { makeGrass, makePitch } from './turf.js';
 import { stripePlan, bandAt } from './stripes.js';
 import { profileFor } from './groundprofile.js';
 import { canFade, fadeAt, blendTimes, mixHex, normalizeFade } from './daynight.js';
-import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV } from './broadcast.js';
+import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV, RUNUP_HFOV } from './broadcast.js';
 import { FrameRing, BallRecorder, FLAG_RELEASE, FLAG_HIT, TAIL, replayStart, advance, bracket, blend, firstFlagTime, worthReplaying } from './replay.js';
 import { collectNodes, frameSize, capture as captureNodes, apply as applyNodes } from './replayrig.js';
 import { OVER_BREAK_SECONDS, lastOverEntries, overSummary, overBreakDue, breakLeft } from './overbreak.js';
@@ -874,7 +874,7 @@ const drsOn = () => !practiceOn && !!match && cfg.drs !== 'off' && !(dbg.v8off &
 const standOff = () => !!(dbg.v8off && dbg.v8off.partnership);
 let tracker = new PressureTracker({}), lastQuality = 0.5; // v7.8: pressure on the batters this innings, and the last ball's quality
 let wearRateNow = 1, wearBalls = 0, wearNow = 0;    // v8.6 pitch wear: how fast this ground wears, the deliveries bowled on the pitch, and the level 0..1 (src/wear.js)
-const wearOn = () => !(dbg.v8off && dbg.v8off.wear);
+const wearOn = () => !!cfg && cfg.wear === 'on' && !(dbg.v8off && dbg.v8off.wear); // v8.15: off unless chosen in the menu
 let condMul = { ...NEUTRAL_CONDITIONS };       // v8.1.1: this ground's and weather's effect on the ball (src/conditions.js)
 const setupHist = new Map();                   // v8.1.1: the balls each batter has faced this innings, by batting-order index (src/setup.js)
 let setupNow = { score: 0, reasons: [] };      // v8.1.1: how far the ball in flight follows from what its batter has faced
@@ -1103,7 +1103,7 @@ function setupSides() {
 function newMatch(c) {
   practiceOn = false;
   hideNets();
-  cfg = { ...c, difficulty: DIFFICULTIES[c.difficulty] ? c.difficulty : 'medium', pace: normalizePace(c.pace), drs: normalizeDrs(c.drs), gfx: normalizeGfx(c.gfx), commentary: normalizeCommentary(c.commentary) };
+  cfg = { ...c, difficulty: DIFFICULTIES[c.difficulty] ? c.difficulty : 'medium', pace: normalizePace(c.pace), drs: normalizeDrs(c.drs), gfx: normalizeGfx(c.gfx), commentary: normalizeCommentary(c.commentary), wear: normalizeWear(c.wear) };
   loadVenue(resolveVenue(normalizeVenue(c.venue), () => 0)); // beginRun already made it concrete
   { const vv = venueById(resolveVenue(normalizeVenue(c.venue), () => 0)); cfg.weather = normalizeWeather(c.weather, vv ? vv.weather : ['clear']); condMul = conditionMuls(vv, cfg.weather); wearRateNow = wearRate(vv, cfg.weather); wearBalls = 0; updateWear(); stadium.setWeather(cfg.weather); }
   stance = 'balanced';
@@ -1393,6 +1393,10 @@ function endIntro() {
   document.body.classList.remove('cinematic');
   introSkipping = false;
   snapCamera();
+  if (visualCam() === 'broadcast') { // v8.15: the intro ends on this view, so start there and not from the Classic home
+    const h = broadcastHome(userBatting ? 'bat' : 'bowl', 'run');
+    bcPos.set(...h.pos); bcLook.set(...h.look); bcPosInit = true; camera.position.copy(bcPos);
+  }
   setState(introResume); // was always 'runup', which bowled a ball that was never prepared when you bowl first
   stateTime = 0;
   introResume = 'runup';
@@ -1439,7 +1443,7 @@ function showInningsSplash() {
 // v7.10.1: a "get ready" card before the first ball of an innings you bat after the first (the chase, a super over). It waits
 // for you (Space or a click), then the bowler holds at his mark for a short beat before running in. Sim time, so replays match.
 let readyOn = false, readyT = 0, readyGo = -1; // readyGo: sim seconds left of the beat after you press start (-1 = still waiting)
-const READY_BEAT = 1.5;
+const READY_BEAT = 1.5, READY_AUTO = 5; // v8.15: the card closes by itself after READY_AUTO sim seconds (V8OFF=autoready)
 function beginReady() {
   readyOn = true; readyT = 0; readyGo = -1;
   const balls = innings.maxOvers * innings.ballsPerOver;
@@ -1449,7 +1453,7 @@ function beginReady() {
     `<div class="big">${match.target}<small>to win</small></div>` +
     `<div class="row">${battingTeam.name} need ${match.target} from ${balls} balls</div>` +
     `<div class="row">Openers: ${op[0].short} &amp; ${op[1].short} · facing ${curBowler ? curBowler.short : fieldingTeam.name}</div>` +
-    `<div class="hint" id="readyhint">Press Space when you are ready</div>`;
+    `<div class="hint" id="readyhint">Press Space to start now</div>`;
   $('overcard').classList.add('show');
 }
 // Pressing start hides the card and gives READY_BEAT seconds with the bowler at his mark before he runs in.
@@ -3075,7 +3079,8 @@ function tick(now, forcedDt = 0, doRender = true) {
     if (state !== 'runup') endReady();
     else {
       stateTime = 0;
-      if (dbg.autoplay && readyGo < 0) goReady(); // the test bot has no key to press
+      if (readyGo < 0) readyT += dt;
+      if (readyGo < 0 && (dbg.autoplay || (readyT >= READY_AUTO && !(dbg.v8off && dbg.v8off.autoready)))) goReady(); // the test bot has no key to press
       if (readyGo >= 0) { readyGo -= dt; if (readyGo <= 0) endReady(); }
     }
   }
@@ -3320,7 +3325,7 @@ function tick(now, forcedDt = 0, doRender = true) {
       wantHfov = shot === 'wide' ? (hitInfo && hitInfo.six && ball.bounces === 0 ? SIX_HFOV : WIDE_HFOV) : broadcastHfov(userBatting ? 'bat' : 'bowl', phaseFor(state));
     }
   }
-  if (!bcActive) { bcPosInit = false; wantHfov = 72; if (state !== 'menu' && state !== 'toss' && state !== 'intro' && state !== 'outro' && state !== 'finished') {} else shadowCam.copy(camera.position); }
+  if (!bcActive) { bcPosInit = false; wantHfov = state === 'intro' || state === 'outro' || state === 'finished' ? RUNUP_HFOV : 72; if (state !== 'menu' && state !== 'toss' && state !== 'intro' && state !== 'outro' && state !== 'finished') {} else shadowCam.copy(camera.position); }
   document.body.classList.toggle('bc', bcActive);
   if (Math.abs(camHfov - wantHfov) > 0.01) { camHfov += (wantHfov - camHfov) * Math.min(1, kf(wantHfov < camHfov ? 6 : 3)); camera.fov = camHfov < 60 ? lensFov(camera.aspect, camHfov) : fovForAspect(camera.aspect, camHfov); camera.updateProjectionMatrix(); }
   camera.lookAt(lookNow);

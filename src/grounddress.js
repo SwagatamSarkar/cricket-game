@@ -3,7 +3,7 @@
 // structure, and the things around the field (dugouts, camera towers, boundary cushions). Also better ad boards and sightscreens for every
 // ground. Everything is built from primitives; no files.
 import * as THREE from 'three';
-import { standSpans, inGap } from './groundprofile.js';
+import { standSpans, roofedSpans } from './groundprofile.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const TAU = Math.PI * 2;
@@ -22,28 +22,32 @@ function box(w, h, d, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(new T
 function cyl(rt, rb, h, seg, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat); m.position.set(x, y + h / 2, z); m.castShadow = true; return m; }
 
 /** A lathe for one stand from a profile of { r, h, shade }, with the shade painted on as vertex colours (dark under overhangs). */
-function standLathe(pts, base, a0, a1, segs) {
+function standLathe(pts, base, a0, a1, segs, extra) {
   const v = pts.map((p) => new THREE.Vector2(p.r, p.h));
   const g = new THREE.LatheGeometry(v, segs, Math.PI / 2 - a1, a1 - a0);
   const col = new Float32Array(g.attributes.position.count * 3), c = new THREE.Color();
   const n = v.length;
   for (let i = 0, k = 0; i < g.attributes.position.count; i++, k++) {
-    const s = pts[i % n].shade; c.copy(base).multiplyScalar(s);
+    const p = pts[i % n], pos = g.attributes.position;
+    const s = p.shade * (extra ? extra(p, Math.atan2(pos.getZ(i), pos.getX(i))) : 1); c.copy(base).multiplyScalar(s);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
 
-export function dressBowl(root, { layout, profile, shape }) {
+export function dressBowl(root, { layout, profile, shape, backShade = null }) {
   const { spans, gaps, cut } = standSpans(profile, layout.R0);
   const base = new THREE.Color(shape.bowlColor);
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
   const bt = batcher(root), capMat = lam(profile.wall, { side: THREE.DoubleSide });
+  // v8.15: the upper-tier points darken toward the back where `backShade(angle, row)` says a roof hangs over them
+  const up0 = layout.rows[layout.lowerN], rise = layout.rows[layout.lowerN + 1].h - up0.h;
+  const upperShade = backShade && ((p, a) => (p.shade === 1 && p.h > up0.h - 0.01 && p.h < layout.topH + 0.01 ? backShade(a, layout.lowerN + (p.h - up0.h) / rise) : 1));
   const lathes = [];
   for (const s of spans) {
     const segs = Math.max(6, Math.round(((s.a1 - s.a0) / TAU) * 128));
-    const m = { geometry: standLathe(layout.pts, base, s.a0, s.a1, segs) };
+    const m = { geometry: standLathe(layout.pts, base, s.a0, s.a1, segs, upperShade) };
     lathes.push(m.geometry);
     // end caps: a flat wall at each side of a gap, so the gap is a cut through the bowl and not a hole
     const shp = new THREE.Shape(); shp.moveTo(layout.pts[0].r, 0);
@@ -137,9 +141,10 @@ export function roofLip(r, y, arc, segs = 96) { return new THREE.TorusGeometry(r
 export function dressRoof(root, { layout, profile, shape, spans, gaps }) {
   const rIn = layout.rLip - 0.8, hIn = layout.hLip + 6.2, rOut = layout.outerR + 3.5, hOut = layout.topH + 5.2;
   const steel = lam(0x6a737d), rim = lam(shape.accent), lip = lam(profile.trim);
-  const sails = profile.roofStyle === 'sails';
+  const sails = profile.roofStyle === 'sails', hoop = sails || profile.roofStyle === 'ring';
+  const covered = roofedSpans(spans, profile.roofArc);
   const bt = batcher(root), rimMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(shape.accent).lerp(new THREE.Color(0xffffff), 0.22), side: THREE.DoubleSide }), { top, under } = roofMaterials(shape.roofColor);
-  spans.forEach((s, i) => {
+  covered.forEach((s, i) => {
     const lift = sails && i % 2 ? 1.8 : 0, len = s.a1 - s.a0 + (sails ? 0 : 0.02);
     const geo = new THREE.CylinderGeometry(rOut, rIn, hOut - hIn, Math.max(6, Math.round((len / TAU) * 96)), 1, true, Math.PI / 2 - s.a1, len);
     const ty = (hIn + hOut) / 2 + lift;
@@ -148,12 +153,12 @@ export function dressRoof(root, { layout, profile, shape, spans, gaps }) {
     // front edge: a deep fascia in the accent colour
     bt.add(rimMat, new THREE.CylinderGeometry(rIn, rIn, 0.9, Math.max(6, Math.round((len / TAU) * 96)), 1, true, Math.PI / 2 - s.a1, len).translate(0, hIn + lift - 0.3, 0));
     bt.add(lip, roofLip(rIn, hIn + lift - 0.78, len, 64).rotateY(-s.a0));
-    if (sails) bt.add(rim, new THREE.TorusGeometry(rOut - 0.2, 0.22, 5, 24, len).rotateX(Math.PI / 2).rotateY(-s.a0).translate(0, hOut + lift, 0));
+    if (hoop) bt.add(rim, new THREE.TorusGeometry(rOut - 0.2, 0.22, 5, 24, len).rotateX(Math.PI / 2).rotateY(-s.a0).translate(0, hOut + lift, 0));
   });
   bt.flush({ cast: true });
   // trusses: a thin steel beam under the roof at each rib angle, with a hanging brace; purlin rings tie them together
   const ribs = [], slope = Math.atan2(hOut - hIn, rOut - rIn), len = Math.hypot(rOut - rIn, hOut - hIn);
-  for (const s of spans) { const nr = Math.max(2, Math.round(profile.roofRibs * (s.a1 - s.a0) / TAU)); for (let k = 0; k <= nr; k++) ribs.push(s.a0 + (s.a1 - s.a0) * k / nr); }
+  for (const s of covered) { const nr = Math.max(2, Math.round(profile.roofRibs * (s.a1 - s.a0) / TAU)); for (let k = 0; k <= nr; k++) ribs.push(s.a0 + (s.a1 - s.a0) * k / nr); }
   const beams = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.34, 0.2), steel, ribs.length * 2);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), qz = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), zz = new THREE.Vector3(0, 0, 1);
   let n = 0;
@@ -165,7 +170,7 @@ export function dressRoof(root, { layout, profile, shape, spans, gaps }) {
   }
   beams.castShadow = false; root.add(beams);
   const bt2 = batcher(root);
-  for (const f of [0.34, 0.68]) for (const s of spans) {
+  for (const f of [0.34, 0.68]) for (const s of covered) {
     const r = rIn + (rOut - rIn) * f, h = hIn + (hOut - hIn) * f - 0.55;
     bt2.add(steel, new THREE.TorusGeometry(r, 0.09, 4, 36, s.a1 - s.a0).rotateX(Math.PI / 2).rotateY(-s.a0).translate(0, h, 0));
   }
@@ -173,7 +178,9 @@ export function dressRoof(root, { layout, profile, shape, spans, gaps }) {
   // pillars at the back of each stand and beside every gap, with a pair of raked struts to the roof edge
   const pil = lam(0x59636e);
   const cols = [];
-  for (const g of gaps) for (const d of [-0.026, 0.026]) cols.push(g.a + d);
+  const roofed = (a) => covered.some((s) => { const d = Math.atan2(Math.sin(a - s.mid), Math.cos(a - s.mid)); return Math.abs(d) <= (s.a1 - s.a0) / 2 + 0.08; });
+  for (const g of gaps) for (const d of [-0.026, 0.026]) if (roofed(g.a + d)) cols.push(g.a + d);
+  for (const s of covered) { if (s.cut0) cols.push(s.a0 + 0.01); if (s.cut1) cols.push(s.a1 - 0.01); } // where a partial roof ends mid-stand
   const bt3 = batcher(root);
   for (const a of cols) { const r = rOut - 1.2, h = hOut - 0.6; bt3.add(pil, new THREE.CylinderGeometry(0.38, 0.5, h, 8).translate(Math.cos(a) * r, h / 2, Math.sin(a) * r)); }
   bt3.flush({ cast: true });

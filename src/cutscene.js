@@ -3,18 +3,22 @@
 
 export const INTRO_DURATION = 16.0;
 import { homePosition } from './framing.js';
+import { broadcastHome } from './broadcast.js';
 export const HOME_POS = homePosition();
 export const HOME_LOOK = [0, 1.2, -6];
+// v8.15 (Sego): every cut scene stays at the Broadcast camera's distance, because the players do not hold up close. The intro ends on the
+// Broadcast run-up view and the game fades from there to the chosen camera.
+const TV = broadcastHome('bat', 'run');
 
 // time (s), camera position, look-at point
 const KEYS = [
   [0.0, [-60, 30, 52], [0, 4, 0]],
-  [2.7, [-34, 14, -40], [0, 2, 0]],
-  [4.9, [2.8, 1.9, -13.6], [0, 1.3, 6]],
-  [7.0, [0.9, 2.0, 3.8], [-0.2, 1.3, 9.7]],
-  [10.0, [0.5, 2.0, 2.4], [-0.2, 1.3, 9.7]], // v8.6: a slow settle behind the weather card
-  [14.0, [0.5, 2.0, 2.4], [-0.2, 1.3, 9.7]], // v8.6: holds while the opening batters' cards show
-  [INTRO_DURATION, HOME_POS, HOME_LOOK],
+  [2.7, [-34, 17, -50], [0, 2, 0]],
+  [4.9, [-6, 12, -46], [0, 0.5, -2]],
+  [7.0, TV.pos, TV.look],
+  [10.0, [1.5, 10.5, -41], TV.look], // a slow drift behind the weather and batter cards
+  [14.0, [-1.5, 10.5, -41], TV.look],
+  [INTRO_DURATION, TV.pos, TV.look],
 ];
 
 // Catmull-Rom through the keyframes, evaluated at u in [0,1] between keys i and i+1.
@@ -40,41 +44,24 @@ export function introCamera(t) {
   return { pos: sample(t, 1), look: sample(t, 2) };
 }
 
-// Slow orbit around the middle of the pitch while the players celebrate.
-const celebrateCamera = (t) => {
-  const a = Math.PI * 0.9 + t * 0.2;
-  const r = 17 - Math.min(t, 6) * 0.5;
-  const h = 2.4 + Math.min(t, 6) * 0.5;
-  return { pos: [Math.sin(a) * r, h, Math.cos(a) * r - 1], look: [0, 1.5, 0] };
-};
+// A point on an arc round the pitch, angle `a` (PI = straight behind the bowler's arm), radius `r`, height `h`.
+const arc = (a, r, h, lookY = 1.2) => ({ pos: [Math.sin(a) * r, h, Math.cos(a) * r - 1], look: [0, lookY, 0] });
+const celebrateCamera = (t) => arc(Math.PI + 0.3 - t * 0.06, 42, 11 + Math.min(t, 6) * 0.4, 1.5);
 
-// v8.0.3: the end of an innings and the end of the match no longer share one shot.
-//  break : a calm push-in along the pitch from the bowler's end toward the players walking off (no fireworks).
-//  won   : a faster orbit that cranes up and out over the celebration.
-//  lost  : a low, slow drift away from a dejected group, looking down at the middle.
+// v8.0.3: the end of an innings and the end of the match no longer share one shot. v8.15: all of them from far (see TV above).
+//  break : a calm, short push-in from behind the bowler's arm (no fireworks).
+//  won   : an orbit that cranes up over the celebration.
+//  lost  : a slow drift away from a dejected group.
 //  tied  : a steady, level orbit, neither a celebration nor a collapse.
 export const OUTRO_KINDS = ['break', 'won', 'lost', 'tied'];
 export function outroCamera(t, kind = 'celebrate') {
   if (kind === 'break') {
     const u = Math.min(t, 9);
-    return { pos: [3.2 - 0.12 * u, 2.1 - 0.03 * u, 22 - 0.95 * u], look: [0, 1.3, 0] };
+    return { pos: [3.2 - 0.12 * u, 11 - 0.05 * u, -45 + 0.45 * u], look: [0, 1.2, 0] };
   }
-  if (kind === 'won') {
-    const a = Math.PI * 0.9 + t * 0.34;
-    const r = 15.5 - Math.min(t, 8) * 0.25;
-    const h = 1.9 + Math.min(t, 8) * 0.95;
-    return { pos: [Math.sin(a) * r, h, Math.cos(a) * r - 1], look: [0, 1.7 + 0.15 * Math.min(t, 8), 0] };
-  }
-  if (kind === 'lost') {
-    const u = Math.min(t, 10);
-    const a = Math.PI * 1.15;
-    const r = 10 + u * 0.9;
-    return { pos: [Math.sin(a) * r, 1.5 + u * 0.17, Math.cos(a) * r], look: [0, 0.9, 0] };
-  }
-  if (kind === 'tied') {
-    const a = Math.PI * 0.5 + t * 0.12;
-    return { pos: [Math.sin(a) * 15, 3.4, Math.cos(a) * 15], look: [0, 1.4, 0] };
-  }
+  if (kind === 'won') return arc(Math.PI - 0.4 + t * 0.08, 42, 10 + Math.min(t, 8) * 1.2, 1.7);
+  if (kind === 'lost') { const u = Math.min(t, 10); return arc(Math.PI + 0.3, 40 + u * 0.8, 9 + u * 0.2, 0.9); }
+  if (kind === 'tied') return arc(Math.PI - 0.25 + t * 0.05, 42, 12, 1.4);
   return celebrateCamera(t);
 }
 // How long the cutscene plays before the card appears (the match ending gets longer to be seen).

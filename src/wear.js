@@ -18,6 +18,10 @@ const WEATHER_RATE = { clear: 1.1, overcast: 0.95, 'light-rain': 0.7, fog: 0.9 }
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** How fast this ground and weather wear a pitch: about 0.7 (a green pitch in rain) to 1.4 (a dry turner on a hot day). */
+export const WEAR_SETTINGS = ['off', 'on'];
+export const WEAR_LABEL = { off: 'Off', on: 'On' };
+export const normalizeWear = (v) => (v === 'on' ? 'on' : 'off'); // v8.15: off unless chosen
+
 export function wearRate(venue, weatherId = 'clear') {
   const v = typeof venue === 'string' ? venueById(venue) : venue;
   const turn = v && v.conditions && Number.isFinite(v.conditions.turn) ? clamp(v.conditions.turn, 0, 1) : 0.5;

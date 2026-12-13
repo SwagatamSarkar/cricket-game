@@ -1,7 +1,7 @@
 # Quick Start
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/cricket-game/
-Venue upgrade pilots: London and Kolkata (`PROFILES` in `src/groundprofile.js`); shots with `VENUE=kolkata TIMES=day,night node tools/lookshots.cjs <outdir>` (needs `npx vite preview --port 5199`).
+Two-tier grounds: London and Kolkata by hand (`PROFILES`), other large and huge roofed grounds derived (`derivedProfile`), both in `src/groundprofile.js`; shots with `VENUE=kolkata TIMES=day,night node tools/lookshots.cjs <outdir>` (needs `npx vite preview --port 5199`).
 
 Requires Node 20+ (tested on Node 22) and a modern browser (Chrome/Edge recommended).
 

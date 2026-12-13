@@ -120,22 +120,34 @@ v5 design decisions:
 #### Where the plan comes from
 The order below was built from several outside reviews on 2026-12-12 and confirmed by Sego. Every suggestion, what was checked in the code, and where each one went: `docs/reviews/2026-12-12-outside-reviews.md`. Read the matching part when you start an item.
 
-#### Next items by cost and priority (revised and confirmed by Sego, 2026-12-12)
-Graphics stay first. Cost is in working sessions (estimates). Ask scope questions before each item.
-| # | Item | Cost |
-| --- | --- | --- |
-| 1 | **Hand-play London and Kolkata**; read `L` at Standard on a six, a replay, a night match and the 20-over light change; decide whether Auto picks Standard on an M2. Same sitting: commentary ticker, crowd audio, nets hints, intro cards | 0.25 |
-| 2 | **Safety net** (built, unreleased; see the CHANGELOG): PR checks, smoke run through the intro, determinism exit code, balance warnings, `src/states.js`, WebGL context loss, venue and triangles in `hitprof` | done |
-| 3 | **Ready to share** (merged, unversioned): README screenshots, "Copy bug report" in the H panel, `tools/replay-report.cjs`; "IPL" renamed. No licence file (Sego, 2026-12-12) | done |
-| 4 | **Shared depth polish**: lighter roof underside and lip, roof and trim colour per ground, tree type by ground (palms, pines, none), height fog on the lowest third of towers, near, mid and far haze bands, a stand shadow band (a prototype needed alpha about 0.8; 0.34 was invisible; check dusk and overcast), gradient under the roof lip, rim light on sunward tower edges, tower-top streaks, Classic six camera. Built on `feature/v8.14` (see CHANGELOG), with the layered backdrop for all grounds and Belfast; not hand-played | built |
-| 5 | **Venue rollout by rule**: derive a profile for the roofed grounds that are not pilots (38 before the v8.12 franchise grounds; recount) from capacity, roof and feature in `src/groundprofile.js` (the layered backdrop for all shipped with item 4). Record draw calls and triangles for the pilots first as the budget; screenshot sheets; hand-tune only what looks wrong | 0.75 to 1.5 |
-| 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala), batches of about 8 with an `L` check, detail where the cameras look (behind the bowler); signature types for open grounds (fort gate, cathedral spire, mountain pavilion, grass-bank marquee); three-ridge banding (Dharamsala, Queenstown, Cape Town, Christchurch, Hobart, Sylhet); boats (Galle, Colombo, Perth, Brisbane), birds, a blimp | about 0.5 per batch |
-| 7 | **v9 replays and match story**: highlights, DRS tracking and pitch map after wickets and boundaries, worm and Manhattan charts, catch difficulty labels | 2 to 2.5 |
-| 8 | **v9.5 gameplay feel** from hand-play notes. Hard balance (unparked by Sego 2026-12-12): similar edge rates for AI and human, about 3 to 5% (find why AI edges are so low on Hard); a steep chase should cost wickets (read `tune.slog` first); perfect timing gives better placement and power. Open notes: ground flicker, marker after a no-ball, Get ready card | 1 to 3 |
-| 9 | **v9.9 High tier**: VSM shadows, 4x MSAA or SMAA, ambient occlusion, depth of field, kit reflections, higher-resolution textures; performance fallbacks if Standard hitches | 2 to 4 |
-| 10 | Picks from the idea backlog below, then **v10** to **v13** | large |
+#### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
+Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-Why 4 and 5 come before finishing Kolkata: they lift every ground at once and do not depend on the pilot's extras. This replaces the earlier 3 to 4 session hand-batched rollout.
+**Just built (v8.15, not hand-played):** two-tier profiles for the 30 large and huge roofed grounds; cut scenes at the Broadcast distance; the "Get ready" card closes itself; pitch wear off by default with a menu switch. Balance baseline re-recorded with wear off: Hard AI edges 0.9 to 1.5% against 8.4% for the test bot, Medium AI boundaries 24%.
+
+| # | Item | Done when | Cost |
+| --- | --- | --- | --- |
+| 1 | **Deploy gate**: `pages.yml` runs the smoke and determinism checks before it publishes; move the remaining Node 20 actions up (`configure-pages`, `deploy-pages`, `upload-artifact`, and check `upload-pages-artifact`) | a failing browser check blocks a deploy | 0.25 |
+| 2 | **Timing in milliseconds on every hit** (misses already show it), with which shots suited that ball | the timing bar readout shows how early or late | 0.25 |
+| 3 | **One-over challenges** ("15 off the over", "two yorkers"), seeded | a challenge can be replayed and passed or failed | 0.5 to 1 |
+| 4 | **Series mode** (Sego, 2026-12-13; the win/loss record is already saved, include it in the export): best of 3 or 5 against one team, a series score, a ground for each match and a winner's card; progress saved in the browser between matches, with **export and import** of it as a text code (Sego, 2026-12-13: clearing site data would otherwise lose it; championship mode reuses this) | a series survives a reload, can be moved to another browser with the code, and ends with a winner | 0.5 to 1 |
+| 5 | **Sim the over or the innings** | the result is the same kind of score as playing it | 0.5 to 1 |
+| 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); signature types for open grounds; three-ridge banding; boats, birds, ring road | checked with `L` per batch | about 0.5 per batch |
+| 7 | **A bowler that learns you**: the AI records what each plan concedes and takes, and uses the better ones more (sim-affecting: sim time, seeded, `V8OFF=`, replays must match) | repeating one scoring shot gets noticeably harder | 1 to 1.5 |
+| 8 | **Input action map** (first move out of `main.js`) | keys go through one map | 1 |
+| 9 | **Player figures** (Sego, 2026-12-13: improve them): contact sheet at real Broadcast size, `?toon` outline A/B, then animation and kit detail | Sego prefers the new look on the M2 | 1 to 2 |
+| 10 | **Share links and a daily seed**; rain with a simplified DLS target |  | 1 to 2 |
+| 11 | **Skill reward curve and Hard balance**: add a timing-skill and line-and-length sweep to `tools/balance.cjs`, then tune Hard with the learning bowler in place | better timing and better bowling clearly pay; AI and test-bot edge rates on Hard are close (about 3 to 5%); Medium AI boundaries 15 to 20%; a steep chase costs wickets | 1.25 to 2.75 |
+| 12 | **Gamepad**, then a minimal touch mode (needs the action map) | both can play a match | 1 to 2 |
+| 13 | **v9 replays and match story**: highlights, DRS tracking and pitch map after wickets and boundaries, worm and Manhattan charts, catch difficulty tags |  | 2 to 2.5 |
+| 14 | **v9.9 High tier**: VSM shadows, 4x MSAA or SMAA, ambient occlusion, depth of field, kit reflections, higher-resolution textures, performance fallbacks | High differs from Standard and holds 60 fps | 2 to 4 |
+| 15 | Picks from the idea backlog, then **v10** to **v13** |  | large |
+
+**Upcoming, not yet scheduled: Championship mode** (Sego, 2026-12-13: later, after series mode). A league's teams in a round robin and final, with a points table, net run rate and progress saved between matches; matches you do not play are worked out from team strength. About 1.5 to 2.5 sessions. Career stats, records and trophies stay in v10.
+
+**Tidy-up, done alongside other work (no release of its own):** move new logic out of `main.js` when it is touched (about 4,000 lines); rename the version-named tests (35 of 63 files) by subject; drop `V8OFF` switches that are no longer used for comparison; split the single 1.25 MB bundle (lazy-load venue and skyline data).
+
+Done earlier: the safety net, "ready to share", the shared depth polish (hand-played, fine, 2026-12-13).
 
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
 
@@ -153,7 +165,7 @@ Why 4 and 5 come before finishing Kolkata: they lift every ground at once and do
 - The venue graphics upgrade is items 4 to 6 above (London and Kolkata are the pilots).
 
 #### v9.5 Gameplay feel (planned; after the look work)
-- [ ] Scope comes from Sego's hand-play of v8.5 and v8.6 (DRS, charts, cards, players, nets hints, intro cards, franchise leagues, grounds); decide the pitch-wear default; leftovers: turn-back that shows, best stand on the result card, Hard balance.
+- [ ] Scope comes from Sego's hand-play of v8.5 and v8.6 (DRS, charts, cards, players, nets hints, intro cards, franchise leagues, grounds); leftovers: turn-back that shows, best stand on the result card, Hard balance.
 
 #### v9.9 High quality tier (planned; the heavy item, last)
 - [ ] `src/quality.js` still has High identical to Standard. Bloom, grade and sky reflections already ship at Standard (v8.10.0). Planned: ambient occlusion, fuller image-based lighting, higher-resolution textures and models, an automatic pick between Standard and High. About 2 to 4 sessions, paced by M2 frame-rate readings. The players are stylised code-made figures: no code-only work makes them look like a licensed TV game.

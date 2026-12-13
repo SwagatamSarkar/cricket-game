@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MatchStats, oversFromBalls, dismissalText } from '../src/stats.js';
-import { introCamera, outroCamera, introStage, INTRO_DURATION, HOME_POS, HOME_LOOK } from '../src/cutscene.js';
+import { introCamera, outroCamera, introStage, INTRO_DURATION, OUTRO_KINDS } from '../src/cutscene.js';
+import { broadcastHome } from '../src/broadcast.js';
 
 test('stats: runs, balls, boundaries, wides, wickets and run-outs', () => {
   const s = new MatchStats();
@@ -35,7 +36,7 @@ test('overs text and dismissal text', () => {
   assert.equal(dismissalText({ how: 'caught behind' }, 'Y'), 'c †wk b Y');
 });
 
-test('intro camera is finite, continuous and ends on the home view', () => {
+test('intro camera is finite, continuous and ends on the Broadcast view', () => {
   let prev = introCamera(0);
   for (let t = 0.05; t <= INTRO_DURATION + 1; t += 0.05) {
     const c = introCamera(t);
@@ -45,8 +46,15 @@ test('intro camera is finite, continuous and ends on the home view', () => {
     prev = c;
   }
   const end = introCamera(INTRO_DURATION);
-  end.pos.forEach((v, i) => assert.ok(Math.abs(v - HOME_POS[i]) < 1e-6));
-  end.look.forEach((v, i) => assert.ok(Math.abs(v - HOME_LOOK[i]) < 1e-6));
+  const tv = broadcastHome('bat', 'run');
+  end.pos.forEach((v, i) => assert.ok(Math.abs(v - tv.pos[i]) < 1e-6));
+  end.look.forEach((v, i) => assert.ok(Math.abs(v - tv.look[i]) < 1e-6));
+});
+
+test('v8.15: no cut scene comes close to the players', () => {
+  const far = (c) => Math.hypot(c.pos[0], c.pos[2]);
+  for (let t = 0; t <= INTRO_DURATION; t += 0.1) assert.ok(far(introCamera(t)) > 35, `intro ${t}: ${far(introCamera(t))}`);
+  for (const k of [...OUTRO_KINDS, 'celebrate']) for (let t = 0; t <= 12; t += 0.25) assert.ok(far(outroCamera(t, k)) > 35, `${k} ${t}: ${far(outroCamera(t, k))}`);
 });
 
 test('outro camera orbits at a safe distance; intro stages advance', () => {
