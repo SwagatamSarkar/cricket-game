@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wearRate, wearLevel, applyWear, jitterOf, wearWord, wearTag, turnGainPct, WEAR_TURN, TURN_CEIL } from '../src/wear.js';
+import { wearRate, wearLevel, applyWear, jitterOf, wearWord, wearTag, turnGainPct, normalizeWear, WEAR_TURN, TURN_CEIL } from '../src/wear.js';
 import { conditionMuls, NEUTRAL } from '../src/conditions.js';
 import { VENUES } from '../src/venues.js';
 import { WEATHER_IDS } from '../src/weather.js';
@@ -60,4 +60,9 @@ test('v8.6 wear stacks on the ground and weather multipliers', () => {
   const w = applyWear(m, 0.6, 4);
   assert.ok(w.turn >= m.turn);
   assert.ok(w.seam <= m.seam);
+});
+
+test('v8.15 wear: off unless chosen', () => {
+  for (const v of [undefined, '', 'off', 'yes']) assert.equal(normalizeWear(v), 'off');
+  assert.equal(normalizeWear('on'), 'on');
 });

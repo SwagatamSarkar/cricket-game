@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (v8.15): two-tier grounds and play notes (2026-12-13)
+- **Two tiers on 30 more grounds** (every large or huge roofed ground, plus the London and Kolkata pilots): stands with stairways, an upper deck that overhangs, a trussed roof, lattice floodlight towers, a framed big screen, dugouts, camera towers and boundary cushions in the ground's colour. No signature buildings. Each keeps its own roof: partial roofs stay partial, rings and sails stay rings and sails. The rule is `derivedProfile` in `src/groundprofile.js`. `?flat` shows the single ring.
+- The small pavilion box inside Nottingham and Port of Spain is gone with their single ring.
+- **Cut scenes stay far from the players** (intro, win, loss, tie): all at the Broadcast camera's distance and lens. The intro ends on the Broadcast view and fades to your camera.
+- **The "Get ready" card closes itself** after 5 seconds; Space still starts at once (`V8OFF=autoready`).
+- **Pitch wear is off by default.** New Rules setting: Pitch wear Off / On.
+- `tools/balance-baseline.json` re-recorded with pitch wear off.
+- Cost, measured on software GL at Standard: at most about 50 more draw calls on a two-tier ground, and no more triangles (up to 9% fewer).
+- Not checked: hand-play; frame rate on the M2; the match-end camera by eye; most of the 30 grounds close up (eight were).
+
 ## Unreleased (v8.14): shared depth polish and Belfast (2026-12-12)
 - **Layered city on every ground** (was London and Kolkata): it follows the city's kind of tower, so low-rise grounds get no generic skyscrapers and keep their mountains, castles and sea.
 - **Depth in the city:** three haze bands by distance, fog on the lowest third of the taller towers, and a lit edge on the sunward side (stronger at dusk, off at night). Tower masts are thicker and darker, a likely cause of the pale streaks (not confirmed).

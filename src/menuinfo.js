@@ -79,6 +79,10 @@ export const OPTION_HELP = {
     on: 'A line of text under the scorebug for the big moments: wickets, fours and sixes, fifties and hundreds, and a summary after each over. No voice.',
     off: 'No ticker line.',
   },
+  wear: {
+    off: 'The pitch plays the same from the first ball to the last.',
+    on: 'The pitch wears as balls are bowled on it: more turn, less bounce, and the odd uneven one.',
+  },
   marker: { on: 'Shows where the ball will bounce, and your target, spread and pitch map when you bowl.', off: 'No markers on the pitch: read the ball yourself.' },
   camera: { classic: 'Behind the batter. The view the timing window is tuned for.', broadcast: 'The TV view from behind the bowler, with cuts after a hit. The timing window is a little wider.' },
   time: { day: 'Sets the light. Each ground suggests its own time of day.', dusk: 'Warm light, long shadows.', night: 'Floodlights.' },

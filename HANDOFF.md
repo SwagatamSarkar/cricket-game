@@ -6,21 +6,21 @@ The single current handoff. Keep it short and current: replace old state instead
 
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
-## State (2026-12-12)
-- Version label v8.11.0. Unversioned v8.12 and v8.13 work (leagues, grounds, safety net, his play notes, ready to share: PRs #10 to #13) is on `main` and live. Version bump not asked for.
-- **Item 3 (ready to share) is merged (PR #13):** README screenshots, "Copy bug report" in the H panel, `tools/replay-report.cjs`, and replay fixes. CHANGELOG has the details.
-- Not seen by him or on his M2: the button, the clipboard in a real browser or Safari, the replay window (only `CHECK=1` was run), the screenshots.
-- **v8.14 is merged into `main` (he asked, 2026-12-12) and unversioned:** item 4 (shared depth polish), the layered backdrop on all grounds (pulled forward from item 5), a raised Classic six camera, Belfast (72nd ground) and the two workflow actions on v7. CHANGELOG has the details. Not hand-played.
-- London and Kolkata are the venue-upgrade pilots; the other 70 grounds still have a single ring of seats.
-- Standard on his M2: 60 fps at Kolkata after the post chain moved to pixel ratio 1.0 (`POST_MAX_RATIO` in `src/post.js`); 3-ball day sample.
+## State (2026-12-13)
+- Version label v8.11.0. Unversioned v8.12 to v8.15 work is on `main` and live. Version bump not asked for.
+- **v8.15 (merged at his request, 2026-12-13):** two-tier profiles for the 30 large and huge roofed grounds (item 5 of the old roadmap), cut scenes kept at the Broadcast distance, the "Get ready" card closes itself after 5 s, pitch wear off by default (Rules setting), balance baseline re-recorded. CHANGELOG has the details.
+- **Not hand-played.** Also not seen: frame rate on the M2, the match-end camera by eye, most of the 30 grounds close up, the v8.13 bug-report button and replay window.
+- Sego hand-played v8.14 (2026-12-13): all fine.
+- Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), the last match log, tutorial seen. Clearing site data removes all of it.
 
 ## Next: start here
-The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **confirmed by Sego**. The record behind it is `docs/reviews/2026-12-12-outside-reviews.md`.
-1. **Item 1 is his:** hand-play London and Kolkata and read `L`. Ask for his notes.
-2. **Get his hand-play notes on item 4**, then **next build: item 5** (only the derived two-tier profiles are left; the backdrop part shipped with item 4) on a new branch from `main`.
-3. Other actions still on Node 20: `configure-pages@v5`, `deploy-pages@v4`, `upload-artifact@v4`.
+The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.15.
+1. **Deploy gate** and the remaining Node 20 actions (`configure-pages@v5`, `deploy-pages@v4`, `upload-artifact@v4`; check `upload-pages-artifact@v3`).
+2. **Timing in milliseconds** on every hit.
+3. **One-over challenges.**
+4. **Series mode** with export and import of the save. Championship mode comes later (noted in `PROJECT_STATE.md`).
 
-Open decision for him: improve the players or accept them. Not seen on his M2: a real WebGL context loss.
+He also wants the player figures improved (item 9 by cost).
 
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
@@ -34,16 +34,18 @@ Open decision for him: improve the players or accept them. Not seen on his M2: a
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
 - No licence file (Sego, 2026-12-12).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
-- Fatigue and workload are dropped. Pitch wear is built and on (he has not answered whether to default it off).
+- Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).
+- Cut scenes show players only from far (Sego, 2026-12-13): the player graphics do not hold up close.
+- The "Get ready" card dismisses itself (Sego, 2026-12-13).
 - Camera mode is sim-affecting and logged in the event log.
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
-- Not yet played: the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
-- Fine: tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
-- Never played: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
-- Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?); should the second-innings "Get ready" card dismiss itself?
-- Parked by him: the chasing AI not slogging. Hard AI boundary share was unparked 2026-12-12 (v9.5).
+- Not yet played: v8.15; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
+- Fine: v8.14 (2026-12-13), tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
+- Never confirmed: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
+- Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?).
+- Parked by him: the chasing AI not slogging. Hard AI boundary share was unparked 2026-12-12.
 
 ## Tools and hooks
 - **Balance:** `npm run build && npx vite preview --port 5199`, then `PORT=5199 DIFFS=medium SEED=3 node tools/balance.cjs 30` (about 2 minutes; identical for the same build, about +-2 points of noise after a sim change; the test bot bowls and bats, so do not tune against its own batting, which hits about a third of balls for four or six). Never rebuild `dist` while a run uses it. Stop the preview server you started, by its process id.
@@ -52,7 +54,7 @@ Open decision for him: improve the players or accept them. Not seen on his M2: a
 - **Headless autoplay:** `dbg.noRender = true`, `dbg.fixedDt = 0.02`, `dbg.stepsPerTick = 80`, `dbg.autoplay = true`, `dbg.skipIntro = true`, `dbg.toss = { userWins: true, decision: 'bat' | 'bowl' }`, then `__cricket.start({...})`; Playwright flags `--use-gl=swiftshader --enable-unsafe-swiftshader --no-sandbox`. Rendered runs are slow (4 to 17 fps): use short matches and poll for state. When the user bowls, the test bot picks line, length, pace and ball itself; `dbg.bowlPlan = { line, length, pace, ball }` fixes them.
 - **Hooks:** `__cricket.dbg` (`catchLog`, `spills`, `noGapAI`, `aiTune`, `v8off`, `hitT`, `skipIntro`, `autoplay`, `toss`, `bowlPlan`), `.aiFieldReason`, `.fieldNow`, `.aiProfile`, `.aiCaptain`, `.batters`, `.strikerRig`, `.bowlerAnim`, `.bowlerPose`, `.lastRating`, `.pitchReport`, `.condMul`, `.setupNow`, `.setupHist`. More in `QUICKSTART.md`.
 - macOS: `sed -i` needs a suffix argument; use Python for multi-line edits.
-- `V8OFF` switches (comma list for `tools/balance.cjs`; `dbg.v8off` in the page): `brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`.
+- `V8OFF` switches (comma list for `tools/balance.cjs`; `dbg.v8off` in the page): `autoready,brace,breakscene,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`.
 - Balance noise is large for wicket counts (+-15 on 30 matches): compare two seeds before believing a difference.
 - Do not use `sleep` in the shell here (it is blocked).
 
@@ -74,5 +76,7 @@ Open decision for him: improve the players or accept them. Not seen on his M2: a
 - `deliveriesBowled` is already 1 when `endIntro` runs: test "first ball" with `<= 1`.
 - Check `git ls-files test/` before adding a test file, so none is overwritten.
 - For ground screenshots use `tools/venues.cjs` (`IDS=a,b`, pass an existing output folder); it waits for the run-up. A screenshot taken right after `__cricket.start` is black.
+- `tools/balance.cjs` counts a match as unfinished after 240 s of wall time: do not run other browser work beside it.
+- A headless match passes the result cut scene in a few frames; catch it from `dbg.afterTick`, not by polling.
 - A failed Pages deploy needs a fresh run (Run workflow on `main`), never "Re-run jobs".
 - Use `?quality=standard` for screenshots; `?flat` is the look A/B switch.

@@ -1,6 +1,9 @@
 // v8.10, pure: the "profile" of an upgraded ground: how its bowl is split (tiers, stands, gaps), its signature structure and the extras around
-// the field. Only grounds listed in PROFILES get it (London and Kolkata first, as a pilot); everything else keeps the single seating ring until
-// the profile is turned into settings for the rest. No three.js here, so the layout is unit-tested; src/stadium.js builds the meshes.
+// the field. London and Kolkata are written by hand in PROFILES (the pilots); v8.15 derives a profile, with no signature structure, for every
+// other large or huge roofed ground. The rest keep the single seating ring. No three.js here, so the layout is unit-tested; src/stadium.js builds
+// the meshes.
+import { VENUES } from './venues.js';
+import { shapeFor } from './stadiumshape.js';
 
 const DEG = Math.PI / 180;
 
@@ -25,7 +28,36 @@ export const PROFILES = {
     sightFrame: 0x3a2f24,
   },
 };
-export const profileFor = (id) => PROFILES[id] || null;
+const DERIVED_STANDS = { large: 10, huge: 12 };
+
+/** v8.15: the profile a roofed large or huge ground gets from its own stadium entry, or null. Its roof keeps the venue's kind and arc. */
+export function derivedProfile(venue) {
+  const stands = venue && DERIVED_STANDS[venue.stadium.capacity];
+  if (!stands) return null;
+  const shape = shapeFor(venue.stadium);
+  if (shape.roof === 'none') return null;
+  return {
+    sig: null, stands, gapDeg: 3.8, standOffset: 0,
+    lowerShare: 0.47, overhang: 2.6, concourseH: 2.4,
+    roofStyle: shape.roof === 'sails' || shape.roof === 'ring' ? shape.roof : 'truss', roofRibs: 44, roofArc: shape.arc,
+    backShade: true,                             // the top rows under the roof sit in shade, as on the single ring (v8.14)
+    trim: 0xc4bfb2, wall: 0x45423d, step: 0xa9a49a,
+    dugouts: true, cameraTowers: 2, cushions: shape.accent,
+    sightFrame: 0x2e343c,
+  };
+}
+export const profileFor = (id) => PROFILES[id] || derivedProfile(VENUES.find((v) => v.id === id));
+
+/** The parts of the stands that lie under a roof covering `arc` radians centred behind the batter (+z). No arc means all the way round. */
+export function roofedSpans(spans, arc = Math.PI * 2) {
+  if (arc >= Math.PI * 2) return spans.map((s) => ({ ...s }));
+  const lo = Math.PI / 2 - arc / 2, hi = Math.PI / 2 + arc / 2, out = [];
+  for (const s of spans) for (const turn of [-Math.PI * 2, 0, Math.PI * 2]) {
+    const a0 = Math.max(s.a0, lo + turn), a1 = Math.min(s.a1, hi + turn);
+    if (a1 - a0 > 0.03) out.push({ a0, a1, mid: (a0 + a1) / 2, cut0: a0 > s.a0, cut1: a1 < s.a1 });
+  }
+  return out;
+}
 
 /**
  * The bowl of an upgraded ground. `base` is the venue's shape numbers ({ rows, dr, dh, h0 }), `R0` the radius of the first row.

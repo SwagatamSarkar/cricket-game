@@ -67,12 +67,12 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const rowR = (k) => R0 + k * DR;
   const rowH = (k) => H0 + k * DH;
   const layout = profile ? bowlLayout(shape, profile, R0) : null; // v8.10: two tiers, stands, gaps (src/groundprofile.js)
-  const dressed = layout ? dressBowl(root, { layout, profile, shape }) : null;
-  const crowdGaps = dressed ? [...dressed.gaps, ...(dressed.cut ? [{ a: dressed.cut.a, w: dressed.cut.w }] : [])] : [];
-  // a partial roof covers an arc centred behind the batter (+z); the shade, the roof, its rim and its pillars all use these
+    // a partial roof covers an arc centred behind the batter (+z); the shade, the roof, its rim and its pillars all use these
   const roofArc = shape.arc, roofStart = Math.PI / 2 - roofArc / 2;
   const roofCovers = (a) => shape.roof !== 'none' && (shape.roof !== 'partial' || Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) <= roofArc / 2);
   const shadeAt = (a, row) => (flat || !roofCovers(a) ? 1 : underRoofShade(row, ROWS));
+  const dressed = layout ? dressBowl(root, { layout, profile, shape, backShade: profile.backShade ? shadeAt : null }) : null;
+  const crowdGaps = dressed ? [...dressed.gaps, ...(dressed.cut ? [{ a: dressed.cut.a, w: dressed.cut.w }] : [])] : [];
   if (!layout) {
     const pts = [new THREE.Vector2(R0 - DR / 2, 0)];
     for (let k = 0; k < ROWS; k++) {
@@ -181,7 +181,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       if (rnd() > shape.fill - k * 0.01) continue; // empty seats
       const a = (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.004;
       if (layout && inGapOrCut(crowdGaps, a)) continue; // v8.10: no seats in the stairways, or where the signature building stands
-      seats.push({ x: Math.cos(a) * (r + (rnd() - 0.5) * 0.15), z: Math.sin(a) * (r + (rnd() - 0.5) * 0.15), y: h, s: 0.92 + rnd() * 0.2, ph: rnd(), shade: layout ? shade : shadeAt(a, k) });
+      seats.push({ x: Math.cos(a) * (r + (rnd() - 0.5) * 0.15), z: Math.sin(a) * (r + (rnd() - 0.5) * 0.15), y: h, s: 0.92 + rnd() * 0.2, ph: rnd(), shade: layout ? shade * (profile.backShade && rowList[k].tier === 1 ? shadeAt(a, k) : 1) : shadeAt(a, k) });
     }
   }
   const NS = seats.length;

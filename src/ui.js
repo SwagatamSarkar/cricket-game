@@ -38,6 +38,7 @@ function prefersReducedMotion() {
 import { PACES, PACE_LABEL, normalizePace } from './pacing.js';
 import { DRS_SETTINGS, DRS_LABEL, normalizeDrs } from './drs.js';
 import { GFX_SETTINGS, GFX_LABEL, normalizeGfx } from './gfx.js';
+import { WEAR_SETTINGS, WEAR_LABEL, normalizeWear } from './wear.js';
 import { COMMENTARY_SETTINGS, COMMENTARY_LABEL, normalizeCommentary } from './commentary.js';
 import { canFade, normalizeFade } from './daynight.js';
 import { groundReport, squadReport, OPTION_HELP, weatherHelp, tipAt, TIPS } from './menuinfo.js';
@@ -66,6 +67,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     drs: normalizeDrs(saved.drs), // v8.4: decision review
     gfx: normalizeGfx(saved.gfx), // v8.4: broadcast cards
     commentary: normalizeCommentary(saved.commentary), // v8.7: the text ticker
+    wear: normalizeWear(saved.wear), // v8.15: pitch wear, off unless chosen
     motion: ['full', 'reduced'].includes(saved.motion) ? saved.motion : (prefersReducedMotion() ? 'reduced' : 'full'),
   };
   const CROWD = { off: 0, low: 0.6, normal: 1 };
@@ -155,6 +157,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
             <div class="orow"><div class="oh"><b>Decision review (DRS)</b><small id="h-drs"></small></div><div id="m-drs" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Broadcast cards</b><small id="h-gfx"></small></div><div id="m-gfx" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Commentary ticker</b><small id="h-comm"></small></div><div id="m-comm" class="seg"></div></div>
+            <div class="orow"><div class="oh"><b>Pitch wear</b><small id="h-wear"></small></div><div id="m-wear" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Ball marker</b><small id="h-marker"></small></div><div id="m-marker" class="seg"></div></div>
             <div class="orow"><div class="oh"><b>Camera</b><small id="h-camera"></small></div><div id="m-camera" class="seg"></div></div>
           </div>
@@ -245,6 +248,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     $('#h-drs').textContent = OPTION_HELP.drs[cfg.drs] || '';
     $('#h-gfx').textContent = OPTION_HELP.gfx[cfg.gfx] || '';
     $('#h-comm').textContent = OPTION_HELP.commentary[cfg.commentary] || '';
+    $('#h-wear').textContent = OPTION_HELP.wear[cfg.wear] || '';
     $('#h-marker').textContent = OPTION_HELP.marker[cfg.marker] || '';
     $('#h-camera').textContent = OPTION_HELP.camera[getCamera ? getCamera() : 'classic'] || '';
     $('#m-sum').textContent = setupSummary(cfg, (d) => difficultyOf(d).label) + ' · ' + (v ? v.city : 'Random ground') + ' · ' + cfg.time + (cfg.weather !== 'clear' ? ' · ' + WEATHER[cfg.weather].label : '');
@@ -386,6 +390,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     seg($('#m-marker'), MARKER_SETTINGS.map((v) => [v, MARKER_LABEL[v]]), cfg.marker, (v) => { cfg.marker = normalizeMarker(v); persist(); renderOptions(); });
     seg($('#m-gfx'), GFX_SETTINGS.map((v) => [v, GFX_LABEL[v]]), cfg.gfx, (v) => { cfg.gfx = normalizeGfx(v); persist(); renderOptions(); });
     seg($('#m-comm'), COMMENTARY_SETTINGS.map((v) => [v, COMMENTARY_LABEL[v]]), cfg.commentary, (v) => { cfg.commentary = normalizeCommentary(v); persist(); renderOptions(); });
+    seg($('#m-wear'), WEAR_SETTINGS.map((v) => [v, WEAR_LABEL[v]]), cfg.wear, (v) => { cfg.wear = normalizeWear(v); persist(); renderOptions(); });
     seg($('#m-drs'), DRS_SETTINGS.map((v) => [v, DRS_LABEL[v]]), cfg.drs, (v) => { cfg.drs = normalizeDrs(v); persist(); renderOptions(); });
     seg($('#m-pace'), PACES.map((v) => [v, PACE_LABEL[v]]), cfg.pace, (v) => { cfg.pace = normalizePace(v); persist(); renderOptions(); });
     if (getCamera) seg($('#m-camera'), CAMERAS.map((v) => [v, CAMERA_LABEL[v]]), getCamera(), (v) => { onCamera?.(v); renderOptions(); });
