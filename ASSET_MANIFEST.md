@@ -8,6 +8,10 @@ entry. Rule from Sego: graphics are generated in code; the exception is a model 
 |---|---|---|---|---|
 | _(none)_ | No third-party file ships. The Mixamo "X Bot" model (`Xbot.glb`, licence unconfirmed) was removed in v8.6 together with its loader. | | | |
 
+## Bundled libraries
+
+Three.js (MIT) is bundled into the JavaScript. The build writes its notice to `dist/third-party-notices.md` (`build.license` in `vite.config.js`).
+
 ## Not assets (generated at runtime, nothing to license)
 
 Stadium, crowd, sky, pitch, kit, flags (`flagDataURL`), all sounds (`src/audio.js` synthesises them), splash and UI are

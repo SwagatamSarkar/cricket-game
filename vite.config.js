@@ -9,4 +9,5 @@ function buildId() {
 
 // v8.7: relative asset paths, so the built game works from any folder, including a GitHub Pages
 // project site (https://<user>.github.io/cricket-game/). Dev and preview are unaffected.
-export default defineConfig({ base: './', define: { __BUILD_ID__: JSON.stringify(buildId()) } });
+// build.license writes the notices of the bundled libraries next to the game (Three.js is MIT: its notice must ship with it).
+export default defineConfig({ base: './', define: { __BUILD_ID__: JSON.stringify(buildId()) }, build: { license: { fileName: 'third-party-notices.md' } } });

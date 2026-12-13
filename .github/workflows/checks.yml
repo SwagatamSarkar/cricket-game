@@ -1,16 +1,26 @@
-# Checks every pull request (and by hand). The deploy workflow (pages.yml) is separate and only runs tests and build.
+# Checks every pull request (and by hand), and gates the deploy: pages.yml calls this before it publishes.
 # Runners have no GPU: the browser runs on software GL, and the tools step the game themselves rather than rely on frame rate.
 name: Checks
 
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      gate:
+        description: Called as the deploy gate (the balance warnings are left out)
+        type: boolean
+        default: false
+      skip_browser:
+        description: Skip the smoke run and determinism
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ inputs.gate && 'deploy' || 'pr' }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +39,7 @@ jobs:
 
   browser:
     name: Smoke run and determinism
+    if: ${{ !inputs.skip_browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -58,7 +69,7 @@ jobs:
         env:
           CAM: broadcast
           PACE: broadcast
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: smoke-shots
@@ -67,6 +78,7 @@ jobs:
 
   balance:
     name: Balance (warnings only)
+    if: ${{ !inputs.gate }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true

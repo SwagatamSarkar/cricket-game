@@ -92,7 +92,7 @@ The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from 
 ## Credits and licences
 
 - No third-party model or file ships: the players, stadiums, crowd, skylines, kit and sound are all generated in code (v8.6 removed the unverified Xbot model; see `ASSET_MANIFEST.md`).
-- No licence file: the code is all rights reserved. Three.js and Vite keep their own licences.
+- No licence file: the code is all rights reserved. Three.js and Vite keep their own licences; the build publishes the notices of what it bundles in `third-party-notices.md`.
 
 ## Layout
 
