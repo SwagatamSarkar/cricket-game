@@ -7,15 +7,17 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-13)
-- **v8.17.0** on `feature/v8.17`, pushed, **not merged**: ten one-over challenges (`src/challenges.js`), the PolyForm Noncommercial licence, a docs pass, and fixes for two play notes (first-ball replay sat still; helmeted heads too large). Version bumped at his request.
-- v8.16 is merged and its gated deploy succeeded (9 minutes), so the live site has v8.16.
-- **Not hand-played:** v8.17 and v8.16. Look for: whether each challenge target is fair (they are untuned guesses); whether the three readout lines are readable in 2.6 s and the suggestions make sense.
+- **v8.17.0 is merged into `main`** (at his request): ten one-over challenges (`src/challenges.js`), the PolyForm Noncommercial licence, a docs pass, and fixes for two play notes (the first-ball replay included the whole intro; helmeted heads too large).
+- **Check first:** `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` for the v8.17 merge (about 12 minutes). If it failed, the live site still has v8.16.
+- **Not hand-played:** v8.17 and v8.16. Look for: whether each challenge target is fair (they are untuned guesses); the new helmet size and the first-ball replay on the M2; whether the three timing readout lines are readable in 2.6 s and the suggestions make sense.
+- The replay fix covers the first ball of an innings. If a replay sticks on a later ball, ask which ball and what happened.
 - **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
 - Sego hand-played v8.15 and v8.14 (2026-12-13): all fine. Not reported on: the v8.13 bug-report button and replay window.
 - Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), challenge progress (`cricket-challenges-v1`), the last match log, tutorial seen. Clearing site data removes all of it.
 
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.17 and v8.16.
+One feature branch per release (next: `feature/v8.18`).
 1. **Series mode** (best of 3 or 5) with export and import of the save, including the win/loss record (and the challenge progress). Championship mode comes later (noted in `PROJECT_STATE.md`).
 
 He also wants the player figures improved (item 9 by cost).
@@ -68,6 +70,8 @@ He also wants the player figures improved (item 9 by cost).
 - A landmark id must be in `LANDMARK_IDS` and the `BUILD` table in `backdrop.js` or it is silently skipped; surfaces closer than about 10 cm at 300 m z-fight.
 - Wall-clock timers in play must use `simAfter` / `simNow()`.
 - Run `node --check src/main.js` after every edit.
+- Autoplay runs cannot be replayed (the bot's inputs are not logged): test replays with real key events, as `tools/determinism.cjs` does. In a fresh browser profile the how-to-play cards take every key: add `?notutorial`.
+- Challenges are one innings with no toss; one with a target gets a made-up first innings, so code that reads `match.innings[].log` must allow for it.
 - A new way to open, close or pause something during play must be logged (`logInput`), or bug-report replays drift. A new setting that survives from one match to the next and changes the sim goes in `env.carry` (`beginRun`).
 - Change `state` only with `setState`; a new transition needs a line in `src/states.js`, or the smoke run fails.
 - Never set `rotation.y` alone on a node a replay may have restored (use `squareUp`).
