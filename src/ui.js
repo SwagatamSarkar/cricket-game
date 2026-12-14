@@ -2,6 +2,8 @@ import { teamsOf, teamById, makeRoster, flagDataURL, LEAGUES, LEAGUE_LABEL, norm
 import { VERSION_LABEL } from './version.js';
 import { DIFFICULTY_IDS, difficultyOf, winPercent } from './match.js';
 import { CHALLENGES, goalText } from './challenges.js';
+import { SERIES_LENGTHS, seriesState, scoreLine } from './series.js';
+import { readSaveCode, saveSummary } from './savecode.js';
 import { nextScreen, menuKeyAction, splashModel, setupSummary, MODE_CARDS } from './screens.js';
 import { QUALITY_SETTINGS, QUALITY_LABEL } from './quality.js';
 import { VENUES, venueById, normalizeVenue, groupVenues, continentOf } from './venues.js';
@@ -44,7 +46,7 @@ import { COMMENTARY_SETTINGS, COMMENTARY_LABEL, normalizeCommentary } from './co
 import { canFade, normalizeFade } from './daynight.js';
 import { groundReport, squadReport, OPTION_HELP, weatherHelp, tipAt, TIPS } from './menuinfo.js';
 
-export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, onChallenge, getProgress, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
+export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, onChallenge, getProgress, getSeries, onSeriesNew, onSeriesPlay, onSeriesEnd, getSaveData, getSaveCode, onImport, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
   const root = document.getElementById('menu');
   const saved = store.get() || {};
   // v8.6: International or franchise sides (v8.12: three franchise leagues); both teams come from the chosen league (saved settings from before it are international)
@@ -77,6 +79,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   if (cfg.opp === cfg.user) cfg.opp = teamsOf(cfg.league).find((t) => t.id !== cfg.user).id;
 
   const ICON = {
+    series: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 7h18v10a9 9 0 0 1-18 0zM15 10H8c0 7 3 10 8 10M33 10h7c0 7-3 10-8 10M24 26v8M16 41h16M19 34h10v7H19z"/></svg>',
     quick: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14"/><path d="M13 17c6 3 6 11 0 14M35 17c-6 3-6 11 0 14"/></svg>',
     'nets-bat': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
     'nets-bowl': '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="30" r="9"/><path d="M8 12l12 8M6 22l10 4M12 5l6 11"/></svg>',
@@ -108,7 +111,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
             <div class="q-teams"><img id="m-q-a" alt="" /><span>v</span><img id="m-q-b" alt="" /></div>
             <div class="q-info"><span class="mt">Quick match</span><span class="q-sum" id="m-q-sum"></span></div>
             <div class="q-btns"><div id="m-qleague" class="seg" role="group" aria-label="Team type"></div><select id="m-qvenue" class="sel venue-sel" aria-label="Ground"></select><button id="m-play" class="play">Play match <kbd>Space</kbd></button><button id="m-setup" class="seg-btn">Change setup</button></div>
-          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
+          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('series', 'm-series')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
         </div>
         <div id="m-record" class="rec"></div>
       </section>
@@ -169,6 +172,19 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
           <button id="m-play2" class="play">Play match <kbd>Space</kbd></button>
         </footer>
       </section>
+      <section class="scr scr-series">
+        <div class="shead"><button class="back" id="m-back-series">&larr; Back</button><h1>Series</h1></div>
+        <div id="m-sr"></div>
+        <div class="setlist" id="m-sr-opts">
+          <div class="srow"><div><b>Ground</b><small>Pick one for this match.</small></div><select id="m-sr-venue" class="sel venue-sel" aria-label="Ground"></select></div>
+          <div class="srow"><div><b>Time of day</b></div><div id="m-sr-time" class="seg"></div></div>
+          <div class="srow"><div><b>Weather</b></div><div id="m-sr-weather" class="seg"></div></div>
+          <div class="srow"><div><b>Overs</b></div><div id="m-sr-overs" class="seg"></div></div>
+          <div class="srow"><div><b>Difficulty</b></div><div id="m-sr-diff" class="seg"></div></div>
+        </div>
+        <div class="sr-foot"><button id="m-sr-play" class="play"></button><button id="m-sr-end" type="button" class="seg-btn"></button></div>
+        <div class="sr-note">Other options (pace, DRS, camera and so on) are the ones in Match setup and Settings. A match you leave part way starts again from the toss. To move a series to another browser, use the save code in Settings.</div>
+      </section>
       <section class="scr scr-challenges">
         <div class="shead"><button class="back" id="m-back-challenges">&larr; Back</button><h1>One-over challenges</h1></div>
         <div id="m-chlist" class="chlist"></div>
@@ -182,6 +198,16 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
           <div class="srow"><div><b>Ground</b><small>Which of the stadiums you play in, or Random. Each city also suggests its own time of day.</small></div><select id="m-svenue" class="sel venue-sel" aria-label="Ground"></select></div>
           <div class="srow"><div><b>Graphics quality</b><small>Auto picks for your computer and steps down if frames get slow. L shows the frame-time overlay in a match.</small></div><div id="m-quality" class="seg"></div></div>
           <div class="srow"><div><b>Motion</b><small>Reduced halves camera shake and flashes.</small></div><div id="m-motion" class="seg"></div></div>
+          <div class="srow save">
+            <div><b>Save code</b><small>Your series, win/loss record and challenge progress as text. Keep a copy, or paste it into another browser. Settings are not in it.</small></div>
+            <textarea id="m-code" rows="3" spellcheck="false" aria-label="Save code" placeholder="Paste a save code here to load it"></textarea>
+            <div class="sv-btns"><button id="m-code-copy" type="button" class="seg-btn">Copy my save code</button><button id="m-code-load" type="button" class="seg-btn">Load the pasted code</button></div>
+            <div id="m-code-note" class="sv-note" role="status"></div>
+            <div id="m-code-confirm" class="sv-confirm" hidden>
+              <div>This browser: <b id="m-code-now"></b></div><div>In the code: <b id="m-code-new"></b></div>
+              <div class="sv-btns"><button id="m-code-yes" type="button" class="seg-btn warn">Replace what is here</button><button id="m-code-no" type="button" class="seg-btn">Cancel</button></div>
+            </div>
+          </div>
         </div>
       </section>
     </div>`;
@@ -351,9 +377,9 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     setTimeout(() => input.focus(), 30);
   }
   function renderOptions() {
-    seg($('#m-overs'), [[2, '2'], [5, '5'], [10, '10'], [20, '20']], cfg.overs, (v) => { cfg.overs = Number(v); persist(); renderOptions(); renderRecord(); });
+    for (const el of [$('#m-overs'), $('#m-sr-overs')]) seg(el, [[2, '2'], [5, '5'], [10, '10'], [20, '20']], cfg.overs, (v) => { cfg.overs = Number(v); persist(); renderOptions(); renderRecord(); });
     seg($('#m-fade'), [['off', 'Off'], ['on', 'On']], normalizeFade(cfg.fade), (v) => { cfg.fade = normalizeFade(v); persist(); renderOptions(); });
-    seg($('#m-diff'), DIFFICULTY_IDS.map((id) => [id, difficultyOf(id).label]), cfg.difficulty, (v) => { cfg.difficulty = v; persist(); renderOptions(); renderRecord(); });
+    for (const el of [$('#m-diff'), $('#m-sr-diff')]) seg(el, DIFFICULTY_IDS.map((id) => [id, difficultyOf(id).label]), cfg.difficulty, (v) => { cfg.difficulty = v; persist(); renderOptions(); renderRecord(); });
     // v7.4: the Ground picker lives on the Quick match card, in Match setup and in Settings; all three stay in step
     document.querySelectorAll('select.venue-sel').forEach((sel) => {
       if (!sel.options.length) {
@@ -381,13 +407,13 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
         sel.nextElementSibling.innerHTML = v ? `<b>${v.city}</b><small>${v.country}</small><i>▾</i>` : '<b>Random ground</b><small>surprise me</small><i>▾</i>';
       }
     });
-    seg($('#m-time'), [['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']], cfg.time, (v) => {
+    for (const el of [$('#m-time'), $('#m-sr-time')]) seg(el, [['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']], cfg.time, (v) => {
       cfg.time = v; persist(); renderOptions(); onPreview?.(v);
     });
     { // v8.1.1: only the weather this ground allows (any, when the ground is random: it is cut down to what the draw allows at the start)
       const vv = venueById(cfg.venue), ok = vv ? vv.weather : WEATHER_IDS;
       cfg.weather = normalizeWeather(cfg.weather, ok);
-      seg($('#m-weather'), ok.map((id) => [id, WEATHER[id].label]), cfg.weather, (v) => { cfg.weather = normalizeWeather(v, ok); persist(); renderOptions(); onWeather?.(cfg.weather); });
+      for (const el of [$('#m-weather'), $('#m-sr-weather')]) seg(el, ok.map((id) => [id, WEATHER[id].label]), cfg.weather, (v) => { cfg.weather = normalizeWeather(v, ok); persist(); renderOptions(); onWeather?.(cfg.weather); });
     }
     seg($('#m-crowd'), [['off', 'Off'], ['low', 'Low'], ['normal', 'Normal']], cfg.crowd, (v) => {
       cfg.crowd = v; persist(); applyCrowd(); renderOptions();
@@ -497,6 +523,96 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     const b = e.target.closest('.ch'); if (!b) return;
     sound?.init(); sound?.ui(true); persist(); onChallenge?.(b.dataset.id);
   };
+  // ---- v8.19: series (src/series.js). main.js owns the saved series; this screen starts it, shows it and picks each match.
+  let draft = null, endArmed = false;
+  const teamName = (id) => (teamById(id) ? teamById(id).name : id);
+  const flagImg = (id) => `<img src="${flagDataURL(id)}" alt="" />`;
+  function matchRow(m, i) {
+    const v = venueById(m.venue);
+    const word = m.outcome === 'won' ? 'Won' : m.outcome === 'lost' ? 'Lost' : 'Tied';
+    return `<div class="rc ${m.outcome}"><i>${word[0]}</i><span>Match ${i + 1}${v ? ' · ' + v.city : ''} · ${m.overs} ov · ${difficultyOf(m.difficulty).label}</span><b>${m.userRuns}/${m.userWickets} - ${m.oppRuns}/${m.oppWickets}</b></div>`;
+  }
+  function renderSeries() {
+    const s = getSeries?.(), play = $('#m-sr-play'), end = $('#m-sr-end');
+    endArmed = false;
+    if (!s) {
+      if (!draft) draft = { user: cfg.user, opp: cfg.opp, length: 3 };
+      const options = (lg, current, skip) => teamsOf(lg).filter((t) => t.id !== skip).map((t) => `<option value="${t.id}" ${t.id === current ? 'selected' : ''}>${t.name}</option>`).join('');
+      const league = leagueOf(draft.user);
+      $('#m-sr').innerHTML = '<div class="setlist">' +
+        `<div class="srow"><div><b>Your team</b><small>Both teams stay the same for the whole series.</small></div><select id="m-sr-user" class="sel">${LEAGUES.map((l) => `<optgroup label="${LEAGUE_LABEL[l]}">${options(l, draft.user)}</optgroup>`).join('')}</select></div>` +
+        `<div class="srow"><div><b>Opponent</b></div><select id="m-sr-opp" class="sel">${options(league, draft.opp, draft.user)}</select></div>` +
+        '<div class="srow"><div><b>Length</b><small>It ends as soon as one side cannot be caught.</small></div><div id="m-sr-len" class="seg"></div></div></div>';
+      seg($('#m-sr-len'), SERIES_LENGTHS.map((n) => [n, `Best of ${n}`]), draft.length, (v) => { draft.length = Number(v); renderSeries(); });
+      $('#m-sr-user').onchange = (e) => {
+        draft.user = e.target.value;
+        if (leagueOf(draft.opp) !== leagueOf(draft.user) || draft.opp === draft.user) draft.opp = teamsOf(leagueOf(draft.user)).find((t) => t.id !== draft.user).id;
+        renderSeries();
+      };
+      $('#m-sr-opp').onchange = (e) => { draft.opp = e.target.value; };
+      for (const sel of $('#m-sr').querySelectorAll('select')) sel.onkeydown = (e) => e.stopPropagation();
+      $('#m-sr-opts').hidden = true;
+      play.innerHTML = 'Start series <kbd>Space</kbd>';
+      end.hidden = true;
+      return;
+    }
+    const st = seriesState(s);
+    const names = { user: teamName(s.user), opp: teamName(s.opp) };
+    const champ = st.winner === 'user' ? s.user : st.winner === 'opp' ? s.opp : null;
+    $('#m-sr').innerHTML =
+      (st.over ? `<div class="sr-win ${st.winner}">${champ ? flagImg(champ) : ''}<b>${champ ? `${teamName(champ)} win the series` : 'Series drawn'}</b><span>${st.winner === 'user' ? 'Your trophy.' : st.winner === 'opp' ? 'They take it this time.' : 'Honours even.'}</span></div>` : '') +
+      `<div class="sr-score"><div>${flagImg(s.user)}<span>${names.user}</span></div><b>${st.userWins} - ${st.oppWins}</b><div>${flagImg(s.opp)}<span>${names.opp}</span></div></div>` +
+      `<div class="sr-line">Best of ${s.length} · ${st.over ? scoreLine(s, names) : `${scoreLine(s, names)} · match ${st.next} next`}</div>` +
+      (s.matches.length ? `<div class="recent">${s.matches.map(matchRow).join('')}</div>` : '');
+    $('#m-sr-opts').hidden = st.over;
+    play.innerHTML = st.over ? 'New series <kbd>Space</kbd>' : `Play match ${st.next} <kbd>Space</kbd>`;
+    end.hidden = st.over;
+    end.textContent = 'Abandon series';
+  }
+  function seriesGo() {
+    const s = getSeries?.();
+    sound?.init(); sound?.ui(true);
+    if (!s) { onSeriesNew?.(draft); renderSeries(); return; }
+    if (seriesState(s).over) { onSeriesEnd?.(); draft = null; renderSeries(); return; }
+    persist(); onSeriesPlay?.({ ...cfg });
+  }
+  $('#m-sr-play').onclick = seriesGo;
+  $('#m-sr-end').onclick = () => {
+    sound?.ui();
+    if (!endArmed) { endArmed = true; $('#m-sr-end').textContent = 'Click again to abandon it'; return; }
+    onSeriesEnd?.(); draft = null; renderSeries();
+  };
+
+  // ---- v8.19: the save code (src/savecode.js). Loading one replaces what is here, after showing both.
+  {
+    const box = $('#m-code'), note = (t) => { $('#m-code-note').textContent = t; };
+    let pending = null;
+    const cancel = () => { pending = null; $('#m-code-confirm').hidden = true; };
+    box.onkeydown = box.onkeyup = (e) => e.stopPropagation(); // typing here must not drive the menu
+    box.oninput = () => { cancel(); note(''); };
+    $('#m-code-copy').onclick = () => {
+      sound?.ui(); cancel();
+      box.value = getSaveCode();
+      box.select();
+      const manual = () => note('Press Cmd+C or Ctrl+C to copy the selected code.');
+      try { navigator.clipboard.writeText(box.value).then(() => note('Copied. Paste it somewhere safe.'), manual); } catch { manual(); }
+    };
+    $('#m-code-load').onclick = () => {
+      sound?.ui(); cancel();
+      const res = readSaveCode(box.value);
+      if (!res.ok) { note(box.value.trim() ? res.error : 'Paste a save code in the box first.'); return; }
+      pending = res.data; note('');
+      $('#m-code-now').textContent = saveSummary(getSaveData());
+      $('#m-code-new').textContent = saveSummary(res.data);
+      $('#m-code-confirm').hidden = false;
+    };
+    $('#m-code-no').onclick = () => { sound?.ui(); cancel(); };
+    $('#m-code-yes').onclick = () => {
+      if (!pending) return;
+      sound?.ui(true); onImport?.(pending); cancel(); box.value = ''; draft = null; renderRecord(); note('Loaded.');
+    };
+  }
+
   const renderHome = () => {
     renderBanner();
     const a = $('#m-q-a'), b2 = $('#m-q-b');
@@ -513,9 +629,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     document.body.classList.toggle('splashing', screen === 'splash');
     if (screen === 'home') { renderHome(); renderRecord(); }
     if (screen === 'challenges') renderChallenges();
+    if (screen === 'series') renderSeries();
     if (screen !== 'splash') cancelAnimationFrame(splashRaf);
   };
-  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } if (screen === 'challenges') renderChallenges(); };
+  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } if (screen === 'challenges') renderChallenges(); if (screen === 'series') renderSeries(); };
   const splashLetters = [...root.querySelectorAll('.sp-l')];
   function splashFrame(now) {
     if (screen !== 'splash') return;
@@ -536,6 +653,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   $('#m-settings').onclick = () => { sound?.init(); sound?.ui(); go('settings'); };
   $('#m-challenges').onclick = () => { sound?.init(); sound?.ui(); go('challenges'); };
   $('#m-back-challenges').onclick = () => { sound?.ui(); go('back'); };
+  $('#m-series').onclick = () => { sound?.init(); sound?.ui(); go('series'); };
+  $('#m-back-series').onclick = () => { sound?.ui(); go('back'); };
   $('#m-back-setup').onclick = () => { sound?.ui(); go('back'); };
   $('#m-back-settings').onclick = () => { sound?.ui(); go('back'); };
 
@@ -556,7 +675,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
       if (screen === 'setup' && ['1', '2', '3'].includes(key)) { setTab(['teams', 'ground', 'rules'][+key - 1]); sound?.ui(); return true; }
       const a = menuKeyAction(screen, key);
       if (a === 'continue') { if (splashDone) { sound?.init(); sound?.ui(true); go('continue'); } return true; }
-      if (a === 'play') { start(); return true; }
+      if (a === 'play') { if (screen === 'series') seriesGo(); else start(); return true; }
       if (a === 'back') { sound?.ui(); go('back'); return true; }
       return false;
     },

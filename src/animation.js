@@ -1071,6 +1071,12 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
     snapTurn() { turnEase.snap(); },
     // ball height (m) and sideways offset from the body (m, + = his left) where a catch is taken; set before setMode('catch' | 'keeperTake' | 'fumble')
     setCheer(v) { cheerV = v || null; },
+    /** v8.19: where a ball he has taken sits, as of the last update: between the hands when they are together, else in one. */
+    heldAt(out) {
+      const l = rig.joints.armL.c, r = rig.joints.armR.c;
+      if (l.distanceTo(r) < 0.45) return out.addVectors(l, r).multiplyScalar(0.5);
+      return out.copy((mode === 'catch' || mode === 'keeperTake') && cSide > 0 ? l : r);
+    },
     setStep(v) { stepV = Number.isFinite(v) ? clamp(v, -1, 1) : 0; },
     cheerNow() { return cheerV; },
     ownCheer() { return TR.celebration; },

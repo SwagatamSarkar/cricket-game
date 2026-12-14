@@ -1,6 +1,6 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.18.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.19.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -16,6 +16,8 @@
 | --- | --- |
 | `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
 | `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
+| `src/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/main.js`; the screen is in `src/ui.js`. |
+| `src/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. |
 | `src/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/main.js`. |
 | `src/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
 | `src/physics.js` | Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
@@ -110,7 +112,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.18 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
+| v1 to v8.19 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -125,11 +127,10 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
 Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-**Just built (v8.18, not hand-played):** play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
+**Just built (v8.19, not hand-played):** series mode with a save code, and a taken ball stays in the hands. **v8.18** (not hand-played): play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
 
 | # | Item | Done when | Cost |
 | --- | --- | --- | --- |
-| 4 | **Series mode** (Sego, 2026-12-13; the win/loss record is already saved, include it in the export): best of 3 or 5 against one team, a series score, a ground for each match and a winner's card; progress saved in the browser between matches, with **export and import** of it as a text code (Sego, 2026-12-13: clearing site data would otherwise lose it; championship mode reuses this) | a series survives a reload, can be moved to another browser with the code, and ends with a winner | 0.5 to 1 |
 | 5 | **Sim the over or the innings** | the result is the same kind of score as playing it | 0.5 to 1 |
 | 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); signature types for open grounds; three-ridge banding; boats, birds, ring road | checked with `L` per batch | about 0.5 per batch |
 | 7 | **A bowler that learns you**: the AI records what each plan concedes and takes, and uses the better ones more (sim-affecting: sim time, seeded, `V8OFF=`, replays must match) | repeating one scoring shot gets noticeably harder | 1 to 1.5 |

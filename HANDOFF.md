@@ -7,23 +7,30 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-13)
-- **v8.18.0 is merged into `main`** (at his request, PR #18). It answers five play notes (byes and leg byes are run; batters walk back after a dot; the keeper reaches, steps or dives for a missed ball; a 9 s intro in one sweep; the splash version) and changes the licence to all rights reserved.
-- **Check first:** `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` for the v8.18 merge (about 12 minutes).
+- **v8.19.0 is merged into `main`** (at Sego's request). It adds series mode (`src/series.js`), the save code in Settings (`src/savecode.js`) and a fix for two play notes: a ball taken by the keeper or caught by a diving fielder hung in mid air (`ballHeld` in `src/main.js`, visual only).
+- **Check first:** `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` for the v8.19 merge (about 12 minutes).
+- Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both. Matches settle ties with super overs, so a series cannot be drawn.
 - **Balance after v8.18** (Medium, 30 matches, byes run against the old dice, `V8OFF=byerun`): run rate is higher in every pairing, by 0.3 to 1.3. AI batting: seed 3 9.2 to 10.5 (boundaries 20.6 to 25.5%), seed 11 10.6 to 11.0 (24.4 to 27.3%). Part may be noise. AI boundaries on Medium are above the 15 to 20% target; not retuned, ask after he has played.
 - One local `tools/balance.cjs` run hung with the test browser idle; the same seed and build finished 30 of 30 on a rerun, and three more runs finished. Cause unknown. Run it with a time limit.
-- **Not hand-played:** v8.18, v8.17 and v8.16. Look for: whether byes and leg byes look right and happen about as often as they should; the keeper's wide step and dive; the new intro (are the cards readable at about 2 s each?); whether each challenge target is fair; the helmet size and first-ball replay; the three timing readout lines.
+- **Hand-play on 2026-12-13** (`npm run dev`): intro good, helmet size better, replay and timing readout fine; the ball in the hands good; a leg bye looked good; Series seen on the menu.
+- **Not yet checked:** the save code; a series played through; byes; the keeper's wide step and dive; whether each challenge target is fair.
 - **Crab walk between balls was not reproduced:** screenshots show a forward jog. Its start was softened. If he still sees it, ask when (bowling or batting, after what).
 - The replay fix (v8.17) covers the first ball of an innings. If a replay sticks on a later ball, ask which ball and what happened.
 - **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
 - Sego hand-played v8.15 and v8.14 (2026-12-13): all fine. Not reported on: the v8.13 bug-report button and replay window.
-- Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), challenge progress (`cricket-challenges-v1`), the last match log, tutorial seen. Clearing site data removes all of it.
+- Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), challenge progress (`cricket-challenges-v1`), the series (`cricket-series-v1`), the last match log, tutorial seen. Clearing site data removes all of it.
 
 ## Next: start here
-The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for his notes on v8.18.
-One feature branch per release (next: `feature/v8.19`).
-1. **Series mode** (best of 3 or 5) with export and import of the save, including the win/loss record (and the challenge progress). Championship mode comes later (noted in `PROJECT_STATE.md`).
+The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for hand-play notes on v8.19.
+One feature branch per release (next: `feature/v8.20`).
+1. **Fix (his play note):** when the keeper runs out to field the ball, nobody takes their throw at the stumps. In `stepRun` (`src/main.js`) the throw flies to `nearStumps` or `farStumps` and no figure is sent to receive it; the keeper only looks like the receiver when someone else throws. Someone needs to cover the stumps (the bowler or the nearest fielder), visual only if the run-out timing stays as it is.
+2. Item 5, **sim the over or the innings**.
 
-He also wants the player figures improved (item 9 by cost).
+Sego also wants the player figures improved (item 9 by cost). Championship mode comes later.
+
+Offered, not yet answered:
+- `pages.yml`: give the Pages artifact a per-attempt name so "Re-run jobs" works after a failed deploy.
+- Replaying a bug report with `?replay=last` adds that match to the win/loss record again (older than v8.19).
 
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
@@ -37,6 +44,7 @@ He also wants the player figures improved (item 9 by cost).
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
 - Licence: all rights reserved, because he has other games in mind (Sego, 2026-12-13; replaces PolyForm Noncommercial, which v8.17.0 shipped with).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
+- No effects on/off switches and no published hardware requirements (Sego, 2026-12-13: ignore both).
 - Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).
 - Cut scenes show players only from far (Sego, 2026-12-13): the player graphics do not hold up close.
 - The "Get ready" card dismisses itself (Sego, 2026-12-13).
@@ -44,7 +52,8 @@ He also wants the player figures improved (item 9 by cost).
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
-- Not yet played: v8.18; v8.17; v8.16; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
+- Fine: intro, helmet size, replay and timing readout, the ball in the hands, a leg bye (2026-12-13).
+- Not yet played: a series through, the save code, byes, the challenges; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
 - Fine: v8.15 and v8.14 (2026-12-13), tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never confirmed: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?).

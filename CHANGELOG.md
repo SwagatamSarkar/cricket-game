@@ -1,5 +1,11 @@
 # Changelog
 
+## v8.19.0: series mode, a save code and the ball in the hands (2026-12-13)
+- **Series mode:** a new home screen card. Best of 3 or 5 against one team from the same league. You pick the ground before each match and can change overs and difficulty between matches. It ends as soon as one side cannot be caught, with a winner's card. The series is saved in the browser (`cricket-series-v1`); a match left part way starts again from the toss. Series matches count in your win/loss record. Ties are still settled by super overs.
+- **Save code** (Settings): the series, win/loss record and challenge progress as text, to keep or move to another browser. Loading one shows both sets and asks before replacing. Settings are not in it.
+- **Fixed (play notes): the ball hung in mid air** after the keeper took a leg-side wide, and after a diving catch. A taken ball now stays in the hands. Looks only: the simulation is unchanged.
+- Not checked: hand-play of series mode and of the ball fix (the fix was checked by the ball's position, not by eye).
+
 ## v8.18.0: play-note fixes and the licence (2026-12-13)
 - **Byes and leg byes are run.** The ball comes off the pad or the keeper's glove, fielders chase it and the batters run; they can be run out, and it can go for four. They used to be a dice roll that ended the ball with nobody moving. As in the laws, there are no leg byes unless a shot was offered (none off a no-ball, as before). `V8OFF=byerun` brings the old dice back. The nets still use it.
 - **Dot balls:** batters who set off and stop now walk back to the crease. The walk was being overwritten, so they jumped there.

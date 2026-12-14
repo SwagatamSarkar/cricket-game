@@ -56,6 +56,8 @@ import { OVER_BREAK_SECONDS, lastOverEntries, overSummary, overBreakDue, breakLe
 import { lookFor, SKINS } from './looks.js';
 import { setCharacterDetail } from './humanoid.js';
 import { challengeById, challengeState, challengeTarget, goalText, nextChallenge, loadProgress, recordAttempt, saveProgress, CHALLENGES } from './challenges.js';
+import { newSeries, addMatch, seriesState, scoreLine, loadSeries, saveSeries } from './series.js';
+import { makeSaveCode } from './savecode.js';
 import { rand, seedRandom, unseedRandom, randomSeed, forkRng, toSeed, getSeed, drawCount } from './rng.js';
 import {
   Match, DIFFICULTIES, difficultyOf, resolveToss, aiTossDecision, chaseText, resultText, aiShotPlan, aiRunRisk,
@@ -644,6 +646,12 @@ ballMesh.castShadow = true;
 const seam = new THREE.Mesh(new THREE.TorusGeometry(BALL_R * 1.25, 0.004, 4, 20), new THREE.MeshBasicMaterial({ color: 0xf2e6d0 }));
 ballMesh.add(seam);
 scene.add(ballMesh);
+// v8.19: a ball that is caught or kept goes into the hands and stays there. The sim ball stops where it was taken, so it
+// used to hang in mid air while the taker dived on, got up or celebrated. Visual only: the sim ball is not moved.
+let ballHeld = null; // { anim, t }
+const HOLD_BLEND = 0.12;
+const holdPoint = new THREE.Vector3();
+const holdBall = (f) => { ballHeld = { anim: f.anim, t: 0 }; };
 const blob = new THREE.Mesh(
   new THREE.CircleGeometry(0.22, 16).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
@@ -928,6 +936,7 @@ const chartNames = () => ({ batNames: battingRoster.players.map((p) => p.short),
 const store = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
 const legacyBest = () => { const o = {}; for (const n of [2, 5, 10]) { try { o[n] = Number(store.getItem(`cricket-best-${n}`) || 0); } catch { o[n] = 0; } } return o; };
 let record = loadRecord(store, legacyBest());
+let series = loadSeries(store); // v8.19: the series being played, or null
 let match = null, userBatting = true;
 let aimSel = { pace: 'medium', line: 'middle', length: 'good', spin: 'stock', amount: 'med', ball: 'stock' };  // the user's chosen pace, line and length when bowling
 let noBallNow = false, freeHitNow = false;       // v6: this delivery is a no-ball / a free hit
@@ -1370,6 +1379,8 @@ function startInnings(opts = {}) {
 function showMenu() {
   endRun(); endReady();
   setState('menu');
+  ballHeld = null;
+  const practiceWas = practiceOn;
   practiceOn = false; practiceBall = null; hideNets();
   hidePitchMap(); fxr.reset(); fx.reset(); landMarker.visible = false; spreadRing.mesh.visible = false;
   runners.active = false;
@@ -1384,11 +1395,12 @@ function showMenu() {
   hud.intro.classList.remove('show');
   hud.banner.classList.remove('show');
   hud.lower.classList.remove('show');
-  const wasChallenge = !!challenge;
+  const wasChallenge = !!challenge, wasSeries = !!(cfg && cfg.series && !practiceWas);
   $('splash2').classList.remove('show');
   challenge = null; challengeResult = null;
   menu.show();
   if (wasChallenge) menu.go('challenges');
+  else if (wasSeries) menu.go('series');
 }
 function goMenu() { fadeThrough(showMenu); }
 
@@ -1684,6 +1696,7 @@ function continueDelivery(o) {
   lastBatterName = curBatter.name;
   lastOver = overIdx;
 
+  ballHeld = null;
   ballMesh.visible = false;
   blob.visible = false;
   bowler.position.copy(bowlerStart);
@@ -1918,8 +1931,10 @@ function prepareDelivery(choice, rel) {
 
   const [x, y, z] = delivery.pos;
   const [vx, vy, vz] = delivery.vel;
+  ballHeld = null;
   Object.assign(ball, { x, y, z, vx, vy, vz, bounces: 0, onPitch: true, ax: delivery.ax, turn: delivery.turn, pitchX: delivery.pitchX, bvy: delivery.bvy, bvz: delivery.bvz });
   trackPts.length = 0; trackN = 0; trackBounce = null;
+  ballHeld = null;
   ballMesh.visible = false;
   blob.visible = false;
   bowler.position.copy(bowlerStart);
@@ -2450,6 +2465,7 @@ function stepPass(dt) {
     keeper.mesh.position.x = take.from + take.move;
     ball.x = keeper.mesh.position.x + Math.max(-0.5, Math.min(0.5, take.atX - keeper.mesh.position.x)); ball.y = 0.95; ball.z = kz - 0.5;
     sound.bounce(0.5);
+    holdBall(keeper);
     const close = drsOn() && swing.used && !swing.hitDone && !passInfo.wide && Math.abs(passInfo.cx - strikerRig.root.position.x) <= FALSE_REACH;
     if (close && umpireEdge({ edge: false, close: true }, rand)) { // v8.4: a close miss the umpire mistakes for a nick; the batter can review
       if (take.kind !== 'dive') keeper.anim.setMode('keeperTake');
@@ -2469,6 +2485,7 @@ function stepPass(dt) {
       const bye = byeOutcome({ cx: passInfo.cx, speed: ballSpeed, keeperSkill: keeper.skill, noBall: noBallNow, rnd: dbg.byeRnd || rand, factor: dbg.v8off && dbg.v8off.keeper ? 1 : byeFactor(keeperStanceNow) });
       if (bye.runs > 0) {
         showTiming('Keeper misses it', 'bad');
+        ballHeld = null;
         if (byeRunning()) { // v8.18: it goes on behind him and is chased
           const vel = byeDeflection({ vel: arriving, cx: passInfo.cx, rnd: dbg.byeRnd || rand });
           ball.z = kz + 0.4; ball.y = 0.6;
@@ -2728,6 +2745,7 @@ function stepFielding(dt) {
     if (roll < p) {
       if (nr.diving) f.anim.setDive(nr.h, nr.lat, true, (nr.dist - CATCH_RADIUS) / 1.2); else f.anim.setCatch(nr.h, nr.lat);
       f.anim.setMode(nr.diving ? 'dive' : f.role === 'keeper' ? 'keeperTake' : 'catch');
+      holdBall(f);
       if (nr.diving) startDiveSlide(f, nr, true);
       const behindStumps = f.behind;
       const how = hitInfo.edge && f.role === 'keeper' ? 'caught behind' : 'caught';
@@ -3384,6 +3402,11 @@ function tick(now, forcedDt = 0, doRender = true) {
   } else if (ballMesh.scale.x !== 1) ballMesh.scale.setScalar(1);
   if (ballMesh.visible && inPlay) fxr.track(ball.x, ball.y, ball.z);
   blob.position.set(ball.x, 0.02, ball.z);
+  if (ballHeld) {
+    ballHeld.t += dt;
+    ballMesh.position.lerp(ballHeld.anim.heldAt(holdPoint), smooth01(ballHeld.t / HOLD_BLEND));
+    blob.position.set(ballMesh.position.x, 0.02, ballMesh.position.z);
+  }
   if (ballMesh.visible && inPlay) { ballMesh.rotation.x -= dt * 22; ballMesh.rotation.z += dt * 3; }
   blob.scale.setScalar(Math.max(0.4, 1.4 - ball.y * 0.15));
 
@@ -3680,6 +3703,18 @@ const batRowsHTML = (log, d0 = 0.3) => log.batRows.map((r, n) =>
 const bowlRowsHTML = (log, d0 = 0.4) => log.bowlRows.map((r, n) =>
   `<tr style="animation-delay:${d0 + n * 0.07}s"><td class="n">${r.name}</td><td class="o">${r.overs} ov</td><td class="r">${r.wickets}-${r.runs}</td></tr>`).join('');
 
+// ---- v8.19: series mode. A series match is an ordinary match with cfg.series set; only finished ones are added.
+const inSeries = () => !!(cfg && cfg.series && series && series.id === cfg.series);
+function startSeriesMatch(conf) {
+  if (!series || seriesState(series).over) return;
+  startMatch({ ...conf, user: series.user, opp: series.opp, series: series.id });
+}
+const saveData = () => ({ record, progress: progressNow(), series });
+function importSave(data) {
+  record = data.record; challengeProgress = data.progress; series = data.series;
+  saveRecord(store, record); saveProgress(store, challengeProgress); saveSeries(store, series);
+}
+
 // Full time: record the result, then fill the result card.
 function finalizeMatch() {
   const res = match.result();
@@ -3690,6 +3725,10 @@ function finalizeMatch() {
     opp: cfg.opp, difficulty: cfg.difficulty, when: new Date().toISOString(), venue: loadedVenue,
   });
   saveRecord(store, record);
+  if (!replaying && inSeries()) {
+    series = addMatch(series, { outcome: res.outcome, userRuns: mine.runs, userWickets: mine.wickets, oppRuns: theirs.runs, oppWickets: theirs.wickets, overs: cfg.overs, difficulty: cfg.difficulty, venue: loadedVenue });
+    saveSeries(store, series);
+  }
   if (runLog) { saveRunLog({ ...res, user: mine.runs, opp: theirs.runs, text: `${res.outcome} ${mine.runs}-${theirs.runs}` }); if (replaying) finishReplay(); }
   fillResult(res);
   if (res.outcome === 'lost') sound.groan(); else sound.cheer(1);
@@ -3703,6 +3742,15 @@ function fillResult(res) {
   $('rKick').textContent = res.outcome === 'won' ? 'VICTORY' : res.outcome === 'lost' ? 'DEFEAT' : 'TIED';
   $('rHead').textContent = resultText(res, names);
   $('rSub').textContent = `${res.outcome === 'won' ? 'You won' : res.outcome === 'lost' ? 'You lost' : 'Honours even'} · ${diff.label} · ${cfg.overs} overs`;
+  // v8.19: the series score under the result, and the way back to the series screen (which picks the next ground)
+  const forSeries = inSeries();
+  if (forSeries) {
+    const st = seriesState(series);
+    if (st.over) $('rKick').textContent = st.winner === 'user' ? 'SERIES WON' : st.winner === 'opp' ? 'SERIES LOST' : 'SERIES DRAWN';
+    $('rSub').textContent += ` · ${scoreLine(series, names)}`;
+  }
+  $('btn-rematch').innerHTML = (!forSeries ? 'Rematch' : seriesState(series).over ? 'Series result' : 'Next match') + ' <kbd>Space</kbd>';
+  $('btn-teams2').innerHTML = (cfg.series ? 'Back to series' : 'Change teams') + ' <kbd>Esc</kbd>';
   $('rInn').innerHTML = match.innings.map((inn, i) => {
     const winner = res.winner === inn.side;
     const label = i === 0 ? 'Batted first' : `Chased ${match.target}`;
@@ -3760,6 +3808,7 @@ function startSecondInnings() {
 
 function rematch() {
   if (state !== 'finished' || !match.isOver || queued) return;
+  if (cfg.series) { queued = true; goMenu(); return; } // v8.19: the series screen picks the next ground
   queued = true;
   endRun();
   const c = beginRun('match', cfg); // a rematch is a new run with its own seed and log
@@ -3774,6 +3823,13 @@ const menu = initMenu({
   onStart: startMatch,
   onChallenge: (id) => startChallenge(id),
   getProgress: () => progressNow(),
+  getSeries: () => series,
+  onSeriesNew: (d) => { series = newSeries({ ...d, id: Date.now().toString(36) }); saveSeries(store, series); },
+  onSeriesPlay: startSeriesMatch,
+  onSeriesEnd: () => { series = null; saveSeries(store, null); },
+  getSaveData: saveData,
+  getSaveCode: () => makeSaveCode(saveData()),
+  onImport: importSave,
   onPractice: (c, m) => startPractice(c, m),
   getCrowdDetail: () => crowdDetail,
   onCrowdDetail: setCrowdDetail,
@@ -4103,7 +4159,8 @@ window.__cricket = {
   get simTick() { return simTick; }, build: BUILD_ID, get errors() { return errorLog; }, reportText, get tier() { return tier; }, setQuality: setQualitySetting, setPerf, get perfStats() { return perfStats; }, get lat() { return lat; }, get seed() { return getSeed(); },
   skipIntro, showScorecard, stats,
   get match() { return match; },
-  get record() { return record; },
+  get heldGap() { return ballHeld ? ballMesh.position.distanceTo(ballHeld.anim.heldAt(holdPoint)) : null; },
+  get record() { return record; }, get series() { return series; },
   get userBatting() { return userBatting; },
   get ai() { return ai; },
   get chase() { return chaseLine(); },

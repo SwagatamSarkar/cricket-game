@@ -2,7 +2,7 @@
 //
 // Screens: splash (once per page load) -> home (mode cards) -> setup (teams, overs, difficulty, time) or
 // settings (sound, crowd, landing marker, motion). Playing a match or the nets hides the menu.
-export const SCREENS = ['splash', 'home', 'setup', 'settings', 'challenges'];
+export const SCREENS = ['splash', 'home', 'setup', 'settings', 'challenges', 'series'];
 
 // action: 'continue' (splash done), 'setup', 'settings', 'back', 'home'. Unknown actions change nothing.
 export function nextScreen(screen, action) {
@@ -12,7 +12,8 @@ export function nextScreen(screen, action) {
     case 'setup': return cur === 'home' ? 'setup' : cur;
     case 'settings': return cur === 'home' ? 'settings' : cur;
     case 'challenges': return cur === 'home' ? 'challenges' : cur;
-    case 'back': return cur === 'setup' || cur === 'settings' || cur === 'challenges' ? 'home' : cur;
+    case 'series': return cur === 'home' ? 'series' : cur;
+    case 'back': return cur === 'setup' || cur === 'settings' || cur === 'challenges' || cur === 'series' ? 'home' : cur;
     case 'home': return 'home';
     default: return cur;
   }
@@ -24,8 +25,8 @@ export function menuKeyAction(screen, key) {
   const k = String(key || '').toLowerCase();
   if (['shift', 'control', 'alt', 'meta', 'capslock', 'tab'].includes(k)) return null;
   if (screen === 'splash') return 'continue';
-  if ((screen === 'home' || screen === 'setup') && (k === ' ' || k === 'spacebar' || k === 'enter')) return 'play';
-  if ((screen === 'setup' || screen === 'settings' || screen === 'challenges') && (k === 'escape' || k === 'backspace')) return 'back';
+  if ((screen === 'home' || screen === 'setup' || screen === 'series') && (k === ' ' || k === 'spacebar' || k === 'enter')) return 'play';
+  if ((screen === 'setup' || screen === 'settings' || screen === 'challenges' || screen === 'series') && (k === 'escape' || k === 'backspace')) return 'back';
   return null;
 }
 
@@ -62,6 +63,7 @@ export const MODE_CARDS = [
   { id: 'quick', title: 'Quick match', blurb: 'Play with your last setup', key: 'Space' },
   { id: 'nets-bat', title: 'Nets: batting', blurb: 'Face a ball machine you set up. No score, no wickets.' },
   { id: 'nets-bowl', title: 'Nets: bowling', blurb: 'Practise your line, length and release.' },
+  { id: 'series', title: 'Series', blurb: 'Best of 3 or 5 against one team.' },
   { id: 'challenges', title: 'Challenges', blurb: 'One over, one goal. Ten to pass.' },
   { id: 'controls', title: 'Controls', blurb: 'Keys, shots and how to play', key: 'H' },
   { id: 'settings', title: 'Settings', blurb: 'Sound, crowd, graphics, motion' },
