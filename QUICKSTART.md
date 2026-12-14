@@ -29,6 +29,10 @@ Other commands:
 5. After innings 1 the break card shows the target; press **Space** to start innings 2. The chase ends as soon as the target is reached. The result card shows the margin; **Space** is a rematch (back to the toss).
 6. **M** mute, **T** cycle day/dusk/night, **C** camera, **R** replay the last ball, **L** frame-time overlay, **P** pause, **H** (or **?**) controls panel, **Esc** back to the menu. See `README.md` for the full key table.
 
+## Series and the save code
+**Series** on the home screen: pick both teams and best of 3 or 5, then ground, time, weather, overs and difficulty before each match (**Space** plays it). After a match, **Space** or **Esc** returns to the series screen. **Abandon series** asks for a second click.
+**Save code** is at the bottom of **Settings**: **Copy my save code**, or paste one and **Load the pasted code**. Clearing site data removes the series and record, so keep a copy.
+
 ## One-over challenges
 **Challenges** on the home screen lists ten one-over goals. Pick one; after it, **Space** retries from the same setup, **N** goes to the next one if you passed, **Esc** returns to the list. The list and pass rules are in `src/challenges.js`.
 
@@ -39,6 +43,7 @@ and `stadium.celebrate('six'|'four'|'wicket'|'innings', {x,z})`.
 v5 additions: `match` (the `Match`), `record`, `userBatting`, `ai` (the AI batter's plan for the current ball), `chase` (the chase line text),
 `userShots`, `aimSel` and `launch()` (the user's line/length choice and bowling).
 `startChallenge(id)`, `challenge` and `challengeResult` (v8.17) start and read a one-over challenge.
+`series` (v8.19) is the saved series; `heldGap` is how far a taken ball is from the hand holding it.
 
 ## Headless checks (optional)
 Playwright's Chromium (`npx playwright install chromium`) is used for smoke tests and screenshots. Launch with

@@ -1,4 +1,4 @@
-# Arcade Cricket v8.18.0
+# Arcade Cricket v8.19.0
 
 **Play it now:** https://swagatamsarkar.github.io/cricket-game/ (keyboard only; no touch until v11)
 
@@ -64,6 +64,8 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 ## What is in the game
 
 - **Toss, two innings, target and chase, result card, super over**, and your record saved in the browser. Easy, Medium and Hard change the AI's batting, fielding and your windows.
+- **Series mode (v8.19):** best of 3 or 5 against one team, picking the ground before each match, with a series score and a winner's card. It is saved in the browser.
+- **Save code (v8.19):** Settings has your series, win/loss record and challenge progress as a text code, to keep or load in another browser.
 - **One-over challenges (v8.17):** ten fixed one-over goals, five batting and five bowling ("Fifteen off the over", "Two yorkers", "Death over"), each with its own teams, ground and difficulty. A retry starts from the same setup, passes are saved in the browser, and nothing goes on your match record.
 - **Byes and leg byes (v8.18):** run for real. The ball comes off the pad or the glove, it is chased, and the batters can be run out. No leg byes unless you played a shot.
 - **Timing readout (v8.16):** every hit shows how many milliseconds early or late you were, and after a poor one which shots suited the ball.
@@ -105,6 +107,8 @@ The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from 
 src/main.js        game loop, state machine, match flow, input, HUD (not unit tested: check the console after edits)
 src/match.js       toss, innings, target and result, difficulty, AI batting plan, user bowling error (pure)
 src/challenges.js  the one-over challenges: the list, pass or fail, saved progress (pure)
+src/series.js      series mode: score, when it ends, the saved series (pure)
+src/savecode.js    the save code: series, record and challenge progress as text (pure)
 src/ai.js          AI batter styles, gap reading, captain, run choice (pure)
 src/batting.js     length bands, footwork fit, batter strengths, timing effects, shot explanations (pure)
 src/physics.js     ball flight, the shot model, fielding runs (pure)
