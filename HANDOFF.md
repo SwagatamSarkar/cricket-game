@@ -8,11 +8,11 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 
 ## State (2026-12-13)
 - **v8.18.0 is merged into `main` and live** (PR #18). The push deploy failed (GitHub error, then a "Re-run jobs" on top of it); a fresh run succeeded.
-- **`feature/v8.19` (not merged, no version bump yet):** series mode (best of 3 or 5, `src/series.js`, Series screen), the save code in Settings (`src/savecode.js`: series, record, challenge progress).
+- **`feature/v8.19` (not merged, no version bump yet):** series mode (best of 3 or 5, `src/series.js`, Series screen), the save code in Settings (`src/savecode.js`: series, record, challenge progress), and a fix for two of his play notes: a ball taken by the keeper or caught by a diving fielder hung in mid air (it now stays in the hands, visual only; `ballHeld` in `src/main.js`).
 - His series decisions: he picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both. Matches settle ties with super overs, so a series cannot be drawn.
 - **Balance after v8.18** (Medium, 30 matches, byes run against the old dice, `V8OFF=byerun`): run rate is higher in every pairing, by 0.3 to 1.3. AI batting: seed 3 9.2 to 10.5 (boundaries 20.6 to 25.5%), seed 11 10.6 to 11.0 (24.4 to 27.3%). Part may be noise. AI boundaries on Medium are above the 15 to 20% target; not retuned, ask after he has played.
 - One local `tools/balance.cjs` run hung with the test browser idle; the same seed and build finished 30 of 30 on a rerun, and three more runs finished. Cause unknown. Run it with a time limit.
-- **Not hand-played:** v8.19 work; v8.18, v8.17 and v8.16. Look for: whether byes and leg byes look right and happen about as often as they should; the keeper's wide step and dive; the new intro (are the cards readable at about 2 s each?); whether each challenge target is fair; the helmet size and first-ball replay; the three timing readout lines.
+- **Not hand-played:** v8.19 work; v8.18, v8.17 and v8.16 (only the two ball notes so far). Look for: whether byes and leg byes look right and happen about as often as they should; the keeper's wide step and dive; the new intro (are the cards readable at about 2 s each?); whether each challenge target is fair; the helmet size and first-ball replay; the three timing readout lines.
 - **Crab walk between balls was not reproduced:** screenshots show a forward jog. Its start was softened. If he still sees it, ask when (bowling or batting, after what).
 - The replay fix (v8.17) covers the first ball of an innings. If a replay sticks on a later ball, ask which ball and what happened.
 - **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
@@ -21,7 +21,7 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first.
-1. **Finish v8.19:** his hand-play of series mode, then the version bump and docs pass when he asks (tick item 4 in `PROJECT_STATE.md`).
+1. **Finish v8.19:** his hand-play of series mode and the ball fix, then the version bump and docs pass when he asks (tick item 4 in `PROJECT_STATE.md`).
 2. Then item 5, **sim the over or the innings**.
 
 He also wants the player figures improved (item 9 by cost). Championship mode comes later.

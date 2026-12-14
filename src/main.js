@@ -646,6 +646,12 @@ ballMesh.castShadow = true;
 const seam = new THREE.Mesh(new THREE.TorusGeometry(BALL_R * 1.25, 0.004, 4, 20), new THREE.MeshBasicMaterial({ color: 0xf2e6d0 }));
 ballMesh.add(seam);
 scene.add(ballMesh);
+// v8.19: a ball that is caught or kept goes into the hands and stays there. The sim ball stops where it was taken, so it
+// used to hang in mid air while the taker dived on, got up or celebrated. Visual only: the sim ball is not moved.
+let ballHeld = null; // { anim, t }
+const HOLD_BLEND = 0.12;
+const holdPoint = new THREE.Vector3();
+const holdBall = (f) => { ballHeld = { anim: f.anim, t: 0 }; };
 const blob = new THREE.Mesh(
   new THREE.CircleGeometry(0.22, 16).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 })
@@ -1373,6 +1379,7 @@ function startInnings(opts = {}) {
 function showMenu() {
   endRun(); endReady();
   setState('menu');
+  ballHeld = null;
   const practiceWas = practiceOn;
   practiceOn = false; practiceBall = null; hideNets();
   hidePitchMap(); fxr.reset(); fx.reset(); landMarker.visible = false; spreadRing.mesh.visible = false;
@@ -1689,6 +1696,7 @@ function continueDelivery(o) {
   lastBatterName = curBatter.name;
   lastOver = overIdx;
 
+  ballHeld = null;
   ballMesh.visible = false;
   blob.visible = false;
   bowler.position.copy(bowlerStart);
@@ -1923,8 +1931,10 @@ function prepareDelivery(choice, rel) {
 
   const [x, y, z] = delivery.pos;
   const [vx, vy, vz] = delivery.vel;
+  ballHeld = null;
   Object.assign(ball, { x, y, z, vx, vy, vz, bounces: 0, onPitch: true, ax: delivery.ax, turn: delivery.turn, pitchX: delivery.pitchX, bvy: delivery.bvy, bvz: delivery.bvz });
   trackPts.length = 0; trackN = 0; trackBounce = null;
+  ballHeld = null;
   ballMesh.visible = false;
   blob.visible = false;
   bowler.position.copy(bowlerStart);
@@ -2455,6 +2465,7 @@ function stepPass(dt) {
     keeper.mesh.position.x = take.from + take.move;
     ball.x = keeper.mesh.position.x + Math.max(-0.5, Math.min(0.5, take.atX - keeper.mesh.position.x)); ball.y = 0.95; ball.z = kz - 0.5;
     sound.bounce(0.5);
+    holdBall(keeper);
     const close = drsOn() && swing.used && !swing.hitDone && !passInfo.wide && Math.abs(passInfo.cx - strikerRig.root.position.x) <= FALSE_REACH;
     if (close && umpireEdge({ edge: false, close: true }, rand)) { // v8.4: a close miss the umpire mistakes for a nick; the batter can review
       if (take.kind !== 'dive') keeper.anim.setMode('keeperTake');
@@ -2474,6 +2485,7 @@ function stepPass(dt) {
       const bye = byeOutcome({ cx: passInfo.cx, speed: ballSpeed, keeperSkill: keeper.skill, noBall: noBallNow, rnd: dbg.byeRnd || rand, factor: dbg.v8off && dbg.v8off.keeper ? 1 : byeFactor(keeperStanceNow) });
       if (bye.runs > 0) {
         showTiming('Keeper misses it', 'bad');
+        ballHeld = null;
         if (byeRunning()) { // v8.18: it goes on behind him and is chased
           const vel = byeDeflection({ vel: arriving, cx: passInfo.cx, rnd: dbg.byeRnd || rand });
           ball.z = kz + 0.4; ball.y = 0.6;
@@ -2733,6 +2745,7 @@ function stepFielding(dt) {
     if (roll < p) {
       if (nr.diving) f.anim.setDive(nr.h, nr.lat, true, (nr.dist - CATCH_RADIUS) / 1.2); else f.anim.setCatch(nr.h, nr.lat);
       f.anim.setMode(nr.diving ? 'dive' : f.role === 'keeper' ? 'keeperTake' : 'catch');
+      holdBall(f);
       if (nr.diving) startDiveSlide(f, nr, true);
       const behindStumps = f.behind;
       const how = hitInfo.edge && f.role === 'keeper' ? 'caught behind' : 'caught';
@@ -3389,6 +3402,11 @@ function tick(now, forcedDt = 0, doRender = true) {
   } else if (ballMesh.scale.x !== 1) ballMesh.scale.setScalar(1);
   if (ballMesh.visible && inPlay) fxr.track(ball.x, ball.y, ball.z);
   blob.position.set(ball.x, 0.02, ball.z);
+  if (ballHeld) {
+    ballHeld.t += dt;
+    ballMesh.position.lerp(ballHeld.anim.heldAt(holdPoint), smooth01(ballHeld.t / HOLD_BLEND));
+    blob.position.set(ballMesh.position.x, 0.02, ballMesh.position.z);
+  }
   if (ballMesh.visible && inPlay) { ballMesh.rotation.x -= dt * 22; ballMesh.rotation.z += dt * 3; }
   blob.scale.setScalar(Math.max(0.4, 1.4 - ball.y * 0.15));
 
@@ -4141,6 +4159,7 @@ window.__cricket = {
   get simTick() { return simTick; }, build: BUILD_ID, get errors() { return errorLog; }, reportText, get tier() { return tier; }, setQuality: setQualitySetting, setPerf, get perfStats() { return perfStats; }, get lat() { return lat; }, get seed() { return getSeed(); },
   skipIntro, showScorecard, stats,
   get match() { return match; },
+  get heldGap() { return ballHeld ? ballMesh.position.distanceTo(ballHeld.anim.heldAt(holdPoint)) : null; },
   get record() { return record; }, get series() { return series; },
   get userBatting() { return userBatting; },
   get ai() { return ai; },
