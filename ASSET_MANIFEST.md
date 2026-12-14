@@ -1,6 +1,6 @@
 # Asset manifest
 
-Every file that ships in `public/` (and so in the build) must have a row here. A test (`test/v70.test.js`) fails if a
+Every file that ships in `public/` (and so in the build) must have a row here. A test (`test/seed_log_and_registries.test.js`) fails if a
 file in `public/` is missing from this list or a row points at a file that is not there. No new asset ships without an
 entry. Rule from Sego: graphics are generated in code; the exception is a model whose licence is clearly permissive.
 
