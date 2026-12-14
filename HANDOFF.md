@@ -42,7 +42,7 @@ Offered, not yet answered:
 ## Decisions already made (do not re-ask)
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
-- Licence: all rights reserved, because he has other games in mind (Sego, 2026-12-13; replaces PolyForm Noncommercial, which v8.17.0 shipped with).
+- Licence: all rights reserved, because he has other games in mind (Sego, 2026-12-13; replaces PolyForm Noncommercial, which v8.17.0 shipped with). He withdrew that v8.17.0 licence too (2026-12-13, in v8.20's `LICENSE`).
 - Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
 - No effects on/off switches and no published hardware requirements (Sego, 2026-12-13: ignore both).
 - Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).

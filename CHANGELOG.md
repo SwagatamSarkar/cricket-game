@@ -12,7 +12,7 @@
 - **Wicketkeeper:** he reaches for a near ball, takes one long step to a wider one and dives for the widest, instead of sliding sideways in his crouch. His jog to a new spot gathers speed as he rises. A fielder turning to chase no longer runs sideways while he turns.
 - **Intro:** 9 seconds instead of 16, as one continuous sweep round the ground.
 - **Splash version:** v8.12 to v8.16 all showed v8.11.0; a test now keeps the version numbers together.
-- **Licence:** all rights reserved (`LICENSE`), replacing PolyForm Noncommercial. Rights already granted for v8.17.0 stay.
+- **Licence:** all rights reserved (`LICENSE`), replacing PolyForm Noncommercial. Rights already granted for v8.17.0 stay. (That licence was withdrawn in v8.20.)
 - Not checked: hand-play; how the keeper's step and dive and the new intro look and run on the M2.
 
 ## v8.17.0: one-over challenges and a licence (2026-12-13)
