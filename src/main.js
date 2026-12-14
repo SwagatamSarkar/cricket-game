@@ -56,6 +56,8 @@ import { OVER_BREAK_SECONDS, lastOverEntries, overSummary, overBreakDue, breakLe
 import { lookFor, SKINS } from './looks.js';
 import { setCharacterDetail } from './humanoid.js';
 import { challengeById, challengeState, challengeTarget, goalText, nextChallenge, loadProgress, recordAttempt, saveProgress, CHALLENGES } from './challenges.js';
+import { newSeries, addMatch, seriesState, scoreLine, loadSeries, saveSeries } from './series.js';
+import { makeSaveCode } from './savecode.js';
 import { rand, seedRandom, unseedRandom, randomSeed, forkRng, toSeed, getSeed, drawCount } from './rng.js';
 import {
   Match, DIFFICULTIES, difficultyOf, resolveToss, aiTossDecision, chaseText, resultText, aiShotPlan, aiRunRisk,
@@ -928,6 +930,7 @@ const chartNames = () => ({ batNames: battingRoster.players.map((p) => p.short),
 const store = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem: () => {} }; } })();
 const legacyBest = () => { const o = {}; for (const n of [2, 5, 10]) { try { o[n] = Number(store.getItem(`cricket-best-${n}`) || 0); } catch { o[n] = 0; } } return o; };
 let record = loadRecord(store, legacyBest());
+let series = loadSeries(store); // v8.19: the series being played, or null
 let match = null, userBatting = true;
 let aimSel = { pace: 'medium', line: 'middle', length: 'good', spin: 'stock', amount: 'med', ball: 'stock' };  // the user's chosen pace, line and length when bowling
 let noBallNow = false, freeHitNow = false;       // v6: this delivery is a no-ball / a free hit
@@ -1370,6 +1373,7 @@ function startInnings(opts = {}) {
 function showMenu() {
   endRun(); endReady();
   setState('menu');
+  const practiceWas = practiceOn;
   practiceOn = false; practiceBall = null; hideNets();
   hidePitchMap(); fxr.reset(); fx.reset(); landMarker.visible = false; spreadRing.mesh.visible = false;
   runners.active = false;
@@ -1384,11 +1388,12 @@ function showMenu() {
   hud.intro.classList.remove('show');
   hud.banner.classList.remove('show');
   hud.lower.classList.remove('show');
-  const wasChallenge = !!challenge;
+  const wasChallenge = !!challenge, wasSeries = !!(cfg && cfg.series && !practiceWas);
   $('splash2').classList.remove('show');
   challenge = null; challengeResult = null;
   menu.show();
   if (wasChallenge) menu.go('challenges');
+  else if (wasSeries) menu.go('series');
 }
 function goMenu() { fadeThrough(showMenu); }
 
@@ -3680,6 +3685,18 @@ const batRowsHTML = (log, d0 = 0.3) => log.batRows.map((r, n) =>
 const bowlRowsHTML = (log, d0 = 0.4) => log.bowlRows.map((r, n) =>
   `<tr style="animation-delay:${d0 + n * 0.07}s"><td class="n">${r.name}</td><td class="o">${r.overs} ov</td><td class="r">${r.wickets}-${r.runs}</td></tr>`).join('');
 
+// ---- v8.19: series mode. A series match is an ordinary match with cfg.series set; only finished ones are added.
+const inSeries = () => !!(cfg && cfg.series && series && series.id === cfg.series);
+function startSeriesMatch(conf) {
+  if (!series || seriesState(series).over) return;
+  startMatch({ ...conf, user: series.user, opp: series.opp, series: series.id });
+}
+const saveData = () => ({ record, progress: progressNow(), series });
+function importSave(data) {
+  record = data.record; challengeProgress = data.progress; series = data.series;
+  saveRecord(store, record); saveProgress(store, challengeProgress); saveSeries(store, series);
+}
+
 // Full time: record the result, then fill the result card.
 function finalizeMatch() {
   const res = match.result();
@@ -3690,6 +3707,10 @@ function finalizeMatch() {
     opp: cfg.opp, difficulty: cfg.difficulty, when: new Date().toISOString(), venue: loadedVenue,
   });
   saveRecord(store, record);
+  if (!replaying && inSeries()) {
+    series = addMatch(series, { outcome: res.outcome, userRuns: mine.runs, userWickets: mine.wickets, oppRuns: theirs.runs, oppWickets: theirs.wickets, overs: cfg.overs, difficulty: cfg.difficulty, venue: loadedVenue });
+    saveSeries(store, series);
+  }
   if (runLog) { saveRunLog({ ...res, user: mine.runs, opp: theirs.runs, text: `${res.outcome} ${mine.runs}-${theirs.runs}` }); if (replaying) finishReplay(); }
   fillResult(res);
   if (res.outcome === 'lost') sound.groan(); else sound.cheer(1);
@@ -3703,6 +3724,15 @@ function fillResult(res) {
   $('rKick').textContent = res.outcome === 'won' ? 'VICTORY' : res.outcome === 'lost' ? 'DEFEAT' : 'TIED';
   $('rHead').textContent = resultText(res, names);
   $('rSub').textContent = `${res.outcome === 'won' ? 'You won' : res.outcome === 'lost' ? 'You lost' : 'Honours even'} · ${diff.label} · ${cfg.overs} overs`;
+  // v8.19: the series score under the result, and the way back to the series screen (which picks the next ground)
+  const forSeries = inSeries();
+  if (forSeries) {
+    const st = seriesState(series);
+    if (st.over) $('rKick').textContent = st.winner === 'user' ? 'SERIES WON' : st.winner === 'opp' ? 'SERIES LOST' : 'SERIES DRAWN';
+    $('rSub').textContent += ` · ${scoreLine(series, names)}`;
+  }
+  $('btn-rematch').innerHTML = (!forSeries ? 'Rematch' : seriesState(series).over ? 'Series result' : 'Next match') + ' <kbd>Space</kbd>';
+  $('btn-teams2').innerHTML = (cfg.series ? 'Back to series' : 'Change teams') + ' <kbd>Esc</kbd>';
   $('rInn').innerHTML = match.innings.map((inn, i) => {
     const winner = res.winner === inn.side;
     const label = i === 0 ? 'Batted first' : `Chased ${match.target}`;
@@ -3760,6 +3790,7 @@ function startSecondInnings() {
 
 function rematch() {
   if (state !== 'finished' || !match.isOver || queued) return;
+  if (cfg.series) { queued = true; goMenu(); return; } // v8.19: the series screen picks the next ground
   queued = true;
   endRun();
   const c = beginRun('match', cfg); // a rematch is a new run with its own seed and log
@@ -3774,6 +3805,13 @@ const menu = initMenu({
   onStart: startMatch,
   onChallenge: (id) => startChallenge(id),
   getProgress: () => progressNow(),
+  getSeries: () => series,
+  onSeriesNew: (d) => { series = newSeries({ ...d, id: Date.now().toString(36) }); saveSeries(store, series); },
+  onSeriesPlay: startSeriesMatch,
+  onSeriesEnd: () => { series = null; saveSeries(store, null); },
+  getSaveData: saveData,
+  getSaveCode: () => makeSaveCode(saveData()),
+  onImport: importSave,
   onPractice: (c, m) => startPractice(c, m),
   getCrowdDetail: () => crowdDetail,
   onCrowdDetail: setCrowdDetail,
@@ -4103,7 +4141,7 @@ window.__cricket = {
   get simTick() { return simTick; }, build: BUILD_ID, get errors() { return errorLog; }, reportText, get tier() { return tier; }, setQuality: setQualitySetting, setPerf, get perfStats() { return perfStats; }, get lat() { return lat; }, get seed() { return getSeed(); },
   skipIntro, showScorecard, stats,
   get match() { return match; },
-  get record() { return record; },
+  get record() { return record; }, get series() { return series; },
   get userBatting() { return userBatting; },
   get ai() { return ai; },
   get chase() { return chaseLine(); },
