@@ -7,11 +7,12 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-13)
-- **v8.20.0 is merged into `main`** (at Sego's request). It adds sim over / sim innings (`src/sim.js`), a fielder or the bowler taking throws at the stumps and acted-out overthrows (`src/cover.js`), the withdrawal of the v8.17.0 PolyForm licence, renamed tests and a separate Three.js chunk. Merged branches were deleted at his request.
-- **Check first:** `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` for the v8.20 merge (about 12 minutes).
+- **v8.20.0 is in PR #20** (`feature/v8.20`), which Sego merges (he said 2026-12-14). It adds sim over / sim innings (`src/sim.js`), a fielder or the bowler taking throws at the stumps and acted-out overthrows (`src/cover.js`), the withdrawal of the v8.17.0 PolyForm licence, renamed tests and a separate Three.js chunk. Merged branches were deleted at his request.
+- **Check first:** that #20 is merged (`git log origin/main -1`) and "Deploy to GitHub Pages" succeeded (`gh run list --limit 3`, about 12 minutes). Start `feature/v8.21` from `main` only after that. If the deploy failed, start a fresh run; never "Re-run jobs".
 - Sim decisions: AI plays both sides (yours at your difficulty's AI level), over and rest of innings, when you bat or bowl; it counts in the record and series. A sim is started only by a logged input, and anything new that waits for the user in a match must also be answered while `simming` is set.
 - Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both.
 - **Balance after v8.18** (Medium, 30 matches, `V8OFF=byerun` comparison): AI batting boundaries 25 to 27% against a 15 to 20% target; not retuned, ask after he has played.
+- One in about nine forced overthrows was not thrown back before the next ball (likely a far fielder). Simmed scores were not compared with played ones.
 - One local `tools/balance.cjs` run hung with the test browser idle; cause unknown. Run it with a time limit.
 - **Hand-play on 2026-12-13:** intro, helmet size, replay, timing readout, ball in hand and leg byes good. On v8.20: the keeper's throw is fixed and the sim works; the overthrow note was fixed after that play, not yet seen by him.
 - **Not yet checked:** the overthrow; the save code; a series played through; byes; the keeper's wide step and dive; whether each challenge target is fair.
