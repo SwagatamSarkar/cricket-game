@@ -7,30 +7,26 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-13)
-- **v8.19.0 is merged into `main`** (at Sego's request). It adds series mode (`src/series.js`), the save code in Settings (`src/savecode.js`) and a fix for two play notes: a ball taken by the keeper or caught by a diving fielder hung in mid air (`ballHeld` in `src/main.js`, visual only).
-- **Check first:** `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` for the v8.19 merge (about 12 minutes).
-- Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both. Matches settle ties with super overs, so a series cannot be drawn.
-- **Balance after v8.18** (Medium, 30 matches, byes run against the old dice, `V8OFF=byerun`): run rate is higher in every pairing, by 0.3 to 1.3. AI batting: seed 3 9.2 to 10.5 (boundaries 20.6 to 25.5%), seed 11 10.6 to 11.0 (24.4 to 27.3%). Part may be noise. AI boundaries on Medium are above the 15 to 20% target; not retuned, ask after he has played.
-- One local `tools/balance.cjs` run hung with the test browser idle; the same seed and build finished 30 of 30 on a rerun, and three more runs finished. Cause unknown. Run it with a time limit.
-- **Hand-play on 2026-12-13** (`npm run dev`): intro good, helmet size better, replay and timing readout fine; the ball in the hands good; a leg bye looked good; Series seen on the menu.
-- **Not yet checked:** the save code; a series played through; byes; the keeper's wide step and dive; whether each challenge target is fair.
-- **Crab walk between balls was not reproduced:** screenshots show a forward jog. Its start was softened. If he still sees it, ask when (bowling or batting, after what).
-- The replay fix (v8.17) covers the first ball of an innings. If a replay sticks on a later ball, ask which ball and what happened.
+- **v8.20.0 is merged into `main`** (at Sego's request). It adds sim over / sim innings (`src/sim.js`), a fielder or the bowler taking throws at the stumps and acted-out overthrows (`src/cover.js`), the withdrawal of the v8.17.0 PolyForm licence, renamed tests and a separate Three.js chunk. Merged branches were deleted at his request.
+- **Check first:** `gh run list --limit 3` should show "Deploy to GitHub Pages" succeeded on `main` for the v8.20 merge (about 12 minutes).
+- Sim decisions: AI plays both sides (yours at your difficulty's AI level), over and rest of innings, when you bat or bowl; it counts in the record and series. A sim is started only by a logged input, and anything new that waits for the user in a match must also be answered while `simming` is set.
+- Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both.
+- **Balance after v8.18** (Medium, 30 matches, `V8OFF=byerun` comparison): AI batting boundaries 25 to 27% against a 15 to 20% target; not retuned, ask after he has played.
+- One local `tools/balance.cjs` run hung with the test browser idle; cause unknown. Run it with a time limit.
+- **Hand-play on 2026-12-13:** intro, helmet size, replay, timing readout, ball in hand and leg byes good. On v8.20: the keeper's throw is fixed and the sim works; the overthrow note was fixed after that play, not yet seen by him.
+- **Not yet checked:** the overthrow; the save code; a series played through; byes; the keeper's wide step and dive; whether each challenge target is fair.
+- **Crab walk between balls was not reproduced.** If he still sees it, ask when.
+- The replay fix (v8.17) covers the first ball of an innings. If a replay sticks on a later ball, ask which ball.
 - **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
-- Sego hand-played v8.15 and v8.14 (2026-12-13): all fine. Not reported on: the v8.13 bug-report button and replay window.
-- Saved in the browser (`localStorage` only): settings, the win/loss record (`cricket-record-v5`), challenge progress (`cricket-challenges-v1`), the series (`cricket-series-v1`), the last match log, tutorial seen. Clearing site data removes all of it.
+- Saved in the browser (`localStorage` only): settings, record (`cricket-record-v5`), challenges (`cricket-challenges-v1`), series (`cricket-series-v1`), last match log, tutorial seen.
 
 ## Next: start here
-The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for hand-play notes on v8.19.
-One feature branch per release (next: `feature/v8.20`).
-1. **Fix (his play note):** when the keeper runs out to field the ball, nobody takes their throw at the stumps. In `stepRun` (`src/main.js`) the throw flies to `nearStumps` or `farStumps` and no figure is sent to receive it; the keeper only looks like the receiver when someone else throws. Someone needs to cover the stumps (the bowler or the nearest fielder), visual only if the run-out timing stays as it is.
-2. Item 5, **sim the over or the innings**.
-
-Sego also wants the player figures improved (item 9 by cost). Championship mode comes later.
+**Sego will provide outside prompts to upgrade the stadiums and backdrops of all venues in a cheaper way.** Wait for them, then ask scope questions before building. One feature branch per release (next: `feature/v8.21`).
+The rest of the order is in "Next items by cost and priority" in `PROJECT_STATE.md`; he also wants the player figures improved (item 9). Championship mode comes later.
 
 Offered, not yet answered:
 - `pages.yml`: give the Pages artifact a per-attempt name so "Re-run jobs" works after a failed deploy.
-- Replaying a bug report with `?replay=last` adds that match to the win/loss record again (older than v8.19).
+- Replaying a bug report with `?replay=last` adds that match to the win/loss record again.
 
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.

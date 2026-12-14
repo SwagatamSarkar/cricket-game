@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.20.0: sim the over or the innings, and the keeper's throws (2026-12-13)
+- **Sim:** **Sim over** (O) and **Sim innings** (I) play on with the AI batting and bowling for both sides, on the same simulation as a played ball, with nothing drawn or heard. Your side plays at the chosen difficulty's AI level. Available between balls of a match (not in the nets or challenges); Space or Esc stops it after the ball in progress. A simmed match counts in the win/loss record and in a series. Reviews are settled at once, with the AI deciding for both sides. Bug reports with a sim in them replay.
+- **Fixed (play note): nobody took the throw** when the wicketkeeper fielded away from the stumps. At the batter's end the keeper comes up to take it, or the nearest fielder if the keeper is throwing; at the other end the bowler takes it. Looks only: who is run out is unchanged.
+- **Fixed (play note): overthrows** showed an extra run with the ball stopped at the stumps. Now it runs on past them, a fielder backing up gathers it and throws it back. Looks only.
+- **Licence:** the PolyForm Noncommercial licence that v8.17.0 was published under is withdrawn (`LICENSE`).
+- **Under the hood:** Three.js is now a separate file in the build; the 35 tests named by version are renamed by subject.
+- Hand-played: the keeper's throws and the sim. Not hand-played: the overthrow.
+
 ## v8.19.0: series mode, a save code and the ball in the hands (2026-12-13)
 - **Series mode:** a new home screen card. Best of 3 or 5 against one team from the same league. You pick the ground before each match and can change overs and difficulty between matches. It ends as soon as one side cannot be caught, with a winner's card. The series is saved in the browser (`cricket-series-v1`); a match left part way starts again from the toss. Series matches count in your win/loss record. Ties are still settled by super overs.
 - **Save code** (Settings): the series, win/loss record and challenge progress as text, to keep or move to another browser. Loading one shows both sets and asks before replacing. Settings are not in it.

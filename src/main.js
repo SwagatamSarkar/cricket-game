@@ -5,6 +5,8 @@ import { Innings, BattingOrder } from './rules.js';
 import { isLeft, sideSign, mirrorField } from './hand.js';
 import { createBatter, createBowler, createFielder, setTurnEase } from './animation.js';
 import { actionFor, roundTheWicket, reactionFor } from './bowlstyle.js';
+import { chooseCover, coverSpot, coverSpeed, overrunSpot, chooseBackUp, OVER_ROLL, BACKUP_GATHER, BACKUP_RELEASE, BACKUP_SPEED } from './cover.js';
+import { newSim, simReached, canSim } from './sim.js';
 import { batterMood, walkStyle, fielderWicketMode, bowlerWicketStyle, groanCrew, cheerVariant, fielderBoundaryMode, groanKind, reactDelay, batterBoundaryReaction } from './reactions.js';
 import { createStadium, TIMES } from './stadium.js';
 import { SoundFX } from './audio.js';
@@ -760,6 +762,7 @@ function showTiming(text, tone = '', why = '', suited = '') {
 const lowerQueue = [];
 let lowerBusy = false;
 function showLower(k, t, sub = '', extra = null) {
+  if (simming) return; // v8.20: nothing from a simulated ball waits to be shown
   lowerQueue.push([k, t, sub, extra]);
   if (!lowerBusy) nextLower();
 }
@@ -778,6 +781,11 @@ function nextLower() {
   lowerTimer = setTimeout(() => { lowerCurrent = null; hud.lower.classList.remove('show'); lowerTimer = setTimeout(nextLower, 600); }, 2600);
 }
 let lowerCurrent = null, lowerTimer = 0;
+// v8.20: cards that were up, or waiting, when a sim started belong to balls long gone
+function clearStrips() {
+  lowerQueue.length = 0; clearTimeout(lowerTimer); lowerCurrent = null; lowerBusy = false; hud.lower.classList.remove('show');
+  hud.timing.classList.remove('show'); $('splash2').classList.remove('show');
+}
 /** A cutscene is starting: put the card on screen back at the head of the queue so it is shown again afterwards. */
 function holdLower() {
   clearTimeout(lowerTimer);
@@ -865,10 +873,10 @@ function updateButtons() {
 // ---------------------------------------------------------------- game state
 const innings = new Innings({ overs: 5, wickets: WICKETS });
 const hatTrick = new HatTrick(); // v8.4
-const gfxOn = () => !practiceOn && !!cfg && cfg.gfx !== 'off' && !(dbg.v8off && dbg.v8off.gfx);
+const gfxOn = () => !simming && !practiceOn && !!cfg && cfg.gfx !== 'off' && !(dbg.v8off && dbg.v8off.gfx);
 const showCard = (c) => showLower(c.k, c.t, c.s, c);
 // v8.7: the commentary ticker (display only: wall-clock timers are fine, nothing here reaches the sim)
-const commentaryOn = () => !practiceOn && !!cfg && cfg.commentary !== 'off' && !(dbg.v8off && dbg.v8off.commentary);
+const commentaryOn = () => !simming && !practiceOn && !!cfg && cfg.commentary !== 'off' && !(dbg.v8off && dbg.v8off.commentary);
 let tickerTimer = 0;
 function say(text) {
   const el = $('ticker');
@@ -972,7 +980,10 @@ const dbg = { noRender: false, autoplay: false, log: [] };
 // v7.0: switches that change the simulation are read through `replayEnv` while a log is replayed, so a replay does not
 // depend on whether this run is rendered or headless. Outside a replay they follow `dbg` as before.
 let replayEnv = null;
-const fxOn = () => (replayEnv ? !!replayEnv.fx : dbg.fx !== undefined ? !!dbg.fx : !dbg.noRender && !dbg.autoplay);
+// v8.20: while an over or an innings is being simulated the AI plays both sides (src/sim.js), with no effects, sound or drawing
+let simming = null;
+const humanBats = () => userBatting && !simming;
+const fxOn = () => !simming && (replayEnv ? !!replayEnv.fx : dbg.fx !== undefined ? !!dbg.fx : !dbg.noRender && !dbg.autoplay);
 const envIntro = () => (replayEnv ? !!replayEnv.intro : !(dbg.noRender || dbg.skipIntro));
 const envOutroSkip = () => (replayEnv ? !!replayEnv.outroSkip : !!(dbg.noRender || dbg.skipOutro));
 const SIM_STEP = 1 / 60;                     // every match runs on this fixed step unless dbg.fixedDt overrides it (headless tests)
@@ -1377,6 +1388,8 @@ function startInnings(opts = {}) {
 }
 
 function showMenu() {
+  if (simming) { simming = null; sound.hush(false); document.body.classList.remove('simming'); }
+  endCover();
   endRun(); endReady();
   setState('menu');
   ballHeld = null;
@@ -1561,6 +1574,7 @@ function nextDelivery() {
   resetStumps();
   hidePitchMap(); fxr.clearTrail(); bounceInfo = null; relFx = null;
   swing = { active: false, t: 0, hitDone: false, aim: 0, loft: false, used: false, defend: false, advance: false, advanceDist: 0, ai: false };
+  endCover();
   hitInfo = null; passInfo = null; plan = null; padDone = false; settleT = 0; pitchedAt = null; $('liveChart').classList.remove('show');
   resultPending = null;
   runners.active = false;
@@ -1652,7 +1666,7 @@ function continueDelivery(o) {
   const overIdx = Math.floor(innings.legalBalls / innings.ballsPerOver);
   const prevBowler = o ? o.prevBowler : null, prevBowlerIdx = o ? o.prevBowlerIdx : 0;
   powerMul = 0.85 + 0.3 * (curBatter.power / 100);
-  windowMul = (0.85 + 0.3 * (curBatter.bat / 100)) * (userBatting ? difficultyOf(cfg.difficulty).userWindow * windowFor(simCam) : 1)
+  windowMul = (0.85 + 0.3 * (curBatter.bat / 100)) * (humanBats() ? difficultyOf(cfg.difficulty).userWindow * windowFor(simCam) : 1)
     * (practiceOn || standOff() ? 1 : settleWindow(stand.balls)); // v8.3: a settled pair reads the ball a little better, a fresh one a little worse
   batStrengths = strengthsFor(curBatter, batterStyle(curBatter));
   strikerRig.setKit(lookFor(curBatter.name));
@@ -1946,10 +1960,10 @@ function prepareDelivery(choice, rel) {
   // the ball number, never from a random source, so a replay keeps the same timeline
   const nb = lastBatterChanged;
   lastBatterChanged = false;
-  ritualLeft = practiceOn || dbg.v8off && dbg.v8off.ritual ? 0 : ritualTime(cfg.pace, { newOver: innings.legalBalls % innings.ballsPerOver === 0, newBatter: nb, tense: isTenseNow(), jitter: jitterOf(innings.legalBalls, innings.runs, innings.wickets, simCamKey()) });
-  if (!practiceOn) { const ss = suspenseSeconds(isTenseNow(), ritualLeft); if (ss > 0) sound.suspense(ss); } // v8.7
+  ritualLeft = practiceOn || simming || dbg.v8off && dbg.v8off.ritual ? 0 : ritualTime(cfg.pace, { newOver: innings.legalBalls % innings.ballsPerOver === 0, newBatter: nb, tense: isTenseNow(), jitter: jitterOf(innings.legalBalls, innings.runs, innings.wickets, simCamKey()) });
+  if (!practiceOn && !simming) { const ss = suspenseSeconds(isTenseNow(), ritualLeft); if (ss > 0) sound.suspense(ss); } // v8.7
   startRecording();
-  ai = userBatting ? null : planAI();
+  ai = humanBats() ? null : planAI();
 }
 
 // Where the ball will be (x, height) when it reaches the bat, used to choose the shot animation.
@@ -1962,7 +1976,7 @@ function predictArrival() {
 function startSwing(p = null) {
   if (state !== 'runup' && state !== 'bowling') return;
   if (swing.used) return;
-  if (!userBatting && !p) return; // the user only bats when their side does
+  if (!humanBats() && !p) return; // the user only bats when their side does
   if (ritualLeft > 0 && !p) return; // v8.2: the bowler has not started his run-up yet
   const nowS = simNow();
   const held = (k) => heldRecently({ down: keys[k], releasedAt: keyRel[k], now: nowS, grace: assistOf(cfg.difficulty).grace });
@@ -2068,7 +2082,7 @@ function finishDelivery(o0) {
   fxr.stopTrail();
   if (runLog) { runLog.ball(ballRecord(o)); if (!replaying) saveRunLog(null); }
   resultPending = o;
-  autoReplayPending = !practiceOn && !replaying && !dbg.noRender && worthReplaying(o);
+  autoReplayPending = !practiceOn && !simming && !replaying && !dbg.noRender && worthReplaying(o);
   setState('result');
   stateTime = 0;
 
@@ -2201,6 +2215,7 @@ function finishDelivery(o0) {
   else runners.active = false; // completed runs: nothing to walk back
   if (hitInfo && hitInfo.chaser.anim.mode === 'run') hitInfo.chaser.anim.setMode('ready');
   react(oShown);
+  if (simReached(simming, innings.legalBalls)) stopSim();
 }
 
 // v8.2: fielders (and sometimes the batter) react to a boundary, each in his own way and a moment apart (visual only)
@@ -2513,8 +2528,13 @@ function beginReview(r) {
   const left_ = match.maxBalls - innings.legalBalls;
   const urgency = Math.max(innings.wickets >= match.maxWickets - 2 ? 0.6 : 0, left_ <= innings.ballsPerOver * 2 ? 1 : 0, match.isChase && match.target - innings.runs > left_ * 1.5 ? 0.6 : 0);
   let wants = false;
-  if (left > 0) wants = userSide ? offerReview({ onFieldOut: r.onFieldOut, track: r.track }) : aiReviews({ onFieldOut: r.onFieldOut, track: r.track, left, difficulty: cfg.difficulty, urgency }, rand);
+  if (left > 0) wants = userSide && !simming ? offerReview({ onFieldOut: r.onFieldOut, track: r.track }) : aiReviews({ onFieldOut: r.onFieldOut, track: r.track, left, difficulty: cfg.difficulty, urgency }, rand);
   if (!wants) { r.done(r.onFieldOut); return; }
+  if (simming) { // v8.20: no review screen; the decision is settled at once
+    const res = reviewResult({ onFieldOut: r.onFieldOut, track: r.track });
+    if (!res.keeps) drsLeft[side] = Math.max(0, drsLeft[side] - 1);
+    renderDrsInfo(); r.done(res.out); return;
+  }
   const trace = r.kind === 'edge' ? edgeTrace(!!r.track.edge, 1 + innings.legalBalls * 7 + innings.runs) : null;
   drsRun = { ...r, side, userSide, who: drsWho(side), phase: 'call', t: 0, promptLeft: DRS_T.prompt, trace, trackData: r.data, res: null, verdict: null, reduced: cfg.motion === 'reduced' };
   setState('review'); stateTime = 0;
@@ -2862,13 +2882,13 @@ function pickUp(f) {
   // throw at the nearer end; whoever is heading there is in danger
   const targetFar = dFar < dNear;
   const dTarget = targetFar ? dFar : dNear;
-  const aiSit = userBatting ? null : { chasing: match.isChase, target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets, ballsPerOver: innings.ballsPerOver };
+  const aiSit = humanBats() ? null : { chasing: match.isChase, target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets, ballsPerOver: innings.ballsPerOver };
   const res = resolveRunning({
     fieldTime: tauRun, throwDist: dTarget, rnd: rand,
-    accuracy: dbg.v8off && dbg.v8off.throw ? 0.6 : throwAccuracy({ skill: f.skill, dist: dTarget, offBalance: dived }), overthrows: !(dbg.v8off && dbg.v8off.throw), overP: overthrowChance(dTarget, f.skill),
-    turnBack: practiceOn || (dbg.v8off && dbg.v8off.turnback) ? 0 : userBatting ? 0.7 : awarenessOf(cfg.difficulty), // v8.3: turn back from a run that would be late
-    risk: userBatting ? 0.3 : aiRunRisk(aiIntentNow, { profile: aiProfileNow, difficulty: cfg.difficulty, situation: aiSit }),
-    decide: userBatting || practiceOn ? null : (safe) => runChoice({ safe, striker: curBatter, non: curNon, difficulty: cfg.difficulty, profile: aiProfileNow, situation: aiSit, rnd: rand }), // v7.9 strike rotation
+    accuracy: dbg.accuracy ?? (dbg.v8off && dbg.v8off.throw ? 0.6 : throwAccuracy({ skill: f.skill, dist: dTarget, offBalance: dived })), overthrows: !(dbg.v8off && dbg.v8off.throw), overP: dbg.overP ?? overthrowChance(dTarget, f.skill),
+    turnBack: dbg.turnBack ?? (practiceOn || (dbg.v8off && dbg.v8off.turnback) ? 0 : humanBats() ? 0.7 : awarenessOf(cfg.difficulty)), // v8.3: turn back from a run that would be late
+    risk: dbg.risk ?? (humanBats() ? 0.3 : aiRunRisk(aiIntentNow, { profile: aiProfileNow, difficulty: cfg.difficulty, situation: aiSit })),
+    decide: humanBats() || practiceOn ? null : (safe) => runChoice({ safe, striker: curBatter, non: curNon, difficulty: cfg.difficulty, profile: aiProfileNow, situation: aiSit, rnd: rand }), // v7.9 strike rotation
   });
   const k = runInProgress(res.arrive);
   const who = targetFar === (k % 2 === 1) ? 'striker' : 'nonStriker';
@@ -2883,6 +2903,84 @@ function pickUp(f) {
     arrived: false, thrown: false,
   };
   if (res.attempted === 0) { plan.endAt = 0.5; plan.n = 0; }
+  else startCover(plan);
+}
+
+// v8.20: somebody takes the throw at the stumps (src/cover.js). Visual only: they set off after the ball is fielded, when
+// the run is already decided. If they are late the ball reaches the stumps as before and they gather it on arrival.
+let cover = null;
+function startCover(pl) {
+  const stumpsZ = pl.targetFar ? BOWL_Z : BAT_Z;
+  const people = allFielders.map((f) => ({ x: f.mesh.position.x, z: f.mesh.position.z, keeper: f === keeper })), thrower = allFielders.indexOf(pl.f);
+  const who = chooseCover({ far: pl.targetFar, stumpsZ, thrower, people });
+  if (!who) return;
+  const f = who.bowler ? null : allFielders[who.index];
+  if (f) f.walk = false;
+  cover = { pl, mesh: f ? f.mesh : bowler, anim: f ? f.anim : bowlerAnim, bowler: !f, spot: coverSpot({ fromX: pl.fp.x, fromZ: pl.fp.z, stumpsZ }), t: 0, due: pl.throwAt + pl.flightT, set: false, took: false, take: 0, back: null, loose: null };
+  if (pl.res.over) {
+    const spot = overrunSpot({ fromX: pl.fp.x, fromZ: pl.fp.z, stumpsZ });
+    const i = chooseBackUp({ spot, people, exclude: [thrower, who.bowler ? -1 : who.index] });
+    if (i >= 0) { allFielders[i].walk = false; cover.back = { f: allFielders[i], spot, stumpsZ, there: false, got: -1 }; }
+  }
+}
+// v8.20: the overthrow. The ball runs on (only the drawn ball moves: the sim's stays put), is gathered and thrown back.
+function stepBackUp(c, dt) {
+  const b = c.back, f = b.f, p = f.mesh.position, over = c.t - c.due;
+  if (b.got < 0) {
+    const dx = b.spot.x - p.x, dz = b.spot.z - p.z, d = Math.hypot(dx, dz);
+    if (!b.there && d > 0.6) {
+      const v = coverSpeed(d, OVER_ROLL - over), step = Math.min(d, v * dt);
+      p.x += (dx / d) * step; p.z += (dz / d) * step;
+      f.mesh.rotation.y = Math.atan2(dx, dz); f.anim.snapTurn(); f.anim.setPace(v); if (f.anim.mode !== 'run') f.anim.setMode('run');
+    } else {
+      if (!b.there) { b.there = true; f.anim.setMode('crouch'); }
+      f.mesh.rotation.y = Math.atan2(-p.x, b.stumpsZ - p.z); f.anim.snapTurn();
+    }
+    if (over >= 0) { // past the stumps and slowing to a stop
+      const u = Math.min(1, over / OVER_ROLL), e = 1 - (1 - u) * (1 - u);
+      c.loose = c.loose || new THREE.Vector3();
+      c.loose.set(b.spot.x * e, 0.3 + (0.12 - 0.3) * u, b.stumpsZ + (b.spot.z - b.stumpsZ) * e);
+    }
+    if (b.there && over >= OVER_ROLL) { b.got = c.t; f.anim.setMode('pick'); holdBall(f); c.loose = null; }
+    return;
+  }
+  const s = c.t - b.got;
+  if (s >= BACKUP_GATHER && f.anim.mode === 'pick') f.anim.setMode('throw');
+  if (s < BACKUP_RELEASE) return;
+  if (!b.from) { b.from = ballMesh.position.clone(); ballHeld = null; }
+  const u = Math.min(1, (s - BACKUP_RELEASE) / Math.max(0.2, Math.hypot(b.from.x, b.from.z - b.stumpsZ) / BACKUP_SPEED));
+  c.loose = c.loose || new THREE.Vector3();
+  c.loose.set(b.from.x * (1 - u), b.from.y + (0.6 - b.from.y) * u + 1.4 * Math.sin(Math.PI * u), b.from.z + (b.stumpsZ - b.from.z) * u);
+  if (s > BACKUP_RELEASE + 0.4 && f.anim.mode === 'throw') f.anim.setMode('ready');
+  if (u >= 1 && c.set) { c.loose = null; holdBall(c); c.back = null; c.took = true; }
+}
+function stepCover(dt) {
+  const c = cover;
+  if (!c) return;
+  if (!c.bowler && !['ready', 'crouch', 'run', 'keeperTake', 'bails'].includes(c.anim.mode)) return; // he has moved on to a reaction
+  c.t += dt;
+  const p = c.mesh.position, dx = c.spot.x - p.x, dz = c.spot.z - p.z, d = Math.hypot(dx, dz);
+  if (!c.set && d > 0.12) {
+    const v = coverSpeed(d, c.due - c.t), step = Math.min(d, v * dt);
+    p.x += (dx / d) * step; p.z += (dz / d) * step;
+    if (!c.bowler) { c.mesh.rotation.y = Math.atan2(dx, dz); c.anim.snapTurn(); c.anim.setPace(v); if (c.anim.mode !== 'run') c.anim.setMode('run'); }
+  } else {
+    if (!c.set) { c.set = true; if (!c.bowler) c.anim.setMode('keeperTake'); }
+    const from = c.back && c.back.got >= 0 ? c.back.f.mesh.position : c.pl.fp;
+    c.mesh.rotation.y = Math.atan2(from.x - p.x, from.z - p.z);
+    if (!c.bowler) c.anim.snapTurn();
+  }
+  c.take = Math.min(1, c.take + dt / 0.25);
+  if (c.back) stepBackUp(c, dt);
+  if (!c.took && c.set && c.t >= c.due && !c.pl.res.over) {
+    c.took = true;
+    holdBall(c);
+    if (c.pl.res.runOut && !c.bowler) c.anim.setMode('bails');
+  }
+}
+function endCover() {
+  if (cover && cover.bowler) bowler.rotation.y = 0;
+  cover = null;
 }
 
 function stepRun(dt) {
@@ -3145,7 +3243,7 @@ function lastRing() {
   return r && r.length > 1 && r.size === frameSize(replayNodes()) ? r : null;
 }
 function startBallReplay() {
-  if (ballReplay || replaying || dbg.noRender || practiceOn || replayBroken) return false;
+  if (ballReplay || replaying || simming || dbg.noRender || practiceOn || replayBroken) return false;
   try { return startBallReplayInner(); } catch (err) { replayFail(err); return false; }
 }
 function startBallReplayInner() {
@@ -3208,7 +3306,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   // v7.0: replayed inputs arrive before anything else, so a replay can un-pause itself
   if (replayer) deliverReplay();
   if (!tutOpen) { // v8.6: the first-run cards open at the start of your first batting or bowling ball (never in the nets, a replay or a headless run)
-    const role = tutorialDue({ practice: practiceOn, replaying: !!(replaying || replayer), headless: !!(dbg.autoplay || dbg.noRender || dbg.skipIntro), off: urlParams.has('notutorial'), userBatting, state, seen: tutSeen() });
+    const role = tutorialDue({ practice: practiceOn, replaying: !!(replaying || replayer), headless: !!(dbg.autoplay || dbg.noRender || dbg.skipIntro || simming), off: urlParams.has('notutorial'), userBatting, state, seen: tutSeen() });
     if (role) openTutorial(role);
   }
   if (dbg.paused || helpOpen || paused || tutOpen) { last = now; return; }
@@ -3228,7 +3326,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   const dt = fo ? fo.dt : rawDt;
   stateTime += dt;
   // v6.6.2: after a long hit the camera is still travelling home; hold the run-up (briefly) until it is back
-  if (state === 'runup' && settleT < CAMERA_SETTLE_MAX && shadowCam.distanceTo(CAM_HOME) > CAMERA_SETTLE_DIST) { settleT += dt; stateTime = 0; }
+  if (state === 'runup' && !simming && settleT < CAMERA_SETTLE_MAX && shadowCam.distanceTo(CAM_HOME) > CAMERA_SETTLE_DIST) { settleT += dt; stateTime = 0; }
   else if (state === 'runup' && ritualLeft > 0 && !readyOn) { ritualLeft -= dt; stateTime = 0; }
 
   if (readyOn) { // v7.10.1: hold the first ball of a chase behind the get-ready card
@@ -3291,9 +3389,10 @@ function tick(now, forcedDt = 0, doRender = true) {
   else if (bp) bowler.position.lerpVectors(bowlerStart, BOWLER_RELEASE, bowlerAnim.rootP(bp.p ?? 1, bowlerKind));
   bowlerAnim.update(dt, { kind: bowlerKind, ...(bp || (state === 'runup' || state === 'menu' || state === 'intro' || state === 'aim' || state === 'pick' || state === 'toss'
     ? { state: 'runup', p: runP, idle: state === 'runup' && ritualLeft > 0 }
-    : { state: 'after', tAfter: releaseT })) });
+    : { state: 'after', tAfter: releaseT, take: cover && cover.bowler ? cover.take : 0 })) });
 
   if (dbg.autoplay) autoPlay();
+  stepSim();
   if (ai && state === 'bowling' && !swing.used && ai.plan.swing && stateTime >= ai.swingAt) {
     const pl = ai.plan;
     startSwing({ aim: pl.aim, loft: pl.loft, defend: pl.defend, advance: pl.advance });
@@ -3336,13 +3435,19 @@ function tick(now, forcedDt = 0, doRender = true) {
     acc = 0;
   }
   if (state === 'run') stepRun(dt);
+  if (state === 'run' || state === 'result') stepCover(dt);
   if (state === 'review') stepReview(dt);
 
   if (autoReplayPending && state === 'result' && !overBreakOn && stateTime > resultTimeNow()) {
     autoReplayPending = false;
     if (startBallReplay()) return;
   }
-  if (overBreakOn) {
+  if (simming) { // no holds or over cards between simulated balls
+    if (overBreakOn) nextDelivery();
+    else if (state === 'result' && stateTime > 0.1) {
+      if (match.inningsOver(liveState())) endInnings(); else nextDelivery();
+    }
+  } else if (overBreakOn) {
     if (state !== 'result') endOverBreak();
     else {
       overBreakT += dt;
@@ -3402,6 +3507,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   } else if (ballMesh.scale.x !== 1) ballMesh.scale.setScalar(1);
   if (ballMesh.visible && inPlay) fxr.track(ball.x, ball.y, ball.z);
   blob.position.set(ball.x, 0.02, ball.z);
+  if (cover && cover.loose) { ballMesh.position.copy(cover.loose); blob.position.set(ballMesh.position.x, 0.02, ballMesh.position.z); }
   if (ballHeld) {
     ballHeld.t += dt;
     ballMesh.position.lerp(ballHeld.anim.heldAt(holdPoint), smooth01(ballHeld.t / HOLD_BLEND));
@@ -3515,7 +3621,7 @@ function tick(now, forcedDt = 0, doRender = true) {
     updateCue(); updateStance(); drawRadar(now);
     lat.resolve('swing', performance.now()); lat.resolve('release', performance.now());
   }
-  if (recorder.recording && !dbg.noRender) captureBall(dt);
+  if (recorder.recording && !dbg.noRender && !simming) captureBall(dt);
   if (dbg.afterTick) dbg.afterTick();
 }
 // A throw inside a tick must never stop the loop: log it, show it once, keep drawing.
@@ -3530,6 +3636,12 @@ function frame(now) {
   if (dbg.noRender && dbg.fixedDt) {
     for (let i = 0; i < (dbg.stepsPerTick || 1); i++) tick(performance.now());
     setTimeout(() => frame(performance.now()), 0);
+  } else if (simming) { // v8.20: as many ticks as fit in a frame, nothing drawn
+    lastWall = now; simAcc = 0;
+    const until = performance.now() + 30;
+    while (simming && !paused && !helpOpen && !dbg.paused && performance.now() < until) { try { tick(now, simStep(), false); } catch (err) { loopError(err); break; } }
+    renderSim();
+    requestAnimationFrame(frame);
   } else {
     // v7.0: the simulation always advances in fixed steps (so a seeded match is the same on every machine); the frame
     // only decides how many steps are due. Only the last step of a frame is drawn.
@@ -3613,6 +3725,7 @@ function snapshotInnings() {
 }
 
 function endInnings() {
+  stopSim();
   const log = snapshotInnings();
   const res = challenge ? challengeNow() : null;
   if (!res) match.completeInnings({ runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, log });
@@ -3854,6 +3967,7 @@ function cycleTime() {
 function press() {
   if (helpOpen || paused || tutOpen) return;
   if (state === 'menu') return;
+  if (simming) { haltSim(); return; }
   if (state === 'review') { drsPress(); return; }
   if (state === 'toss') { tossAct('go'); return; }
   if (state === 'aim') { launchDelivery(); return; }
@@ -3864,6 +3978,46 @@ function press() {
   if (readyOn) { goReady(); return; }
   if (overBreakOn) { nextDelivery(); return; }
   startSwing();
+}
+
+// ---- v8.20: sim the over or the innings (src/sim.js). Started only by a logged input, so bug-report replays follow it.
+const simReady = () => canSim({ inMatch: !!match && !practiceOn && !challenge && !queued, state, swung: humanBats() && swing.used, inningsOver: !!match && !!innings && match.inningsOver(liveState()) });
+function requestSim(mode) {
+  if (simming || paused || helpOpen || tutOpen || !simReady()) return;
+  const coming = state === 'runup' && userBatting; // your ball has not left the hand: the AI takes it over
+  if (coming) windowMul /= difficultyOf(cfg.difficulty).userWindow * windowFor(simCam);
+  simming = newSim(mode, innings.legalBalls, innings.ballsPerOver);
+  if (!simming) return;
+  simming.from = { runs: innings.runs, wickets: innings.wickets };
+  sound.hush(true);
+  autoReplayPending = false;
+  endReady();
+  document.body.classList.add('simming');
+  if (state === 'runup') { ritualLeft = 0; if (coming) { bounceInfo = null; ai = planAI(); } }
+  renderSim();
+}
+// you asked it to stop: after the ball being played
+function haltSim() { if (simming) simming.until = innings.legalBalls; }
+function stopSim() {
+  if (!simming) return;
+  const runs = innings.runs - simming.from.runs, wk = innings.wickets - simming.from.wickets;
+  simming = null;
+  sound.hush(false);
+  document.body.classList.remove('simming');
+  clearStrips();
+  renderScore();
+  showLower('Simulated', `${runs} run${runs === 1 ? '' : 's'}, ${wk} wicket${wk === 1 ? '' : 's'}`, `${innings.runs}/${innings.wickets} after ${innings.oversText} overs`);
+}
+function stepSim() {
+  const bar = $('simbar'), on = !simming && simReady();
+  if (bar.classList.contains('show') !== on) bar.classList.toggle('show', on);
+  if (!simming) return;
+  if (state === 'pick') confirmPick(); // the AI's choice is already selected
+  else if (state === 'aim') { deliveryNote = null; prepareDelivery(null, null); }
+}
+function renderSim() {
+  if (!simming) return;
+  $('simscore').textContent = `${battingTeam.name} ${innings.runs}/${innings.wickets} · ${innings.oversText} ov`;
 }
 
 // ---- v8.6: first-run how-to-play cards
@@ -3997,7 +4151,9 @@ window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
     if (state === 'menu') menu.start(); else press();
   }
+  if (k === 'escape' && simming && !helpOpen) { haltSim(); return; }
   if (k === 'escape' && state !== 'menu' && !helpOpen) goMenu();
+  if ((k === 'o' || k === 'i') && !e.repeat && !e.metaKey && !e.ctrlKey) requestSim(k === 'o' ? 'over' : 'innings');
   if (state === 'toss' && !e.repeat) {
     if (k === '1') tossAct(toss.stage === 'call' ? 'heads' : 'bat');
     if (k === '2') tossAct(toss.stage === 'call' ? 'tails' : 'bowl');
@@ -4077,7 +4233,7 @@ function startReplay(log) {
   else startPractice(L.cfg, L.mode === 'practice-bowl' ? 'bowl' : 'bat', { seed: L.seed });
   return { ok: true };
 }
-for (const id of ['topright', 'menu', 'overlay', 'hintkey', 'toss', 'result', 'bowlpanel', 'nets']) {
+for (const id of ['topright', 'menu', 'overlay', 'hintkey', 'toss', 'result', 'bowlpanel', 'nets', 'simbar']) {
   $(id).addEventListener('pointerdown', (e) => e.stopPropagation()); // UI clicks must not swing the bat
 }
 netsEl.addEventListener('click', (e) => {
@@ -4101,6 +4257,7 @@ hud.btnMute.addEventListener('click', toggleMute);
 hud.btnTime.addEventListener('click', cycleTime);
 $('btn-again').addEventListener('click', () => { sound.ui(true); if (challenge) retryChallenge(); else startSecondInnings(); });
 $('btn-next').addEventListener('click', () => { sound.ui(true); playNextChallenge(); });
+for (const [id, mode] of [['simOver', 'over'], ['simInn', 'innings']]) $(id).addEventListener('click', (e) => { e.currentTarget.blur(); sound.ui(); requestSim(mode); }); // blur: Space must not press it again
 $('btn-teams').addEventListener('click', () => { sound.ui(); goMenu(); });
 $('btn-rematch').addEventListener('click', () => { sound.ui(true); rematch(); });
 $('btn-teams2').addEventListener('click', () => { sound.ui(); goMenu(); });
@@ -4162,6 +4319,7 @@ window.__cricket = {
   get heldGap() { return ballHeld ? ballMesh.position.distanceTo(ballHeld.anim.heldAt(holdPoint)) : null; },
   get record() { return record; }, get series() { return series; },
   get userBatting() { return userBatting; },
+  get cover() { return cover && { far: cover.pl.targetFar, bowler: cover.bowler, keeper: cover.mesh === keeper.mesh, thrower: cover.pl.f === keeper ? 'keeper' : 'field', t: cover.t, due: cover.due, set: cover.set, took: cover.took, over: !!cover.pl.res.over, returned: !!cover.pl.res.over && cover.took && !cover.back, gap: Math.hypot(cover.spot.x - cover.mesh.position.x, cover.spot.z - cover.mesh.position.z) }; },
   get ai() { return ai; },
   get chase() { return chaseLine(); },
   get userShots() { return userShots; },

@@ -1,4 +1,4 @@
-# Arcade Cricket v8.19.0
+# Arcade Cricket v8.20.0
 
 **Play it now:** https://swagatamsarkar.github.io/cricket-game/ (keyboard only; no touch until v11)
 
@@ -57,13 +57,15 @@ Press **H** in a match for the full panel (it pauses the game). The essentials:
 | P | Pause (shows the wagon wheel and pitch map) |
 | G | Show or hide the live wagon wheel and pitch map |
 | N | Next challenge, after you pass one |
-| Esc | Back to the menu |
+| O / I | Sim the over / the rest of the innings (between balls) |
+| Esc | Back to the menu (stops a sim first) |
 
 Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.
 
 ## What is in the game
 
 - **Toss, two innings, target and chase, result card, super over**, and your record saved in the browser. Easy, Medium and Hard change the AI's batting, fielding and your windows.
+- **Sim (v8.20):** sim the over or the rest of the innings; the AI plays both sides.
 - **Series mode (v8.19):** best of 3 or 5 against one team, picking the ground before each match, with a series score and a winner's card. It is saved in the browser.
 - **Save code (v8.19):** Settings has your series, win/loss record and challenge progress as a text code, to keep or load in another browser.
 - **One-over challenges (v8.17):** ten fixed one-over goals, five batting and five bowling ("Fifteen off the over", "Two yorkers", "Death over"), each with its own teams, ground and difficulty. A retry starts from the same setup, passes are saved in the browser, and nothing goes on your match record.
@@ -107,6 +109,8 @@ The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from 
 src/main.js        game loop, state machine, match flow, input, HUD (not unit tested: check the console after edits)
 src/match.js       toss, innings, target and result, difficulty, AI batting plan, user bowling error (pure)
 src/challenges.js  the one-over challenges: the list, pass or fail, saved progress (pure)
+src/sim.js         sim an over or an innings: when it may start and stop (pure)
+src/cover.js       who takes a throw at the stumps (pure)
 src/series.js      series mode: score, when it ends, the saved series (pure)
 src/savecode.js    the save code: series, record and challenge progress as text (pure)
 src/ai.js          AI batter styles, gap reading, captain, run choice (pure)

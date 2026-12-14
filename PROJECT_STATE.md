@@ -1,6 +1,6 @@
 # Project State: Arcade Cricket
 
-**Current version:** v8.19.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
+**Current version:** v8.20.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
 **Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -18,6 +18,7 @@
 | `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
 | `src/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/main.js`; the screen is in `src/ui.js`. |
 | `src/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. |
+| `src/sim.js`, `src/cover.js` | **v8.20, pure.** `sim.js`: when a sim of the over or innings may start and when it stops; the AI takes both sides in `src/main.js` (`simming`, `requestSim`, `stepSim`), started only by a logged input so replays follow. `cover.js`: who takes a throw at the stumps (visual only; `startCover`, `stepCover`). |
 | `src/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/main.js`. |
 | `src/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
 | `src/physics.js` | Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
@@ -107,12 +108,12 @@ v5 design decisions:
 - Frame rate: one short M2 reading (Kolkata, Standard, 60 fps).
 - Keyboard only until v11. Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
 - New batters pop in (no walk-on). Partnership length is not modelled.
-- Build warns about chunk size. The Cricsheet data licence was not verified: do not ship real-player data without checking.
+- The Cricsheet data licence was not verified: do not ship real-player data without checking.
 
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.19 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
+| v1 to v8.20 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -127,11 +128,10 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
 Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-**Just built (v8.19, not hand-played):** series mode with a save code, and a taken ball stays in the hands. **v8.18** (not hand-played): play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
+**Just built (v8.20):** sim the over or innings, and someone takes the keeper's throws (both hand-played: fine), and overthrows are thrown back (not hand-played). **Next (Sego, 2026-12-13): a cheaper stadium and backdrop upgrade for all venues, from outside prompts he will provide.** **v8.19** (not hand-played): series mode with a save code, and a taken ball stays in the hands. **v8.18** (not hand-played): play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
 
 | # | Item | Done when | Cost |
 | --- | --- | --- | --- |
-| 5 | **Sim the over or the innings** | the result is the same kind of score as playing it | 0.5 to 1 |
 | 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); signature types for open grounds; three-ridge banding; boats, birds, ring road | checked with `L` per batch | about 0.5 per batch |
 | 7 | **A bowler that learns you**: the AI records what each plan concedes and takes, and uses the better ones more (sim-affecting: sim time, seeded, `V8OFF=`, replays must match) | repeating one scoring shot gets noticeably harder | 1 to 1.5 |
 | 8 | **Input action map** (first move out of `main.js`) | keys go through one map | 1 |
@@ -145,7 +145,7 @@ Cost is in working sessions (estimates). Ask scope questions before each item. S
 
 **Upcoming, not yet scheduled: Championship mode** (Sego, 2026-12-13: later, after series mode). A league's teams in a round robin and final, with a points table, net run rate and progress saved between matches; matches you do not play are worked out from team strength. About 1.5 to 2.5 sessions. Career stats, records and trophies stay in v10.
 
-**Tidy-up, done alongside other work (no release of its own):** move new logic out of `main.js` when it is touched (about 4,000 lines); rename the version-named tests (35 of 65 files) by subject; drop `V8OFF` switches that are no longer used for comparison; split the single 1.25 MB bundle (lazy-load venue and skyline data).
+**Tidy-up, done alongside other work (no release of its own):** move new logic out of `main.js` when it is touched (about 4,000 lines); drop `V8OFF` switches that are no longer used for comparison; (the tests were renamed and Three.js split into its own file in v8.20).
 
 Done earlier: the safety net, "ready to share", the shared depth polish (hand-played, fine, 2026-12-13).
 
@@ -158,7 +158,7 @@ Done earlier: the safety net, "ready to share", the shared depth polish (hand-pl
 - **Modes:** nets drills with targets; four-team mini-tournament; a "Realistic" difficulty without marker or radar; `?quick` one-over start; save and resume from the event log (breaks across sim changes)
 - **Weather:** rain delay with a simplified DLS target; pitch footmarks and dust
 - **Looks:** scorebug restyle (reopens "keep the current HUD"); ball seam that shows swing and turn, brighter ball at dusk and night; night multi-shadows; night window and stairway glow; aviation lights; pavilion flag and bunting; ring road and car park; thinner, shaded upper-tier crowd; darkening under the stands; a glow over the city at night; dark terrain ring outside the stands; slight Broadcast camera sway; shirt flutter; a "batter under pressure" meter on the batter card
-- **Tech:** lazy-load venue and skyline data to shrink the 1.2 MB bundle; a `?poses` viewer
+- **Tech:** a `?poses` viewer
 
 #### v9 Presentation, medium (planned)
 - [ ] Highlights and replay extensions (about 2): last wicket or boundary, DRS on the replay, an end-of-match reel.
