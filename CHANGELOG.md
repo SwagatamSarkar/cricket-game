@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.20.0: sim the over or the innings, and the keeper's throws (2026-12-13)
+- **Sim:** **Sim over** (O) and **Sim innings** (I) play on with the AI batting and bowling for both sides, on the same simulation as a played ball, with nothing drawn or heard. Your side plays at the chosen difficulty's AI level. Available between balls of a match (not in the nets or challenges); Space or Esc stops it after the ball in progress. A simmed match counts in the win/loss record and in a series. Reviews are settled at once, with the AI deciding for both sides. Bug reports with a sim in them replay.
+- **Fixed (play note): nobody took the throw** when the wicketkeeper fielded away from the stumps. At the batter's end the keeper comes up to take it, or the nearest fielder if the keeper is throwing; at the other end the bowler takes it. Looks only: who is run out is unchanged.
+- **Fixed (play note): overthrows** showed an extra run with the ball stopped at the stumps. Now it runs on past them, a fielder backing up gathers it and throws it back. Looks only.
+- **Licence:** the PolyForm Noncommercial licence that v8.17.0 was published under is withdrawn (`LICENSE`).
+- **Under the hood:** Three.js is now a separate file in the build; the 35 tests named by version are renamed by subject.
+- Hand-played: the keeper's throws and the sim. Not hand-played: the overthrow.
+
 ## v8.19.0: series mode, a save code and the ball in the hands (2026-12-13)
 - **Series mode:** a new home screen card. Best of 3 or 5 against one team from the same league. You pick the ground before each match and can change overs and difficulty between matches. It ends as soon as one side cannot be caught, with a winner's card. The series is saved in the browser (`cricket-series-v1`); a match left part way starts again from the toss. Series matches count in your win/loss record. Ties are still settled by super overs.
 - **Save code** (Settings): the series, win/loss record and challenge progress as text, to keep or move to another browser. Loading one shows both sets and asks before replacing. Settings are not in it.
@@ -12,7 +20,7 @@
 - **Wicketkeeper:** he reaches for a near ball, takes one long step to a wider one and dives for the widest, instead of sliding sideways in his crouch. His jog to a new spot gathers speed as he rises. A fielder turning to chase no longer runs sideways while he turns.
 - **Intro:** 9 seconds instead of 16, as one continuous sweep round the ground.
 - **Splash version:** v8.12 to v8.16 all showed v8.11.0; a test now keeps the version numbers together.
-- **Licence:** all rights reserved (`LICENSE`), replacing PolyForm Noncommercial. Rights already granted for v8.17.0 stay.
+- **Licence:** all rights reserved (`LICENSE`), replacing PolyForm Noncommercial. Rights already granted for v8.17.0 stay. (That licence was withdrawn in v8.20.)
 - Not checked: hand-play; how the keeper's step and dive and the new intro look and run on the M2.
 
 ## v8.17.0: one-over challenges and a licence (2026-12-13)

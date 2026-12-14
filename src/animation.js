@@ -601,6 +601,8 @@ export function createBowler(scene, { shirt = 0xcc3333 } = {}) {
     setKit: rig.setKit,
     /** v8.2: world position of the hand that holds the ball (the left-armer's is the mirrored one), as of the last update. */
     handWorld(out) { return out.copy(rig.joints[left ? 'armL' : 'armR'].c); },
+    /** v8.20: between the two hands, where a taken throw sits. */
+    heldAt(out) { return out.copy(rig.joints.armL.c).add(rig.joints.armR.c).multiplyScalar(0.5); },
     setTraits(t) { TR = t || NEUTRAL_TRAITS; },
     /** v8.6: fraction of the run-up path travelled at run progress p (slows into the delivery stride). */
     rootP(p, kind = 'pace') { const A = ACT[actId] || ACT[ACT_FOR_KIND[kind]]; return rootEase(p, A.startP); },
@@ -613,7 +615,7 @@ export function createBowler(scene, { shirt = 0xcc3333 } = {}) {
       reactAt = Math.max(0.6, lastTAfter);
     },
     // state: 'runup' (p = 0..1) or 'after' (tAfter = seconds since release)
-    update(dt, { state, p = 1, tAfter = 0, kind = 'pace', idle = false }) {
+    update(dt, { state, p = 1, tAfter = 0, kind = 'pace', idle = false, take = 0 }) {
       const A = ACT[actId] || ACT[ACT_FOR_KIND[kind]];
       const pace = kind === 'pace';
       const run = state === 'runup';
@@ -719,6 +721,13 @@ export function createBowler(scene, { shirt = 0xcc3333 } = {}) {
           const gy = A.load === 'over' ? 1.45 + 0.45 * load : 1.28;
           lerpTo(handR, -0.08, gy, 0.41, load); lerpTo(handL, 0.08, gy, 0.41, load);
         }
+      }
+
+      // v8.20: taking a throw at the stumps: a slight crouch with both hands out in front
+      if (!run && take > 0) {
+        lerpTo(handR, -0.13, 0.85, 0.5, take); lerpTo(handL, 0.13, 0.85, 0.5, take);
+        lerpTo(footR, -0.22, 0, -0.05, take); lerpTo(footL, 0.22, 0, 0.15, take);
+        hipsY += (0.76 - hipsY) * take; pitch += (0.4 - pitch) * take; yaw *= 1 - take; roll *= 1 - take;
       }
 
       // v7.12 reactions: held once the follow-through is over, until the next run-up

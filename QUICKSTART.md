@@ -31,6 +31,7 @@ Other commands:
 
 ## Series and the save code
 **Series** on the home screen: pick both teams and best of 3 or 5, then ground, time, weather, overs and difficulty before each match (**Space** plays it). After a match, **Space** or **Esc** returns to the series screen. **Abandon series** asks for a second click.
+**Sim:** between balls of a match, **O** (or **Sim over**) plays out the over and **I** the rest of the innings, with the AI batting and bowling for both sides. **Space** or **Esc** stops it after the ball in progress.
 **Save code** is at the bottom of **Settings**: **Copy my save code**, or paste one and **Load the pasted code**. Clearing site data removes the series and record, so keep a copy.
 
 ## One-over challenges
@@ -43,7 +44,7 @@ and `stadium.celebrate('six'|'four'|'wicket'|'innings', {x,z})`.
 v5 additions: `match` (the `Match`), `record`, `userBatting`, `ai` (the AI batter's plan for the current ball), `chase` (the chase line text),
 `userShots`, `aimSel` and `launch()` (the user's line/length choice and bowling).
 `startChallenge(id)`, `challenge` and `challengeResult` (v8.17) start and read a one-over challenge.
-`series` (v8.19) is the saved series; `heldGap` is how far a taken ball is from the hand holding it.
+`series` (v8.19) is the saved series; `cover` (v8.20) is who is taking the current throw; `heldGap` is how far a taken ball is from the hand holding it.
 
 ## Headless checks (optional)
 Playwright's Chromium (`npx playwright install chromium`) is used for smoke tests and screenshots. Launch with

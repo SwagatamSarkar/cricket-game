@@ -4,8 +4,9 @@ You may play the game where the author publishes it. No permission is given to
 copy, modify, distribute, sublicense or sell the source code, the game or the
 assets it generates, in whole or in part, without the author's written consent.
 
-v8.17.0 was published under the PolyForm Noncommercial License 1.0.0. Rights
-already granted for that version are not withdrawn.
+v8.17.0 was published under the PolyForm Noncommercial License 1.0.0. The author
+withdraws that licence: v8.17.0, like every other version, is offered only on
+the terms above.
 
 Third-party libraries keep their own licences; the build lists what it bundles
 in third-party-notices.md.

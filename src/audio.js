@@ -38,6 +38,11 @@ export class SoundFX {
     this._startCrowd();
   }
 
+  /** v8.20: silence while a sim runs, without touching your mute setting. */
+  hush(on) {
+    if (this.master) this.master.gain.setTargetAtTime(on || this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+  }
+
   toggleMute() {
     this.muted = !this.muted;
     if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
