@@ -12,8 +12,8 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both. Matches settle ties with super overs, so a series cannot be drawn.
 - **Balance after v8.18** (Medium, 30 matches, byes run against the old dice, `V8OFF=byerun`): run rate is higher in every pairing, by 0.3 to 1.3. AI batting: seed 3 9.2 to 10.5 (boundaries 20.6 to 25.5%), seed 11 10.6 to 11.0 (24.4 to 27.3%). Part may be noise. AI boundaries on Medium are above the 15 to 20% target; not retuned, ask after he has played.
 - One local `tools/balance.cjs` run hung with the test browser idle; the same seed and build finished 30 of 30 on a rerun, and three more runs finished. Cause unknown. Run it with a time limit.
-- **Hand-play on 2026-12-13** (`npm run dev`): intro good, helmet size better, replay and timing readout fine; Series seen on the menu.
-- **Not yet checked:** the ball in the hands and the save code (both v8.19, to be checked by Sego); a series played through; byes and leg byes; the keeper's wide step and dive; whether each challenge target is fair.
+- **Hand-play on 2026-12-13** (`npm run dev`): intro good, helmet size better, replay and timing readout fine; the ball in the hands good; a leg bye looked good; Series seen on the menu.
+- **Not yet checked:** the save code; a series played through; byes; the keeper's wide step and dive; whether each challenge target is fair.
 - **Crab walk between balls was not reproduced:** screenshots show a forward jog. Its start was softened. If he still sees it, ask when (bowling or batting, after what).
 - The replay fix (v8.17) covers the first ball of an innings. If a replay sticks on a later ball, ask which ball and what happened.
 - **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
@@ -23,7 +23,8 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 ## Next: start here
 The ordered list is "Next items by cost and priority" in `PROJECT_STATE.md`, **cheapest first (Sego, 2026-12-13)**. Ask scope questions first, and ask for hand-play notes on v8.19.
 One feature branch per release (next: `feature/v8.20`).
-1. Item 5, **sim the over or the innings**.
+1. **Fix (his play note):** when the keeper runs out to field the ball, nobody takes their throw at the stumps. In `stepRun` (`src/main.js`) the throw flies to `nearStumps` or `farStumps` and no figure is sent to receive it; the keeper only looks like the receiver when someone else throws. Someone needs to cover the stumps (the bowler or the nearest fielder), visual only if the run-out timing stays as it is.
+2. Item 5, **sim the over or the innings**.
 
 Sego also wants the player figures improved (item 9 by cost). Championship mode comes later.
 
@@ -51,8 +52,8 @@ Offered, not yet answered:
 - DRS plays fine (2026-12-11): leave `UMPIRE_LEAN` / `UMPIRE_SIGMA`.
 
 ## Hand-play status
-- Fine: intro, helmet size, replay and timing readout (2026-12-13).
-- Not yet played: a series through, the save code, the ball in the hands, byes and leg byes, the challenges; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
+- Fine: intro, helmet size, replay and timing readout, the ball in the hands, a leg bye (2026-12-13).
+- Not yet played: a series through, the save code, byes, the challenges; the franchise leagues, the sixteen v8.12 grounds, the H-panel ball marker.
 - Fine: v8.15 and v8.14 (2026-12-13), tutorial, DRS, v8.2 and v8.3, left-handers (v8.9), menu (v8.8), umpire and keeper fixes.
 - Never confirmed: commentary ticker, crowd audio, HUD quick fixes, nets hints, intro cards, v8.10 and v8.11 looks.
 - Open notes, ask for a repro: ground flicker (where, which ground; `?plain` turns off the `wearOut` texture); less marker time after a no-ball (free-hit ball? which pace?).
