@@ -1,7 +1,7 @@
-# Project State: Arcade Cricket
+# Project State: Prime Time Cricket
 
-**Current version:** v8.20.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/cricket-game/
-**Last updated:** 2026-12-13. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
+**Current version:** v8.21.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
@@ -128,7 +128,7 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
 Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
 
-**Just built (v8.20):** sim the over or innings, and someone takes the keeper's throws (both hand-played: fine), and overthrows are thrown back (not hand-played). **Next (Sego, 2026-12-13): a cheaper stadium and backdrop upgrade for all venues, from outside prompts he will provide.** **v8.19** (not hand-played): series mode with a save code, and a taken ball stays in the hands. **v8.18** (not hand-played): play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
+**v8.21** renamed the game to Prime Time Cricket (no gameplay change). The order below is due to be redone (cheapest first, not yet drafted). **v8.20:** sim the over or innings, and someone takes the keeper's throws (both hand-played: fine), and overthrows are thrown back (not hand-played). **Next (Sego, 2026-12-13): a cheaper stadium and backdrop upgrade for all venues, from outside prompts he will provide.** **v8.19** (not hand-played): series mode with a save code, and a taken ball stays in the hands. **v8.18** (not hand-played): play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
 
 | # | Item | Done when | Cost |
 | --- | --- | --- | --- |
@@ -265,4 +265,4 @@ Multiplayer, career and tournaments (v10), mobile and iOS (v11 to v13), large an
 - Keep pure logic in `rules.js`/`physics.js`/`teams.js`/`match.js`-style modules with tests; keep rendering out of them.
 - Name new test files by feature. Remove a `V8OFF` switch once Sego has confirmed the feature by hand. Do not type test counts into docs.
 - At a version bump (when Sego asks): update `src/version.js`, `package.json` and `package-lock.json` versions, `CHANGELOG.md`, `HANDOFF.md`, this file, `QUICKSTART.md` and the README, and tick the roadmap boxes that shipped.
-- No zips unless Sego asks. If he does: `zip -r cricket-game-vN.zip cricket-game -x "cricket-game/node_modules/*" "cricket-game/dist/*"`.
+- No zips unless Sego asks. If he does: `zip -r prime-time-cricket-vN.zip prime-time-cricket -x "prime-time-cricket/node_modules/*" "prime-time-cricket/dist/*"`.

@@ -90,10 +90,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   const card = (id) => { const c = MODE_CARDS.find((m) => m.id === id); return { ...c, icon: ICON[id] }; };
   const modeBtn = (id, domId) => { const c = card(id); return `
           <button class="mode" id="${domId}"><span class="mi">${c.icon}</span><span class="mt">${c.title}</span><span class="mb">${c.blurb}</span>${c.key ? `<kbd>${c.key}</kbd>` : ''}</button>`; };
-  const TITLE = 'ARCADE CRICKET';
+  const TITLE = 'PRIME TIME CRICKET';
   root.innerHTML = `
     <div class="splash" id="m-splash">
-      <div class="sp-title" aria-label="Arcade Cricket">${[...TITLE].map((ch, i) => `<span class="sp-l${ch === ' ' ? ' sp' : ''}" data-i="${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</div>
+      <div class="sp-title" aria-label="Prime Time Cricket">${TITLE.split(' ').map((w) => `<span class="sp-w">${[...w].map((ch) => `<span class="sp-l">${ch}</span>`).join('')}</span>`).join('')}</div>
       <div class="sp-line"><i></i></div>
       <div class="sp-tag">Fictional players · Real rivalries</div>
       <div class="sp-load"><div class="sp-bar"><i id="m-sp-bar"></i></div><div class="sp-prompt" id="m-sp-prompt">Loading</div></div>
@@ -102,7 +102,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     <div class="mwrap">
       <section class="scr scr-home">
         <header>
-          <h1>ARCADE CRICKET <span class="ver">${VERSION_LABEL}</span></h1>
+          <h1>PRIME TIME CRICKET <span class="ver">${VERSION_LABEL}</span></h1>
           <div class="tag">Fictional players · Real rivalries</div>
         </header>
         <div id="m-banner" class="banner"></div>

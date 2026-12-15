@@ -8,7 +8,7 @@ function buildId() {
 }
 
 // v8.7: relative asset paths, so the built game works from any folder, including a GitHub Pages
-// project site (https://<user>.github.io/cricket-game/). Dev and preview are unaffected.
+// project site (https://<user>.github.io/prime-time-cricket/). Dev and preview are unaffected.
 // build.license writes the notices of the bundled libraries next to the game (Three.js is MIT: its notice must ship with it).
 // Three.js gets its own file: it changes far less often than the game, so after a release a browser only fetches the game again.
 export default defineConfig({

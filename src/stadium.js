@@ -426,8 +426,8 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const sg = sCanvas.getContext('2d');
   const sTex = new THREE.CanvasTexture(sCanvas); sTex.colorSpace = THREE.SRGBColorSpace;
   const screen = {
-    flagImg: null, team: 'ARCADE CRICKET', runs: 0, wickets: 0, overs: '0.0', maxOvers: 5,
-    over: [], chase: '', flash: '', flashColor: '#fff', flashT: 0, ticker: 'WELCOME TO ARCADE CRICKET  •  FICTIONAL PLAYERS, REAL RIVALRIES  •  ',
+    flagImg: null, team: 'PRIME TIME\nCRICKET', runs: 0, wickets: 0, overs: '0.0', maxOvers: 5,
+    over: [], chase: '', flash: '', flashColor: '#fff', flashT: 0, ticker: 'WELCOME TO PRIME TIME CRICKET  •  FICTIONAL PLAYERS, REAL RIVALRIES  •  ',
     dirty: true, last: 0,
   };
   {
@@ -471,7 +471,8 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 2; g.beginPath(); g.roundRect(24, 28, 150, 100, 10); g.stroke();
     }
     g.fillStyle = '#fff'; g.font = '700 26px system-ui, sans-serif'; g.textAlign = 'center';
-    g.fillText(String(screen.team).toUpperCase(), 99, 162);
+    const name = String(screen.team).toUpperCase().split('\n'); // the title takes two lines, centred where the flag goes
+    name.forEach((line, i) => g.fillText(line, 99, name.length > 1 ? 74 + i * 32 : 162));
     // score
     g.textAlign = 'left'; g.font = '800 104px system-ui, sans-serif'; g.fillStyle = '#ffe27a';
     g.fillText(`${screen.runs}/${screen.wickets}`, 210, 118);

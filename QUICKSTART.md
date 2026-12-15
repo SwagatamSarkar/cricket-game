@@ -1,12 +1,12 @@
-# Quick Start
+# Prime Time Cricket: Quick Start
 
-Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/cricket-game/
+Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-cricket/
 Two-tier grounds: London and Kolkata by hand (`PROFILES`), other large and huge roofed grounds derived (`derivedProfile`), both in `src/groundprofile.js`; shots with `VENUE=kolkata TIMES=day,night node tools/lookshots.cjs <outdir>` (needs `npx vite preview --port 5199`).
 
 Requires Node 20.19+ or 22.12+ (tested on Node 22) and a modern browser (Chrome/Edge recommended).
 
 ```
-cd cricket-game
+cd prime-time-cricket
 npm install
 npm run dev          # http://localhost:5173
 ```

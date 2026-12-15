@@ -1,6 +1,6 @@
-# Arcade Cricket v8.20.0
+# Prime Time Cricket v8.21.0
 
-**Play it now:** https://swagatamsarkar.github.io/cricket-game/ (keyboard only; no touch until v11)
+**Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; no touch until v11)
 
 A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
 
@@ -12,7 +12,7 @@ A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). P
 | Bowling: pace, ball, line, length and field | Home screen |
 
 ## Found a bug?
-While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/cricket-game/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser and window size, and the keys and clicks of that match. Nothing is sent anywhere by the game.
+While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/prime-time-cricket/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser and window size, and the keys and clicks of that match. Nothing is sent anywhere by the game.
 
 ## Docs
 
@@ -92,9 +92,9 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 
 ## Share it (GitHub Pages)
 The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from any folder, and `.github/workflows/pages.yml` deploys it after the tests, build, smoke run and determinism pass (about 12 minutes; a manual run has a box to skip the browser checks).
-1. Create an empty GitHub repo named `cricket-game` (no README) and, in this folder: `git init -b main`, `git add .`, `git commit -m "Arcade Cricket"`, `git remote add origin https://github.com/<you>/cricket-game.git`, `git push -u origin main`.
+1. Create an empty GitHub repo named `prime-time-cricket` (no README) and, in this folder: `git init -b main`, `git add .`, `git commit -m "Prime Time Cricket"`, `git remote add origin https://github.com/<you>/prime-time-cricket.git`, `git push -u origin main`.
 2. In the repo: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-3. Each push to `main` runs the tests, builds and publishes to `https://<you>.github.io/cricket-game/` (this repo: https://swagatamsarkar.github.io/cricket-game/). You can also run it by hand from the Actions tab.
+3. Each push to `main` runs the tests, builds and publishes to `https://<you>.github.io/prime-time-cricket/` (this repo: https://swagatamsarkar.github.io/prime-time-cricket/). You can also run it by hand from the Actions tab.
 
 **Keyboard only:** there is no touch input until v11, so the shared page needs a keyboard (phones and tablets cannot play it yet). Open the built `dist/index.html` from a web server, not by double-clicking it (browsers block module scripts on `file://`).
 
