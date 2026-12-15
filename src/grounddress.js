@@ -261,10 +261,10 @@ function gablePrism(len, w, h, mat) { // a gabled roof along x: triangle in z/y
 const clockFace = (r, mat, rimMat) => { const g = new THREE.Group(); const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.15, 20), mat); f.rotation.x = Math.PI / 2; g.add(f); const rm = new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 5, 20), rimMat); g.add(rm); const h1 = box(0.12, r * 0.8, 0.05, rimMat, 0, 0, 0.1); h1.position.y = r * 0.4; const h2 = box(r * 0.6, 0.1, 0.05, rimMat, 0, 0, 0.1); h2.position.x = r * 0.3; g.add(h1, h2); return g; };
 
 /** London: a long Victorian pavilion with a brick ground floor, a white balcony storey, a gabled slate roof, end turrets, a clock gable and a flag. */
-export function buildPavilion(root, { angle, r, groundY = 0 }) {
+export function buildPavilion(root, { angle, r, groundY = 0, brickHex = 0x9c4a3a }) {
   const a = (angle * Math.PI) / 180, g = new THREE.Group();
   g.position.set(Math.cos(a) * r, groundY, Math.sin(a) * r); g.rotation.y = yawTo(a); // local +z points out of the ground, so the front faces -z
-  const brick = lam(0x9c4a3a), cream = lam(0xf0e6d0), slate = lam(0x4f5560), tile = lam(0x7a3b2e), glass = lam(0x2a3a4a), white = lam(0xf5f2ea), stone = lam(0xb7b0a0);
+  const brick = lam(brickHex), cream = lam(0xf0e6d0), slate = lam(0x4f5560), tile = lam(0x7a3b2e), glass = lam(0x2a3a4a), white = lam(0xf5f2ea), stone = lam(0xb7b0a0);
   g.add(box(32, 1.0, 9.6, stone, 0, 0, 0), box(30, 3.6, 8.2, brick, 0, 1.0, 0.2));
   for (let i = -6; i <= 6; i++) g.add(box(1.5, 1.7, 0.1, glass, i * 2.2, 1.8, -3.95), box(1.7, 0.2, 0.2, stone, i * 2.2, 3.5, -4.0));
   g.add(box(28, 3.2, 6.4, cream, 0, 4.6, 0.9)); g.add(box(29, 0.35, 3.4, white, 0, 4.4, -2.9)); // first floor, balcony slab

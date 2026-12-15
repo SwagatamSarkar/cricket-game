@@ -79,7 +79,7 @@
 | `src/rng.js`, `src/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
 | `src/quality.js`, `src/perf.js`, `src/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
 | `src/venues.js`, `src/weather.js` | Pure registries: the 72 grounds and the weather types. |
-| `src/stadiumshape.js`, `src/groundprofile.js`, `src/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. |
+| `src/stadiumshape.js`, `src/groundprofile.js`, `src/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. **Derived profiles (v8.15, varied in the v8.27 derived-variation branch, not yet released):** `derivedProfile` gives 40 roofed medium, large and huge grounds a two-tier bowl; stands (medium 6 to 8, large 8 to 10, huge 11 to 12), gap width, tier split, overhang, concourse height, ring offset and roof ribs come from a hash of the venue id inside the ranges in `DERIVED_RANGES`; trim, wall, step and sight-frame colours are tinted from the venue's bowl, roof (`roofTint`) and accent colours; a pavilion (brick tinted from the bowl, `sigColor`) at manchester, centurion, nottingham, cardiff, glasgow and portofspain, a clock tower at birmingham. The 10 `low`-bowl medium grounds (5 rows) keep the single ring. `tools/groundprof.cjs` measures draw calls and triangles per ground (branch `feature/v8.27`). |
 | `src/skyline.js`, `src/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
 | `src/depth.js` | **v8.14, pure.** City layers by tower kind, haze bands, tower rim light, stand shadow, roof tints and the shade under a roof. Look only. |
 | `src/turf.js`, `src/stripes.js`, `src/daynight.js`, `src/post.js` | Grass and pitch textures, mowing patterns, the changing light in 20-over matches, bloom and grade. Look only. |
@@ -181,6 +181,8 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
 
 **Tidy-up, alongside other work:** drop `V8OFF` switches that are no longer used for comparison.
+
+**TV-programme feel (Sego, 2026-12-15: the game is positioned as a TV programme).** In the v8.27 skyline branch: birds, a distant aircraft or blimp, boats, aviation lights, Broadcast camera sway, pavilion flag and bunting, ring-road traffic, a team line-up flash card and a venue flash card. A later broadcast release (unscheduled): delivery speed readout, replay package (items 7, 9, 10), between-overs graphics (item 8), cable-cam on sixes. Player graphics come after the venue work.
 
 #### Idea backlog from the outside reviews (unscheduled; Sego picks)
 - **Best value:** share links and a daily seed (a seed is only comparable within one version); gamepad, then a minimal tap-and-swipe touch mode (would come before v11)
