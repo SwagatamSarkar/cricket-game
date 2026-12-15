@@ -1,0 +1,86 @@
+{
+  "quick-bat-classic": {
+    "fp": "20df2d77",
+    "balls": 39,
+    "inputs": 0,
+    "ticks": 17949
+  },
+  "quick-bowl-classic": {
+    "fp": "a173d5ed",
+    "balls": 43,
+    "inputs": 0,
+    "ticks": 18818
+  },
+  "broadcast-bat-broadcast": {
+    "fp": "422f904a",
+    "balls": 41,
+    "inputs": 0,
+    "ticks": 39299
+  },
+  "broadcast-bowl-broadcast": {
+    "fp": "a1dfcd2e",
+    "balls": 43,
+    "inputs": 0,
+    "ticks": 39218
+  },
+  "chase-hard": {
+    "fp": "0922d0e7",
+    "balls": 64,
+    "inputs": 0,
+    "ticks": 29428
+  },
+  "lefties-eng-pak": {
+    "fp": "41ccd3cd",
+    "balls": 40,
+    "inputs": 0,
+    "ticks": 18936
+  },
+  "human-keys-classic": {
+    "fp": "b4785ab2",
+    "balls": 14,
+    "inputs": 162,
+    "ticks": 5641
+  },
+  "human-keys-broadcast": {
+    "fp": "8ce5aac6",
+    "balls": 15,
+    "inputs": 257,
+    "ticks": 13601
+  },
+  "drs-review": {
+    "fp": "8e2f5bb0",
+    "balls": 59,
+    "inputs": 1632,
+    "ticks": 27798
+  },
+  "sim-over-and-innings": {
+    "fp": "4bed4911",
+    "balls": 48,
+    "inputs": 4,
+    "ticks": 17665
+  },
+  "series-match": {
+    "fp": "a8b1b3e2",
+    "balls": 72,
+    "inputs": 0,
+    "ticks": 47847
+  },
+  "nets-bat": {
+    "fp": "3c451ebb",
+    "balls": 18,
+    "inputs": 2,
+    "ticks": 5919
+  },
+  "nets-bowl": {
+    "fp": "a6469d45",
+    "balls": 18,
+    "inputs": 2,
+    "ticks": 6033
+  },
+  "challenge": {
+    "fp": "9616e70e",
+    "balls": 5,
+    "inputs": 0,
+    "ticks": 3541
+  }
+}

@@ -1,0 +1,176 @@
+{
+ "note": "v8.24 reference: unrefactored v8.23 build (main 324e60e), tools/balance.cjs 30, DIFFS=medium, seeds 3 and 11. A pure refactor must print identical numbers.",
+ "seed3": {
+  "loose/medium": {
+   "matches": 30,
+   "finished": 30,
+   "userBatting": {
+    "turned": 0,
+    "risky": 8,
+    "edges": 0.04152249134948097,
+    "edgeOut": 7,
+    "balls": 867,
+    "runs": 1354,
+    "rr": 10.02962962962963,
+    "bdry": 0.2687427912341407,
+    "sixes": 0.11649365628604383,
+    "dots": 0.33217993079584773,
+    "hows": {
+     "caught": 44,
+     "bowled": 43,
+     "lbw": 21,
+     "stumped": 4,
+     "run": 5
+    },
+    "wk": 117,
+    "ballsPerWk": 7.410256410256411
+   },
+   "aiBatting": {
+    "turned": 2,
+    "risky": 11,
+    "edges": 0.017351598173515982,
+    "edgeOut": 8,
+    "balls": 1095,
+    "runs": 1142,
+    "rr": 7.673012318029115,
+    "bdry": 0.15159817351598173,
+    "sixes": 0.0319634703196347,
+    "dots": 0.29315068493150687,
+    "hows": {
+     "caught": 95,
+     "bowled": 13,
+     "lbw": 6,
+     "run": 5
+    },
+    "wk": 119,
+    "ballsPerWk": 9.201680672268907
+   },
+   "aiBattingChasing": {
+    "turned": 1,
+    "risky": 7,
+    "edges": 0.017077798861480076,
+    "edgeOut": 4,
+    "balls": 527,
+    "runs": 583,
+    "rr": 7.8961625282167045,
+    "bdry": 0.1650853889943074,
+    "sixes": 0.03795066413662239,
+    "dots": 0.2637571157495256,
+    "hows": {
+     "caught": 62,
+     "bowled": 7,
+     "lbw": 4,
+     "run": 4
+    },
+    "wk": 77,
+    "ballsPerWk": 6.8441558441558445
+   },
+   "aiBattingFirst": {
+    "turned": 1,
+    "risky": 4,
+    "edges": 0.017605633802816902,
+    "edgeOut": 4,
+    "balls": 568,
+    "runs": 559,
+    "rr": 7.453333333333333,
+    "bdry": 0.13908450704225353,
+    "sixes": 0.02640845070422535,
+    "dots": 0.3204225352112676,
+    "hows": {
+     "caught": 33,
+     "lbw": 2,
+     "bowled": 6,
+     "run": 1
+    },
+    "wk": 42,
+    "ballsPerWk": 13.523809523809524
+   }
+  }
+ },
+ "seed11": {
+  "loose/medium": {
+   "matches": 30,
+   "finished": 30,
+   "userBatting": {
+    "turned": 0,
+    "risky": 4,
+    "edges": 0.03146853146853147,
+    "edgeOut": 8,
+    "balls": 858,
+    "runs": 1377,
+    "rr": 10.250620347394541,
+    "bdry": 0.28088578088578087,
+    "sixes": 0.11188811188811189,
+    "dots": 0.337995337995338,
+    "hows": {
+     "caught": 52,
+     "bowled": 53,
+     "stumped": 4,
+     "lbw": 14,
+     "run": 2
+    },
+    "wk": 125,
+    "ballsPerWk": 6.864
+   },
+   "aiBatting": {
+    "turned": 1,
+    "risky": 16,
+    "edges": 0.02184235517568851,
+    "edgeOut": 9,
+    "balls": 1053,
+    "runs": 1187,
+    "rr": 8.011248593925758,
+    "bdry": 0.14719848053181386,
+    "sixes": 0.03798670465337132,
+    "dots": 0.2896486229819563,
+    "hows": {
+     "caught": 89,
+     "run": 8,
+     "bowled": 3,
+     "lbw": 4
+    },
+    "wk": 104,
+    "ballsPerWk": 10.125
+   },
+   "aiBattingChasing": {
+    "turned": 0,
+    "risky": 9,
+    "edges": 0.01717557251908397,
+    "edgeOut": 2,
+    "balls": 524,
+    "runs": 650,
+    "rr": 8.883826879271071,
+    "bdry": 0.16793893129770993,
+    "sixes": 0.04961832061068702,
+    "dots": 0.25572519083969464,
+    "hows": {
+     "caught": 53,
+     "run": 4,
+     "lbw": 2
+    },
+    "wk": 59,
+    "ballsPerWk": 8.88135593220339
+   },
+   "aiBattingFirst": {
+    "turned": 1,
+    "risky": 7,
+    "edges": 0.026465028355387523,
+    "edgeOut": 7,
+    "balls": 529,
+    "runs": 537,
+    "rr": 7.16,
+    "bdry": 0.1266540642722117,
+    "sixes": 0.026465028355387523,
+    "dots": 0.32325141776937616,
+    "hows": {
+     "caught": 36,
+     "run": 4,
+     "bowled": 3,
+     "lbw": 2
+    },
+    "wk": 45,
+    "ballsPerWk": 11.755555555555556
+   }
+  }
+ }
+}

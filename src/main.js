@@ -51,6 +51,8 @@ import { makeGrass, makePitch } from './turf.js';
 import { stripePlan, bandAt } from './stripes.js';
 import { profileFor } from './groundprofile.js';
 import { canFade, fadeAt, blendTimes, mixHex, normalizeFade } from './daynight.js';
+import { $, hud, css, lum, vivid, createHudControl } from './game/hud.js';
+import { actionOf, slotOf, heldKeyOf, lineStep } from './input.js';
 import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV, RUNUP_HFOV } from './broadcast.js';
 import { FrameRing, BallRecorder, FLAG_RELEASE, FLAG_HIT, TAIL, replayStart, advance, bracket, blend, firstFlagTime, worthReplaying } from './replay.js';
 import { collectNodes, frameSize, capture as captureNodes, apply as applyNodes } from './replayrig.js';
@@ -726,74 +728,9 @@ let pitchReportNow = null;                 // how far the last ball pitched from
 const spreadCur = { x: -1, z: -1 };
 
 // ---------------------------------------------------------------- HUD
-const $ = (id) => document.getElementById(id);
-const hud = {
-  runs: $('runs'), overs: $('overs'), stand: $('stand'), over: $('over'), banner: $('banner'), bannerT: $('bannerT'), bannerS: $('bannerS'),
-  flag: $('flag'), teamcode: $('teamcode'), timing: $('timing'), overlay: $('overlay'), title: $('title'), msg: $('msg'),
-  stats: $('stats'), cardFlag: $('cardFlag'), btnTime: $('btn-time'), btnMute: $('btn-mute'), delivery: $('delivery'),
-  bat1: $('bat1'), bat2: $('bat2'), bowl1: $('bowl1'), lower: $('lower'), lowerC: $('lowerC'), lowerK: $('lowerK'), lowerT: $('lowerT'),
-  lowerS: $('lowerS'), controls: $('controls'), cue: $('cue'), cueZone: $('cueZone'), cuePerfect: $('cuePerfect'), cueDot: $('cueDot'), intro: $('intro'), fade: $('fade'),
-  chase: $('chase'), bowlpanel: $('bowlpanel'), toss: $('toss'), result: $('result'),
-};
+const { showBanner, tickBanner, showTiming, showLower, clearStrips, holdLower, dropLowerQueue, say } = createHudControl({ isSimming: () => !!simming, isTutOpen: () => tutOpen, resultTime: () => resultTimeNow() }); // v8.24: src/game/hud.js
 $('ver').textContent = VERSION_LABEL;
 document.body.classList.add('in-menu');
-const css = (hex) => '#' + hex.toString(16).padStart(6, '0');
-const lum = (hex) => (((hex >> 16) & 255) * 0.3 + ((hex >> 8) & 255) * 0.59 + (hex & 255) * 0.11);
-const vivid = (t) => css(lum(t.primary) < 55 ? t.secondary : t.primary);
-let bannerTimer = 0;
-function showBanner(text, color = '#fff', sub = '') {
-  hud.bannerT.textContent = text;
-  hud.bannerS.textContent = sub;
-  hud.banner.style.color = color;
-  hud.banner.classList.remove('show', 'hide');
-  void hud.banner.offsetWidth; // restart the pop animation
-  hud.banner.classList.add('show');
-  bannerTimer = resultTimeNow() - 0.3;
-}
-function showTiming(text, tone = '', why = '', suited = '') {
-  hud.timing.textContent = text;
-  for (const line of [why, suited]) if (line) { const w = document.createElement('small'); w.textContent = line; hud.timing.appendChild(w); }
-  hud.timing.dataset.tone = tone;
-  hud.timing.classList.add('show');
-  clearTimeout(showTiming.h);
-  showTiming.h = setTimeout(() => hud.timing.classList.remove('show'), suited ? 2600 : 1800);
-}
-// Lower-third strips (new batter, end of over); queued so two in a row both get seen.
-const lowerQueue = [];
-let lowerBusy = false;
-function showLower(k, t, sub = '', extra = null) {
-  if (simming) return; // v8.20: nothing from a simulated ball waits to be shown
-  lowerQueue.push([k, t, sub, extra]);
-  if (!lowerBusy) nextLower();
-}
-function nextLower() {
-  // v8.6: a cutscene or the menu hides the strip, so a card shown then would expire unseen (the opening cards were queued before the intro): hold it until the screen is back
-  if (lowerQueue.length && (document.body.classList.contains('cinematic') || document.body.classList.contains('in-menu') || tutOpen)) { lowerBusy = true; setTimeout(nextLower, 300); return; }
-  const item = lowerQueue.shift();
-  if (!item) { lowerBusy = false; return; }
-  lowerBusy = true;
-  [hud.lowerK.textContent, hud.lowerT.textContent, hud.lowerS.textContent] = item;
-  const ex = item[3]; // v8.4: a broadcast card has a colour class and stat chips
-  hud.lower.className = ex && ex.cls ? ex.cls : '';
-  hud.lowerC.innerHTML = ex && ex.chips ? ex.chips.map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('') : '';
-  hud.lower.classList.add('show');
-  lowerCurrent = item;
-  lowerTimer = setTimeout(() => { lowerCurrent = null; hud.lower.classList.remove('show'); lowerTimer = setTimeout(nextLower, 600); }, 2600);
-}
-let lowerCurrent = null, lowerTimer = 0;
-// v8.20: cards that were up, or waiting, when a sim started belong to balls long gone
-function clearStrips() {
-  lowerQueue.length = 0; clearTimeout(lowerTimer); lowerCurrent = null; lowerBusy = false; hud.lower.classList.remove('show');
-  hud.timing.classList.remove('show'); $('splash2').classList.remove('show');
-}
-/** A cutscene is starting: put the card on screen back at the head of the queue so it is shown again afterwards. */
-function holdLower() {
-  clearTimeout(lowerTimer);
-  if (lowerCurrent) { lowerQueue.unshift(lowerCurrent); lowerCurrent = null; }
-  hud.lower.classList.remove('show');
-  lowerBusy = false;
-  if (lowerQueue.length) nextLower();
-}
 let lastRuns = -1;
 function renderScore() {
   renderDrsInfo();
@@ -877,14 +814,6 @@ const gfxOn = () => !simming && !practiceOn && !!cfg && cfg.gfx !== 'off' && !(d
 const showCard = (c) => showLower(c.k, c.t, c.s, c);
 // v8.7: the commentary ticker (display only: wall-clock timers are fine, nothing here reaches the sim)
 const commentaryOn = () => !simming && !practiceOn && !!cfg && cfg.commentary !== 'off' && !(dbg.v8off && dbg.v8off.commentary);
-let tickerTimer = 0;
-function say(text) {
-  const el = $('ticker');
-  if (!el || !text) return;
-  el.textContent = text; el.classList.add('show');
-  clearTimeout(tickerTimer);
-  tickerTimer = setTimeout(() => el.classList.remove('show'), 6500);
-}
 const stand = new Partnership(); // v8.3: the current stand and the best of the innings
 // v8.4: decision review. drsLeft: reviews left this innings for the batting side (against an out) and the fielding side (against a not-out)
 let drsLeft = freshReviews(), drsRun = null;
@@ -1462,7 +1391,7 @@ function fillIntro() {
 }
 function beginIntro() {
   fillIntro();
-  lowerQueue.length = 0; lowerCurrent = null; // the intro shows the opening cards itself, so the strips queued by the first delivery would only repeat them during ball 1
+  dropLowerQueue(); // the intro shows the opening cards itself, so the strips queued by the first delivery would only repeat them during ball 1
   // v7.7.5: remember what nextDelivery() set up (runup when you bat; pick/aim when you bowl) so the intro hands back to it.
   introResume = (state === 'pick' || state === 'aim' || state === 'runup') ? state : 'runup';
   setState('intro');
@@ -3302,34 +3231,8 @@ function stepBallReplay(rdt, draw) {
   drawScene();
 }
 
-function tick(now, forcedDt = 0, doRender = true) {
-  if (glGuard.blocked) { last = now; return; }
-  // v7.0: replayed inputs arrive before anything else, so a replay can un-pause itself
-  if (replayer) deliverReplay();
-  if (!tutOpen) { // v8.6: the first-run cards open at the start of your first batting or bowling ball (never in the nets, a replay or a headless run)
-    const role = tutorialDue({ practice: practiceOn, replaying: !!(replaying || replayer), headless: !!(dbg.autoplay || dbg.noRender || dbg.skipIntro || simming), off: urlParams.has('notutorial'), userBatting, state, seen: tutSeen() });
-    if (role) openTutorial(role);
-  }
-  if (dbg.paused || helpOpen || paused || tutOpen) { last = now; return; }
-  if (ballReplay) { const rdt = forcedDt || Math.min(0.05, (now - last) / 1000); last = now; try { stepBallReplay(rdt, doRender); } catch (err) { replayFail(err); } return; }
-  const rawDt = forcedDt || dbg.fixedDt || Math.min(0.05, (now - last) / 1000);
-  if (!dbg.fixedDt && !forcedDt) frameMs += (Math.min(100, now - last) - frameMs) * 0.05;
-  last = now;
-  tickDt = rawDt;
-  simTick++;
-  if (simTimers.length) {
-    const due = simTimers.filter((t) => !t.dead && t.due <= simTick);
-    simTimers = simTimers.filter((t) => !t.dead && t.due > simTick);
-    for (const t of due) t.fn();
-  }
-  // v6.1: hit-stop and slow-mo scale the game clock only; the camera, particles and rendering run on real time.
-  const fo = fxOn() ? fx.step(rawDt) : null;
-  const dt = fo ? fo.dt : rawDt;
-  stateTime += dt;
-  // v6.6.2: after a long hit the camera is still travelling home; hold the run-up (briefly) until it is back
-  if (state === 'runup' && !simming && settleT < CAMERA_SETTLE_MAX && shadowCam.distanceTo(CAM_HOME) > CAMERA_SETTLE_DIST) { settleT += dt; stateTime = 0; }
-  else if (state === 'runup' && ritualLeft > 0 && !readyOn) { ritualLeft -= dt; stateTime = 0; }
-
+// tick phase: the get-ready card hold and the banner timer
+function stepHolds(dt) {
   if (readyOn) { // v7.10.1: hold the first ball of a chase behind the get-ready card
     if (state !== 'runup') endReady();
     else {
@@ -3339,11 +3242,10 @@ function tick(now, forcedDt = 0, doRender = true) {
       if (readyGo >= 0) { readyGo -= dt; if (readyGo <= 0) endReady(); }
     }
   }
-  if (bannerTimer > 0) {
-    bannerTimer -= dt;
-    if (bannerTimer <= 0) { hud.banner.classList.remove('show'); hud.banner.classList.add('hide'); }
-  }
-
+  tickBanner(dt);
+}
+// tick phase: the swing timing window and the step down the pitch
+function stepSwingClock(dt) {
   // swing timing window (the visual swing is animated by the batter rig)
   if (swing.active) {
     swing.t += dt;
@@ -3355,7 +3257,9 @@ function tick(now, forcedDt = 0, doRender = true) {
     swing.advanceDist = ADVANCE * smooth01(swing.t / 0.3);
     strikerRig.root.position.z = SPOT_NEAR.z - swing.advanceDist;
   }
-
+}
+// tick phase: bowler run-up, release and the bowler animation
+function stepBowler(dt) {
   // bowler run-up and delivery
   let runP = 0;
   if (state === 'runup') {
@@ -3391,7 +3295,9 @@ function tick(now, forcedDt = 0, doRender = true) {
   bowlerAnim.update(dt, { kind: bowlerKind, ...(bp || (state === 'runup' || state === 'menu' || state === 'intro' || state === 'aim' || state === 'pick' || state === 'toss'
     ? { state: 'runup', p: runP, idle: state === 'runup' && ritualLeft > 0 }
     : { state: 'after', tAfter: releaseT, take: cover && cover.bowler ? cover.take : 0 })) });
-
+}
+// tick phase: bots, sim, AI swing, batters, keeper, fielders and umpire; returns whether the ball is in play
+function stepActors(dt) {
   if (dbg.autoplay) autoPlay();
   stepSim();
   if (ai && state === 'bowling' && !swing.used && ai.plan.swing && stateTime >= ai.swingAt) {
@@ -3425,7 +3331,10 @@ function tick(now, forcedDt = 0, doRender = true) {
   // v7.10: a stumping is made at the stumps: the keeper steps up to them as he sweeps the bails (his position is not used after a wicket)
   if (keeper.anim.mode === 'bails' && keeper.anim.modeTime < 0.3) keeper.mesh.position.z = Math.max(BAT_Z + 1.3, keeper.mesh.position.z - 12 * dt);
   umpire.update(dt, batterLook);
-
+  return inPlay;
+}
+// tick phase: physics steps, the run, the cover fielder and the review
+function stepPlay(dt, inPlay) {
   if (inPlay) {
     acc += dt;
     while (acc >= PHYS_DT && (state === 'bowling' || state === 'hit' || state === 'pass')) {
@@ -3438,10 +3347,12 @@ function tick(now, forcedDt = 0, doRender = true) {
   if (state === 'run') stepRun(dt);
   if (state === 'run' || state === 'result') stepCover(dt);
   if (state === 'review') stepReview(dt);
-
+}
+// tick phase: what follows a ball (auto replay, over break, next delivery, innings end); true when a replay took over the frame
+function stepFlow(dt) {
   if (autoReplayPending && state === 'result' && !overBreakOn && stateTime > resultTimeNow()) {
     autoReplayPending = false;
-    if (startBallReplay()) return;
+    if (startBallReplay()) return true;
   }
   if (simming) { // no holds or over cards between simulated balls
     if (overBreakOn) nextDelivery();
@@ -3460,14 +3371,19 @@ function tick(now, forcedDt = 0, doRender = true) {
     else if (overBreakDue({ legalBalls: innings.legalBalls, perOver: innings.ballsPerOver, inningsOver: false, practice: practiceOn, shownFor: overBreakShownFor })) beginOverBreak();
     else nextDelivery();
   }
-
+  return false;
+}
+// tick phase: the ball rolls on during the result pause; the stumps settle
+function stepLooseBall(dt) {
   // The ball keeps rolling visibly during the result pause for a missed ball
   if (state === 'result' && resultPending && !hitInfo && !passInfo) {
     stepBall(ball, dt);
   }
 
   updateStumps(dt);
-
+}
+// tick phase: aim marker, spread ring and the batting bounce ring
+function updateAimAids(now, rawDt) {
   const aiming = state === 'aim';
   const panelOn = aiming || state === 'pick';
   const target = aiming && markerOn();
@@ -3491,7 +3407,9 @@ function tick(now, forcedDt = 0, doRender = true) {
     landMarker.visible = f.visible;
     if (f.visible) { landMarker.position.set(bounceInfo.x, 0.045, bounceInfo.z); landMarker.scale.setScalar(f.scale); landMat.opacity = 0.9 * f.alpha; }
   } else if (landMarker.visible) landMarker.visible = false;
-
+}
+// tick phase: where the ball mesh and its shadow are drawn
+function updateBallVisual(dt, inPlay) {
   ballMesh.position.set(ball.x, ball.y, ball.z);
   // v8.2: the sim releases the ball from one fixed point, so it used to pop in up to a metre from the bowler's hand (round the wicket,
   // a slinger, a left-armer). Visual only: it leaves the real hand and eases onto the sim path over RELEASE_BLEND seconds.
@@ -3516,7 +3434,9 @@ function tick(now, forcedDt = 0, doRender = true) {
   }
   if (ballMesh.visible && inPlay) { ballMesh.rotation.x -= dt * 22; ballMesh.rotation.z += dt * 3; }
   blob.scale.setScalar(Math.max(0.4, 1.4 - ball.y * 0.15));
-
+}
+// tick phase: the camera for this state (intro, outro, menu, Classic, Broadcast)
+function stepCamera(now, dt) {
   // Camera: slow fly-around on the menu; broadcast view behind the batter in play;
   // once the ball is hit, rise and follow.
   let lookNow = camLook;
@@ -3601,7 +3521,9 @@ function tick(now, forcedDt = 0, doRender = true) {
     camera.position.set(...window.__cricket.camOverride.pos);
     camera.lookAt(...window.__cricket.camOverride.look);
   }
-
+}
+// tick phase: effects, crowd, draw and the ball recorder
+function renderFrame(now, dt, rawDt, fo, doRender) {
   pendingVisDt += dt; pendingRawDt += rawDt;
   if (!dbg.noRender && doRender) {
     updateCrowd(pendingVisDt);
@@ -3623,6 +3545,47 @@ function tick(now, forcedDt = 0, doRender = true) {
     lat.resolve('swing', performance.now()); lat.resolve('release', performance.now());
   }
   if (recorder.recording && !dbg.noRender && !simming) captureBall(dt);
+}
+
+function tick(now, forcedDt = 0, doRender = true) {
+  if (glGuard.blocked) { last = now; return; }
+  // v7.0: replayed inputs arrive before anything else, so a replay can un-pause itself
+  if (replayer) deliverReplay();
+  if (!tutOpen) { // v8.6: the first-run cards open at the start of your first batting or bowling ball (never in the nets, a replay or a headless run)
+    const role = tutorialDue({ practice: practiceOn, replaying: !!(replaying || replayer), headless: !!(dbg.autoplay || dbg.noRender || dbg.skipIntro || simming), off: urlParams.has('notutorial'), userBatting, state, seen: tutSeen() });
+    if (role) openTutorial(role);
+  }
+  if (dbg.paused || helpOpen || paused || tutOpen) { last = now; return; }
+  if (ballReplay) { const rdt = forcedDt || Math.min(0.05, (now - last) / 1000); last = now; try { stepBallReplay(rdt, doRender); } catch (err) { replayFail(err); } return; }
+  const rawDt = forcedDt || dbg.fixedDt || Math.min(0.05, (now - last) / 1000);
+  if (!dbg.fixedDt && !forcedDt) frameMs += (Math.min(100, now - last) - frameMs) * 0.05;
+  last = now;
+  tickDt = rawDt;
+  simTick++;
+  if (simTimers.length) {
+    const due = simTimers.filter((t) => !t.dead && t.due <= simTick);
+    simTimers = simTimers.filter((t) => !t.dead && t.due > simTick);
+    for (const t of due) t.fn();
+  }
+  // v6.1: hit-stop and slow-mo scale the game clock only; the camera, particles and rendering run on real time.
+  const fo = fxOn() ? fx.step(rawDt) : null;
+  const dt = fo ? fo.dt : rawDt;
+  stateTime += dt;
+  // v6.6.2: after a long hit the camera is still travelling home; hold the run-up (briefly) until it is back
+  if (state === 'runup' && !simming && settleT < CAMERA_SETTLE_MAX && shadowCam.distanceTo(CAM_HOME) > CAMERA_SETTLE_DIST) { settleT += dt; stateTime = 0; }
+  else if (state === 'runup' && ritualLeft > 0 && !readyOn) { ritualLeft -= dt; stateTime = 0; }
+
+  stepHolds(dt);
+  stepSwingClock(dt);
+  stepBowler(dt);
+  const inPlay = stepActors(dt);
+  stepPlay(dt, inPlay);
+  if (stepFlow(dt)) return;
+  stepLooseBall(dt);
+  updateAimAids(now, rawDt);
+  updateBallVisual(dt, inPlay);
+  stepCamera(now, dt);
+  renderFrame(now, dt, rawDt, fo, doRender);
   if (dbg.afterTick) dbg.afterTick();
 }
 // A throw inside a tick must never stop the loop: log it, show it once, keep drawing.
@@ -4124,85 +4087,78 @@ document.addEventListener('visibilitychange', () => {
 $('help').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === $('help')) { logInput('ck', '#helpX'); setHelp(false); } }); // logged as the close button
 $('helpX').addEventListener('click', () => setHelp(false));
 window.addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
+  const a = actionOf(e.key), k = e.key.toLowerCase(); // v8.24: `a` is what the key asks for (src/input.js); `k` only goes to the tables that keep their own keys (drsKey)
   // v7.7: while a replay plays the sim is frozen, so its keys are never logged (they would desync an event-log replay)
   if (tutOpen) { e.preventDefault(); if (!e.repeat) { ignoreKu = e.key; tutKey(e.key); } return; } // v8.6: the cards take every key, and none of them is logged
-  if (ballReplay) { if (k === ' ' || k === 'enter' || k === 'escape' || k === 'r') { e.preventDefault(); ignoreKu = e.key; endBallReplay(); } return; }
+  if (ballReplay) { if (a === 'confirm' || a === 'back' || a === 'review') { e.preventDefault(); ignoreKu = e.key; endBallReplay(); } return; }
   if (!e.repeat) logInput('kd', e.key);
-  if (k === 'r' && !e.repeat && !e.metaKey && !e.ctrlKey && !replaying && !paused && !helpOpen && (state === 'result' || state === 'aim' || state === 'pick')) { if (startBallReplay()) { e.preventDefault(); return; } }
-  if (!e.repeat && (k === ' ' || k === 'enter')) { if (state === 'aim') lat.mark('release', e.timeStamp); else if (userBatting && (state === 'runup' || state === 'bowling')) lat.mark('swing', e.timeStamp); }
-  if (k === 'l' && !e.repeat && !e.metaKey && !e.ctrlKey && state !== 'menu') { setPerf(!perfOn); return; }
-  if (helpOpen && (k === ' ' || k === 'enter')) { e.preventDefault(); setHelp(false); return; }
+  if (a === 'review' && !e.repeat && !e.metaKey && !e.ctrlKey && !replaying && !paused && !helpOpen && (state === 'result' || state === 'aim' || state === 'pick')) { if (startBallReplay()) { e.preventDefault(); return; } }
+  if (!e.repeat && a === 'confirm') { if (state === 'aim') lat.mark('release', e.timeStamp); else if (userBatting && (state === 'runup' || state === 'bowling')) lat.mark('swing', e.timeStamp); }
+  if (a === 'perf' && !e.repeat && !e.metaKey && !e.ctrlKey && state !== 'menu') { setPerf(!perfOn); return; }
+  if (helpOpen && a === 'confirm') { e.preventDefault(); setHelp(false); return; }
   if (state === 'menu' && !helpOpen && !e.repeat && !e.metaKey && !e.ctrlKey && menu.onKey(e.key)) { e.preventDefault(); return; }
   if (paused) { // paused: only P / Esc (resume), H (controls) and M (mute) work
-    if (k === 'p' || k === 'escape') { e.preventDefault(); if (helpOpen) setHelp(false); else setPaused(false); }
-    else if (k === 'h' || k === '?' || k === 'f1') { e.preventDefault(); toggleHelp(); }
-    else if (k === 'm') toggleMute();
+    if (a === 'pause' || a === 'back') { e.preventDefault(); if (helpOpen) setHelp(false); else setPaused(false); }
+    else if (a === 'help') { e.preventDefault(); toggleHelp(); }
+    else if (a === 'mute') toggleMute();
     return;
   }
-  if (k === 'p' && !e.repeat) { togglePauseKey(); return; }
-  if (k === 'g' && !e.repeat && !e.metaKey && !e.ctrlKey && state !== 'menu') { // v8.4: G shows or hides the live charts after each ball
+  if (a === 'pause' && !e.repeat) { togglePauseKey(); return; }
+  if (a === 'charts' && !e.repeat && !e.metaKey && !e.ctrlKey && state !== 'menu') { // v8.4: G shows or hides the live charts after each ball
     liveCharts = !liveCharts; try { window.localStorage.setItem('cricket-livecharts', liveCharts ? 'on' : 'off'); } catch {}
     if (!liveCharts) $('liveChart').classList.remove('show'); else if (state === 'result') renderLive($('liveChart'), chartBalls);
     return;
   }
   if (state === 'review' && !e.repeat && drsKey(k)) { e.preventDefault(); return; } // v8.4: R asks for the review
-  if (k === ' ' || k === 'spacebar' || k === 'enter') {
+  if (a === 'confirm') {
     e.preventDefault();
     if (e.repeat) return;
     if (state === 'menu') menu.start(); else press();
   }
-  if (k === 'escape' && simming && !helpOpen) { haltSim(); return; }
-  if (k === 'escape' && state !== 'menu' && !helpOpen) goMenu();
-  if ((k === 'o' || k === 'i') && !e.repeat && !e.metaKey && !e.ctrlKey) requestSim(k === 'o' ? 'over' : 'innings');
+  if (a === 'back' && simming && !helpOpen) { haltSim(); return; }
+  if (a === 'back' && state !== 'menu' && !helpOpen) goMenu();
+  if ((a === 'simOver' || a === 'simInnings') && !e.repeat && !e.metaKey && !e.ctrlKey) requestSim(a === 'simOver' ? 'over' : 'innings');
   if (state === 'toss' && !e.repeat) {
-    if (k === '1') tossAct(toss.stage === 'call' ? 'heads' : 'bat');
-    if (k === '2') tossAct(toss.stage === 'call' ? 'tails' : 'bowl');
+    if (a === 'slot1') tossAct(toss.stage === 'call' ? 'heads' : 'bat');
+    if (a === 'slot2') tossAct(toss.stage === 'call' ? 'tails' : 'bowl');
   }
   if (state === 'pick' && !e.repeat) { // bowler: 1-5 picks, W/S or arrows move
-    if (k >= '1' && k <= '5') pickSet(Number(k) - 1, true);
-    if (k === 'w' || k === 'arrowup' || k === 'a' || k === 'arrowleft') pickStep(-1);
-    if (k === 's' || k === 'arrowdown' || k === 'd' || k === 'arrowright') pickStep(1);
+    if (slotOf(a)) pickSet(slotOf(a) - 1, true);
+    if (a === 'up' || a === 'left') pickStep(-1);
+    if (a === 'down' || a === 'right') pickStep(1);
   }
-  if (userBatting && !e.repeat && (k === 'q' || k === 'e') && (state === 'runup' || state === 'bowling' || state === 'result' || state === 'pass' || state === 'hit' || state === 'run')) {
-    stance = stepIntent(stance, k === 'e' ? 1 : -1); sound.ui(); updateStance();
+  if (userBatting && !e.repeat && (a === 'stepDown' || a === 'stepUp') && (state === 'runup' || state === 'bowling' || state === 'result' || state === 'pass' || state === 'hit' || state === 'run')) {
+    stance = stepIntent(stance, a === 'stepUp' ? 1 : -1); sound.ui(); updateStance();
   }
-  if (k === 'f' && !e.repeat && userBatting) { radarOn = !radarOn; try { window.localStorage.setItem('cricket-radar', radarOn ? '1' : '0'); } catch {} }
+  if (a === 'field' && !e.repeat && userBatting) { radarOn = !radarOn; try { window.localStorage.setItem('cricket-radar', radarOn ? '1' : '0'); } catch {} }
   if (state === 'aim' && !e.repeat) { // pace: Q/E, line: A/D, length: S (fuller) / W (shorter)
-    if (k === 'q') aimStep('pace', -1);
-    if (k === 'e') aimStep('pace', 1);
-    if (k === 'f') aimStep('field', 1);
-    if (k === 'z') aimStep(bowlerKind === 'spin' ? 'spin' : 'ball', 1);
-    if (k === 'x' && (bowlerKind === 'spin' || aimSel.ball !== 'stock')) aimStep('amount', 1);
-    if (k === 'a' || k === 'arrowleft') aimStep('line', mirrorsKeys(simCam) ? 1 : -1);
-    if (k === 'd' || k === 'arrowright') aimStep('line', mirrorsKeys(simCam) ? -1 : 1);
-    if (k === 'w' || k === 'arrowup') aimStep('length', 1);
-    if (k === 's' || k === 'arrowdown') aimStep('length', -1);
+    if (a === 'stepDown') aimStep('pace', -1);
+    if (a === 'stepUp') aimStep('pace', 1);
+    if (a === 'field') aimStep('field', 1);
+    if (a === 'ballKind') aimStep(bowlerKind === 'spin' ? 'spin' : 'ball', 1);
+    if (a === 'spinAmount' && (bowlerKind === 'spin' || aimSel.ball !== 'stock')) aimStep('amount', 1);
+    if (a === 'left' || a === 'right') aimStep('line', lineStep(a, mirrorsKeys(simCam)));
+    if (a === 'up') aimStep('length', 1);
+    if (a === 'down') aimStep('length', -1);
   }
-  if (k === 'h' || k === '?' || k === 'f1') { e.preventDefault(); toggleHelp(); }
-  if (k === 'escape' && helpOpen) { setHelp(false); return; }
-  if (k === 'n' && !e.repeat && state === 'finished' && challenge) playNextChallenge();
-  if (k === 'm') toggleMute();
-  if (k === 't') cycleTime();
-  if (k === 'c' && !e.repeat && state !== 'menu' && !replaying) { setCamera(nextCamera(camMode)); showTiming(`Camera: ${camMode === 'broadcast' ? 'Broadcast' : 'Classic'}`); }
-  if (k === 'w' || k === 'arrowup') keys.w = true;
-  if (k === 'a' || k === 'arrowleft') keys[mirrorsKeys(simCam) ? 'd' : 'a'] = true;
-  if (k === 'd' || k === 'arrowright') keys[mirrorsKeys(simCam) ? 'a' : 'd'] = true;
-  if (k === 's' || k === 'arrowdown') keys.s = true;
-  if (k === 'shift') keys.shift = true;
+  if (a === 'help') { e.preventDefault(); toggleHelp(); }
+  if (a === 'back' && helpOpen) { setHelp(false); return; }
+  if (a === 'nextChallenge' && !e.repeat && state === 'finished' && challenge) playNextChallenge();
+  if (a === 'mute') toggleMute();
+  if (a === 'timeOfDay') cycleTime();
+  if (a === 'camera' && !e.repeat && state !== 'menu' && !replaying) { setCamera(nextCamera(camMode)); showTiming(`Camera: ${camMode === 'broadcast' ? 'Broadcast' : 'Classic'}`); }
+  const held = heldKeyOf(a, mirrorsKeys(simCam)); // W, S, A, D and the arrows, with A and D swapped for the Broadcast camera; Shift
+  if (held) keys[held] = true;
 });
 window.addEventListener('keyup', (e) => {
-  const k = e.key.toLowerCase();
+  const a = actionOf(e.key);
   if (ballReplay) return;
   if (tutOpen) { if (ignoreKu === e.key) ignoreKu = null; return; }
   if (ignoreKu !== null && ignoreKu === e.key) { ignoreKu = null; return; }
   logInput('ku', e.key);
   const rel = simNow();
-  if (k === 'w' || k === 'arrowup') { keys.w = false; keyRel.w = rel; }
-  if (k === 'a' || k === 'arrowleft') { const kk = mirrorsKeys(simCam) ? 'd' : 'a'; keys[kk] = false; keyRel[kk] = rel; }
-  if (k === 'd' || k === 'arrowright') { const kk = mirrorsKeys(simCam) ? 'a' : 'd'; keys[kk] = false; keyRel[kk] = rel; }
-  if (k === 's' || k === 'arrowdown') { keys.s = false; keyRel.s = rel; }
-  if (k === 'shift') { keys.shift = false; keyRel.shift = rel; }
+  const held = heldKeyOf(a, mirrorsKeys(simCam));
+  if (held) { keys[held] = false; keyRel[held] = rel; }
 });
 // Browsers only allow audio after a user gesture, so wake it on the first one.
 window.addEventListener('pointerdown', () => sound.init(), { capture: true });
