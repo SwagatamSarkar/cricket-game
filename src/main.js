@@ -40,6 +40,7 @@ import { conditionMuls, bounceFactors, applyConditions, conditionNote, condition
 import { tuneField } from './fieldplan.js';
 import { Partnership, settleWindow, partnershipLine } from './partnership.js';
 import { inPowerplay, powerplayLeft, powerplayOvers, enforceCircle, PP_OUTSIDE } from './powerplay.js';
+import { ShotMemory, counterBall, learnUse } from './learn.js';
 import { SetupHistory, ballRecord as setupRecord, setupScore, setupFit, setupMeter, setupSaid, aiSetupPlan, AI_SETUP_USE, sideOf } from './setup.js';
 import { shapeFor } from './stadiumshape.js';
 import { traitsFor } from './traits.js';
@@ -587,6 +588,7 @@ function presetNow() {
   return autoPreset({ legalBalls: innings.legalBalls, maxBalls: match.maxBalls, perOver: innings.ballsPerOver, wickets: innings.wickets, maxWickets: match.maxWickets, chasing: match.isChase, target: match.target, runs: innings.runs, legacyPp: ppOff() });
 }
 // v8.3: the powerplay (V8OFF=powerplay restores the old first-quarter behaviour and no fielding restriction)
+const learnOn = () => !(dbg.v8off && dbg.v8off.learn);
 const ppOff = () => !!(dbg.v8off && dbg.v8off.powerplay);
 const ppState = () => ({ legalBalls: innings.legalBalls, maxBalls: match.maxBalls, perOver: innings.ballsPerOver });
 const ppNow = () => !!(match && innings && !practiceOn && !ppOff() && inPowerplay(ppState()));
@@ -601,7 +603,7 @@ function applySetting(kind) {
   }
   if (!(dbg.v8off && dbg.v8off.lefty)) s = mirrorField(s, curBatter); // v8.9: the presets are written for a right-hander; a left-hander gets the mirror image
   // Against a batter who keeps scoring in one area, the AI re-sets its field (harder levels adapt more).
-  if (match && userBatting) s = adaptField(s, userShots, difficultyOf(cfg.difficulty).fieldAdapt);
+  if (match && userBatting) s = adaptField(s, learnOn() && !practiceOn ? shotMem.recentShots(innings.legalBalls) : userShots, difficultyOf(cfg.difficulty).fieldAdapt); // v8.26: only recent shots count
   if (ppNow()) s = { ...s, fielders: enforceCircle(s.fielders) }; // v8.3: at most two outside the circle in the powerplay, for you as well
   // v8.2: the keeper stands up to spin and medium pace and back to the quicks (slips come in with him)
   const kOff = !!(dbg.v8off && dbg.v8off.keeper);
@@ -802,6 +804,8 @@ let bowlerOvers = [0, 0, 0, 0, 0], lastBowlerIdx = -1; // overs started per bowl
 let pickOpts = [], pickSel = 0, pendingOver = null;   // the bowler picker
 let ai = null, aiIntentNow = 0.5;                  // AI batter's plan for the current ball
 let aiProfileNow = null;                           // v7.9: the AI batter's style profile (src/ai.js)
+const shotMem = new ShotMemory();   // v8.26: which of your shots scored, fading with the balls (the AI bowler learns from it)
+let learnNoted = new Set();         // shot types he has already been said to notice this innings
 let userShots = [];                                // where the user has been scoring (drives the AI field)
 let queued = false;                                // a screen transition is already under way
 let toss = { stage: 'idle' }, tossTimers = [];
@@ -1215,6 +1219,7 @@ function startInnings(opts = {}) {
   order.reset();
   stats.reset(); hatTrick.reset(); chartBalls = []; pitchedAt = null; renderLive($('liveChart'), null);
   userShots = [];
+  shotMem.reset(); learnNoted = new Set();
   aiCaptain.reset(); aiFieldReason = '';
   ai = null;
   queued = false;
@@ -1762,6 +1767,17 @@ function prepareDelivery(choice, rel) {
       else if (variation.speedMul < 0.85 || /^(Yorker|Bouncer)$/.test(variation.name)) variation = base_({});
       variation = { ...variation, length: null, name: nameForChoice(variation, sp.band === 'length' ? 'good' : sp.band, bowlerKind) };
     }
+    // v8.26: he has noticed a shot that keeps scoring off him and bowls to take it away (the sim's rand, drawn only when he might)
+    const dom = userBatting && !practiceOn && learnOn() ? shotMem.dominant(innings.legalBalls) : null;
+    const lu = learnUse(difficultyOf(cfg.difficulty).fieldAdapt, dom);
+    if (lu > 0 && rand() < lu) {
+      const cb = counterBall(dom.type);
+      length = cb.len + (rand() - 0.5) * 0.6;
+      line = wide ? line : cb.x + (rand() - 0.5) * prof.lineSpread * 0.8;
+      if (variation.speedMul < 0.85 || /^(Yorker|Bouncer)$/.test(variation.name)) variation = base_({});
+      variation = { ...variation, length: null, name: nameForChoice(variation, cb.len < 1.8 ? 'yorker' : cb.len < 3.4 ? 'full' : cb.len < 5.6 ? 'good' : 'short', bowlerKind) };
+      if (!learnNoted.has(dom.type) && dom.level >= 0.5) { learnNoted.add(dom.type); showLower('Bowler has noticed', `Your ${(SHOT_LABEL[dom.type] || dom.type).toLowerCase()}s are scoring`, 'he is bowling to stop them'); }
+    }
   }
   ballSpeed = machineOn ? machineSpeed(practiceBall) : prof.speed * variation.speedMul * (rel ? rel.speedMul : 1);
   noBallNow = machineOn ? false : rel ? rel.noBall : (dbg.noBallRnd || rand)() < aiNoBallChance(prof);
@@ -1953,6 +1969,7 @@ function finishDelivery(o0) {
   }
   overRuns += o.runs + (o.extra === 'wide' || o.extra === 'noball' ? 1 : 0);
   if (userBatting && !o.wicket && (!o.extra || o.extra === 'noball') && o.runs >= 2 && o.where) userShots.push({ x: o.where.x, z: o.where.z });
+  if (userBatting && !practiceOn && !o.wicket && (!o.extra || o.extra === 'noball') && hitInfo && hitInfo.shot) shotMem.add(hitInfo.shot.type, o.runs, innings.legalBalls, o.where); // v8.26
   let sub = '';
   if (o.saved) {
     sub = `Would have been ${o.savedHow} · ${noBallNow ? 'no ball' : 'free hit'}`;

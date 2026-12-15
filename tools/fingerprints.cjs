@@ -34,8 +34,9 @@ const SCENARIOS = [
 ].filter((s) => !ONLY || ONLY.includes(s.name));
 
 // Runs in the page. Returns { log, extra, state, over, bad, lefties } or { error }.
-async function inPage([sc, base]) {
+async function inPage([sc, base, v8off]) {
   const c = window.__cricket, d = c.dbg;
+  if (v8off) d.v8off = Object.fromEntries(v8off.split(',').map((k) => [k, true])); // V8OFF=learn: prove a switch restores the reference
   const cfg = { ...base, ...sc.cfg };
   const render = false;
   d.noRender = !render; d.fixedDt = 1 / 60; d.stepsPerTick = 60; d.fx = false; d.skipIntro = true; d.skipOutro = true;
@@ -138,7 +139,7 @@ function hash(s) {
     await page.waitForFunction(() => window.__cricket && window.__cricket.menu);
     const t0 = Date.now();
     let r;
-    try { r = await page.evaluate(inPage, [sc, CFG]); } catch (e) { r = { error: e.message }; }
+    try { r = await page.evaluate(inPage, [sc, CFG, process.env.V8OFF || '']); } catch (e) { r = { error: e.message }; }
     await page.close();
     if (r.error) { problems.push(`${sc.name}: ${r.error}`); console.log(sc.name.padEnd(28), 'ERROR', r.error); continue; }
     for (const e of errs) problems.push(`${sc.name}: ${e}`);
