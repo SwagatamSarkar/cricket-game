@@ -4,7 +4,7 @@ import { createBackdrop } from './backdrop.js';
 import { createSkyLife } from './skylife.js';
 import { bowlLayout } from './groundprofile.js';
 import { roofTint, standShadow, underRoofShade } from './depth.js';
-import { dressBowl, dressRoof, dressTowers, dressScreenFrame, dressForeground, roofMaterials, roofUnderside, roofLip, buildPavilion, buildClubhouse, buildClockTower, buildBoards, buildSightscreens } from './grounddress.js';
+import { dressBowl, dressRoof, dressTowers, dressScreenFrame, dressForeground, roofMaterials, roofUnderside, roofLip, buildPavilion, buildClubhouse, buildClockTower, buildBoards, buildSightscreens, FLAG_TIME } from './grounddress.js';
 import * as THREE from 'three';
 import { WEATHER, weatherLook, RAIN, rainField, rainCount, rainStep } from './weather.js';
 
@@ -736,6 +736,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       if (c.position.x > 300) c.position.x = -300;
     }
     ledTex.offset.x += dt * 0.012;
+    if (!reducedMotion) FLAG_TIME.value += dt; // v8.28: the pavilion flag
     if (skylife) { skylife.setReduced(reducedMotion); skylife.update(dt); }
 
     // confetti physics

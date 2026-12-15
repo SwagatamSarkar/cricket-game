@@ -260,6 +260,19 @@ function gablePrism(len, w, h, mat) { // a gabled roof along x: triangle in z/y
 }
 const clockFace = (r, mat, rimMat) => { const g = new THREE.Group(); const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.15, 20), mat); f.rotation.x = Math.PI / 2; g.add(f); const rm = new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 5, 20), rimMat); g.add(rm); const h1 = box(0.12, r * 0.8, 0.05, rimMat, 0, 0, 0.1); h1.position.y = r * 0.4; const h2 = box(r * 0.6, 0.1, 0.05, rimMat, 0, 0, 0.1); h2.position.x = r * 0.3; g.add(h1, h2); return g; };
 
+/** v8.28: the pavilion flag's clock. stadium.update adds the frame's dt to it (not under Reduced motion); the wave is in the vertex shader, so it costs no extra draw call. */
+export const FLAG_TIME = { value: 0 };
+function flagMaterial() {
+  const m = new THREE.MeshLambertMaterial({ color: 0xc8202b, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uFlagT = FLAG_TIME;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlagT;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fk = clamp((position.x + 1.1) / 2.2, 0.0, 1.0);\ntransformed.z += sin(position.x * 4.2 - uFlagT * 5.0) * 0.22 * fk;\ntransformed.y += sin(position.x * 3.1 - uFlagT * 3.4 + 1.3) * 0.05 * fk;');
+  };
+  m.customProgramCacheKey = () => 'pavilion-flag';
+  return m;
+}
+
 /** London: a long Victorian pavilion with a brick ground floor, a white balcony storey, a gabled slate roof, end turrets, a clock gable and a flag. */
 export function buildPavilion(root, { angle, r, groundY = 0, brickHex = 0x9c4a3a }) {
   const a = (angle * Math.PI) / 180, g = new THREE.Group();
@@ -275,7 +288,7 @@ export function buildPavilion(root, { angle, r, groundY = 0, brickHex = 0x9c4a3a
   const face = clockFace(1.1, white, lam(0x2b2b2b)); face.position.set(0, 9.0, -3.95); g.add(face);
   for (const sx of [-1, 1]) { g.add(box(3.4, 7.6, 3.4, brick, sx * 15.8, 1.0, 0.2), box(3.8, 0.4, 3.8, stone, sx * 15.8, 8.4, 0.2)); const cap = new THREE.Mesh(new THREE.ConeGeometry(2.7, 3.4, 4), slate); cap.rotation.y = Math.PI / 4; cap.position.set(sx * 15.8, 8.8 + 1.7, 0.2); cap.castShadow = true; g.add(cap); }
   g.add(cyl(0.07, 0.09, 6.5, 5, white, 0, 10.8, 0.9));
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.3), new THREE.MeshLambertMaterial({ color: 0xc8202b, side: THREE.DoubleSide })); flag.position.set(1.2, 16.4, 0.9); g.add(flag);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.3, 10, 2), flagMaterial()); flag.position.set(1.2, 16.4, 0.9); g.add(flag); // v8.28: flutters (see FLAG_TIME)
   g.add(buntingString(-15.8, 15.8, 8.3, 7.1, -4.7)); // v8.28: pennants strung between the end turrets, in front of the balcony
   root.add(g);
   return { group: g, windows: [glass] };
