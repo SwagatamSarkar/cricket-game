@@ -96,7 +96,7 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
   }
   function lighthouse() {
     const w = M(0xf2f0ea, 0.3), red = M(0xc4372e, 0.3), dk = M(0x2c3640, 0.3);
-    return grp(cyl(2.6, 3.6, 34, 12, w), cyl(3.1, 3.3, 5, 12, red, 0, 12, 0), cyl(4.4, 4.4, 1.2, 12, dk, 0, 34, 0), cyl(2, 2, 4, 10, M(0x9fd2e8, 0.3), 0, 35.2, 0), cone(3, 4, 10, red, 0, 39.2, 0));
+    return grp(cyl(2.6, 3.6, 34, 12, w), cyl(3.45, 3.6, 5, 12, red, 0, 12, 0), cyl(4.4, 4.4, 1.2, 12, dk, 0, 34, 0), cyl(2, 2, 4, 10, M(0x9fd2e8, 0.3), 0, 35.2, 0), cone(3, 4, 10, red, 0, 39.2, 0));
   }
   function spiredCathedral() {
     const st = M(0xb7ad9a, 0.4), roof = M(0x6a7a82, 0.4);
