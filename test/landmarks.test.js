@@ -24,3 +24,25 @@ test('v8.11 landmarks: paired landmarks appear at both ends at their offset; the
 test('v8.11 landmarks: other grounds keep the old bridge and hall, so only the pilot changed', () => {
   assert.ok(!VENUES.filter((v) => v.id !== 'kolkata').some((v) => v.skyline.landmarks.some((id) => id in PAIRED)));
 });
+
+test('v8.28 landmarks: every ground has a recognisable landmark, not only generic filler', () => {
+  const generic = new Set(['palms', 'sea-strip', 'lake-strip', 'tree-line', 'rolling-hills', 'pine-hills', 'harbour-masts', 'harbour-cranes']);
+  const bare = VENUES.filter((v) => !v.skyline.landmarks.some((id) => !generic.has(id))).map((v) => v.id);
+  assert.deepEqual(bare, []);
+});
+
+test('v8.28 landmarks: the new builders are registered with a scale and used by their grounds', () => {
+  const want = { gopuram: 'chennai', windmill: 'barbados', minarets: 'chittagong', 'cable-car-mast': 'wellington', stupa: 'galle' };
+  for (const [id, ground] of Object.entries(want)) {
+    assert.ok(LANDMARK_IDS.includes(id) && LANDMARK_SCALE[id] > 0, id);
+    assert.equal(VENUES.find((v) => v.id === ground).skyline.landmarks[0], id, ground);
+  }
+  assert.ok(VENUES.find((v) => v.id === 'antigua').skyline.landmarks.includes('windmill'));
+});
+
+test('v8.28 landmarks: every id a ground names has a builder in backdrop.js', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/backdrop.js', import.meta.url), 'utf8');
+  const table = src.slice(src.indexOf('const BUILD = {'), src.indexOf('for (const l of plan.landmarks)'));
+  for (const id of LANDMARK_IDS) assert.ok(table.includes(id), `no builder for ${id}`);
+});

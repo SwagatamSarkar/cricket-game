@@ -15,6 +15,8 @@ export const LANDMARK_IDS = [
   'cantilever-bridge', 'marble-memorial',
   // v8.14 Belfast
   'gantry-cranes',
+  // v8.28 skyline landmarks
+  'gopuram', 'windmill', 'minarets', 'cable-car-mast', 'stupa',
 ];
 
 // Wide scenery sits far away and is drawn at both ends of the ground (so Classic and Broadcast each see it).
@@ -38,6 +40,7 @@ export const LANDMARK_SCALE = {
   'desert-ridge': 1.5, 'tea-terraces': 2.2, 'patchwork-fields': 1.8, 'jagged-alps': 1, 'lake-strip': 1, 'tree-line': 1, 'twin-pitons': 1, soufriere: 1, 'desert-dunes': 1,
   'tall-needle': 0.85, 'sail-hotel': 0.8, 'church-spire': 1.8, 'colonial-pavilion': 2.3,
   'cantilever-bridge': 1.3, 'marble-memorial': 2.1,
+  gopuram: 1.3, windmill: 0.9, minarets: 1.2, 'cable-car-mast': 1.2, stupa: 1.1,
 };
 export const DEFAULT_LANDMARK_SCALE = 1.2;
 

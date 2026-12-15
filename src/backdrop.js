@@ -389,7 +389,51 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
     return g;
   }
 
+  // v8.28 skyline landmarks: small builders for the grounds that had nothing to point at (base at y = 0, front faces +z)
+  function gopuram() { // a South Indian temple gateway: stacked, narrowing tiers under a barrel roof
+    const st = M(0xd9c8a4, 0.4), band = [M(0xc2574a, 0.4), M(0x3f8f9a, 0.4), M(0xe0b04a, 0.4)], g = new THREE.Group();
+    g.add(box(46, 9, 18, st));
+    let y = 9;
+    for (let i = 0; i < 7; i++) { const w = 38 - i * 4.4, d = 14 - i * 1.4; g.add(box(w, 4.6, d, st, 0, y, 0), box(w + 1.2, 0.9, d + 1.2, band[i % 3], 0, y + 4.6, 0)); y += 5.5; }
+    g.add(mesh(new THREE.CylinderGeometry(4.5, 4.5, 11, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, y + 2.2, 0), band[0]), box(11, 2, 5, st, 0, y, 0));
+    for (const x of [-3.5, 0, 3.5]) g.add(cone(0.7, 3, 5, M(0xe0b04a, 0.3), x, y + 5.8, 0));
+    g.add(box(11, 8, 1, M(0x5a4636, 0.4), 0, 0, 9.1)); // the doorway
+    return g;
+  }
+  function windmill() { // a stone sugar mill: tapering tower, white cap, four sails
+    const stone = M(0xc9bda4, 0.4), cap = M(0xf1efe8, 0.3), sail = M(0xe8e2d2, 0.3), g = new THREE.Group();
+    g.add(cyl(5.2, 8.5, 30, 14, stone), cone(6.4, 8, 14, cap, 0, 30, 0), box(3, 0.1, 3, stone, 0, 0, 0));
+    const hub = new THREE.Group(); hub.position.set(0, 33, 6.4);
+    hub.add(mesh(new THREE.SphereGeometry(1.1, 8, 6), cap));
+    for (let k = 0; k < 4; k++) { const arm = new THREE.Group(); arm.rotation.z = k * Math.PI / 2 + 0.5; arm.add(box(0.7, 16, 0.5, stone, 0, 1, 0), box(4, 12, 0.2, sail, 1.6, 4, 0.2)); hub.add(arm); }
+    g.add(hub);
+    return g;
+  }
+  function minarets() { // a domed mosque with four slim minarets
+    const w = M(0xe8e4d6, 0.35), cap = M(0x4f8f7a, 0.35), g = new THREE.Group();
+    g.add(box(46, 14, 34, w), cyl(13, 14, 6, 20, w, 0, 14, 0), dome(14, cap, 0, 20, 0, 1.0));
+    for (const sx of [-1, 1]) g.add(dome(6, cap, sx * 17, 14, 0, 1.0));
+    for (const [x, z] of [[-30, 14], [30, 14], [-30, -14], [30, -14]]) g.add(cyl(1.5, 2.1, 46, 10, w, x, 0, z), cyl(2.6, 2.6, 1.2, 10, w, x, 32, z), cone(2.2, 8, 10, cap, x, 46, z), cone(0.3, 4, 4, w, x, 54, z));
+    return g;
+  }
+  function cableCarMast() { // a lattice mast on a green knoll, with the cable and a small red car
+    const steel = M(0x8a949c, 0.35), car = M(0xc23b32, 0.4), g = new THREE.Group();
+    const knoll = mesh(new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, Math.PI / 2), M(0x5a8a4a, 0.4)); knoll.scale.set(70, 26, 40); g.add(knoll);
+    for (const sx of [-1, 1]) { const leg = box(1.2, 52, 1.2, steel, sx * 4, 24, 0); leg.rotation.z = -sx * 0.05; g.add(leg); }
+    for (let y = 30; y < 74; y += 11) g.add(box(9.5, 0.7, 0.7, steel, 0, y, 0));
+    g.add(box(18, 1.2, 1.2, steel, 0, 74, 0), cone(0.5, 8, 4, steel, 0, 75, 0));
+    const cable = box(70, 0.35, 0.35, steel, 0, 0, 0); cable.rotation.z = 0.37; cable.position.set(-30, 40, 0); g.add(cable);
+    g.add(box(6, 4, 3.2, car, -24, 34, 0));
+    return g;
+  }
+  function stupa() { // a white stupa: stepped base, bell dome, square harmika and a spire
+    const w = M(0xf1eee4, 0.3), gold = M(0xd9b24a, 0.3), g = new THREE.Group();
+    g.add(cyl(24, 26, 4, 24, w), cyl(20, 22, 4, 24, w, 0, 4, 0), cyl(16, 18, 4, 24, w, 0, 8, 0), dome(18, w, 0, 12, 0, 1.0), box(7, 5, 7, w, 0, 30, 0), cone(3.4, 22, 12, gold, 0, 35, 0), cyl(0.4, 0.4, 7, 5, gold, 0, 56, 0));
+    return g;
+  }
+
   const BUILD = {
+    gopuram, windmill, minarets, 'cable-car-mast': cableCarMast, stupa,
     'cantilever-bridge': cantileverBridge, 'marble-memorial': marbleMemorial,
     'snow-peaks': () => peaks(5, 100, 260), 'snow-range': () => peaks(9, 118, 340),
     'pine-hills': () => hills(0x4a7a4a, 6, 280, 26, true), 'rolling-hills': () => hills(0x8a9a5a, 7, 320, 22, false),
