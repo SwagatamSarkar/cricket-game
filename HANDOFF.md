@@ -10,7 +10,9 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **v8.29.0 is merged to `main`** (`feature/players`, 2026-12-15, merged by Claude at Sego's request): player styles, plus the v8.27 and v8.28 venue work. Detail in `CHANGELOG.md`. **First thing: check its Pages deploy** (`gh run list --workflow=pages.yml --limit 1`, about 12 minutes).
 - **Deploys:** fixed by PR #31 (`pages.yml` waits for the artifact, retries, names it per attempt); the two merges after it deployed. A newer push to `main` cancels the running deploy.
 - **Repo:** merged branches were deleted on 2026-12-15 (`feature/players` is still there, merged). GitHub topics added; README leads with a Highlights section and new screenshots (`tools/readmeshots.cjs`).
-- **Small bug seen, not fixed:** at 1280x720 the "New bowler" card overlaps the left end of the batting timing bar (`docs/screenshots/london-day.jpg`).
+- **`feature/volume-and-card` (not merged; Sego raises the PR):** volume slider in Settings (roadmap 4) and the lower-left card moved clear of the Broadcast timing bar. No version bump. Not heard by ear or hand-played yet.
+- **iOS (Sego, 2026-12-15):** item 19 (playable in iPhone Safari) is enough for now.
+- **README:** Sego asked whether "Run it" needs the npm commands; proposed replacing them with a pointer to `QUICKSTART.md`, not yet answered.
 - **Sego plays on local `npm run dev`.** 2026-12-15: players "look fine"; urban backdrops look good; natural ones look plain (lighthouse, trees, windmill, stupa, boats and ships). Leg-side catches, bowler eyes, flash cards and daytime birds are fine.
 - **Open choices for Sego:** the `?toon` outline (about 540 extra draw calls as built); whether the natural scenery pass is next (proposed order: trees, boats and lighthouse, windmill and stupa). Ask before building.
 - **Not checked:** M2 frame times and draw calls with moving life and new players; aircraft, aviation lights, camera sway, bunting, flag, road cars; follow-throughs, running and wristbands in close-up; most new landmarks.

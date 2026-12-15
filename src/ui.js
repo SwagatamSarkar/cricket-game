@@ -40,6 +40,7 @@ function prefersReducedMotion() {
 }
 
 import { PACES, PACE_LABEL, normalizePace } from './pacing.js';
+import { normalizeVolume } from './audio.js';
 import { DRS_SETTINGS, DRS_LABEL, normalizeDrs } from './drs.js';
 import { GFX_SETTINGS, GFX_LABEL, normalizeGfx } from './gfx.js';
 import { WEAR_SETTINGS, WEAR_LABEL, normalizeWear } from './wear.js';
@@ -65,6 +66,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     weather: normalizeWeather(saved.weather), // v8.1.1: changes the ball (swing, seam, turn, bounce), not yet how the ground looks
     difficulty: DIFFICULTY_IDS.includes(saved.difficulty) ? saved.difficulty : 'medium',
     crowd: ['off', 'low', 'normal'].includes(saved.crowd) ? saved.crowd : 'low',
+    volume: normalizeVolume(saved.volume),
     // v6.1: ball marker (batting) and bowling aids, On by default (v8.12; also switched from the H panel). Motion: Reduced halves shake and flash.
     marker: normalizeMarker(saved.marker),
     pace: normalizePace(saved.pace),
@@ -77,6 +79,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   const CROWD = { off: 0, low: 0.6, normal: 1 };
   const applyCrowd = () => sound?.setAmbience?.(CROWD[cfg.crowd]);
   if (sound) sound.ambience = CROWD[cfg.crowd];
+  sound?.setVolume?.(cfg.volume);
   if (cfg.opp === cfg.user) cfg.opp = teamsOf(cfg.league).find((t) => t.id !== cfg.user).id;
 
   const ICON = {
@@ -198,6 +201,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
         <div class="shead"><button class="back" id="m-back-settings">&larr; Back</button><h1>Settings</h1></div>
         <div class="setlist">
           <div class="srow"><div><b>Sound</b><small>Effects and crowd. M toggles it anywhere.</small></div><div class="seg"><button id="m-sound"></button></div></div>
+          <div class="srow"><div><b>Volume</b><small>Everything you hear. Sound Off still mutes it.</small></div><div class="vol"><input type="range" id="m-volume" min="0" max="100" step="5" aria-label="Volume"><output id="m-volume-out"></output></div></div>
           <div class="srow"><div><b>Crowd</b><small>Volume of the crowd noise.</small></div><div id="m-crowd" class="seg"></div></div>
           <div class="srow"><div><b>Crowd detail</b><small>How lively the stands look: sides stand and groan, flags, waves. Low draws fewer people and no flags. Separate from graphics quality.</small></div><div id="m-cdetail" class="seg"></div></div>
           <div class="srow"><div><b>Ground</b><small>Which of the stadiums you play in, or Random. Each city also suggests its own time of day.</small></div><select id="m-svenue" class="sel venue-sel" aria-label="Ground"></select></div>
@@ -442,6 +446,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     seg($('#m-motion'), [['full', 'Full'], ['reduced', 'Reduced']], cfg.motion, (v) => { cfg.motion = v === 'reduced' ? 'reduced' : 'full'; persist(); renderOptions(); });
     $('#m-sound').textContent = sound?.muted ? 'Off' : 'On';
     $('#m-sound').className = sound?.muted ? '' : 'on';
+    $('#m-volume').value = cfg.volume;
+    $('#m-volume-out').textContent = `${cfg.volume}%`;
     renderSetupInfo();
   }
   const persist = () => { store.set(cfg); try { renderHome(); } catch {} };
@@ -534,6 +540,12 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     sound?.ui();
     renderOptions();
   };
+  $('#m-volume').oninput = (e) => {
+    cfg.volume = normalizeVolume(e.target.value);
+    sound?.init(); sound?.setVolume(cfg.volume);
+    persist(); renderOptions();
+  };
+  $('#m-volume').onchange = () => sound?.ui(); // a click at the new level
   const startNets = (mode) => { sound?.init(); sound?.ui(true); persist(); onPractice?.({ ...cfg }, mode); };
   $('#m-nets-bat').addEventListener('click', () => startNets('bat'));
   $('#m-nets-bowl').addEventListener('click', () => startNets('bowl'));

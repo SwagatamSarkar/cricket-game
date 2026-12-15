@@ -175,6 +175,7 @@
     /* v7.4: from the far Broadcast camera the bar sits over busy grass, so it is larger, higher and backed */
     body.bc #cue { bottom: 122px; width: min(600px, 84vw); padding: 10px 14px 8px; background: rgba(8, 16, 30, 0.78); border: 1px solid var(--line); border-radius: 14px; opacity: 0; }
     body.bc #cue.show { opacity: 1; }
+    body.bc:not(.user-bowling) #lower { bottom: 206px; } /* clear of the wide timing bar */
     body.bc #cue .ctrack { height: 20px; }
     body.bc #cue .clab { font-size: 13px; opacity: 0.9; }
     body.bc #cueDot { transform: scale(1.35); }
@@ -457,6 +458,9 @@
     #menu footer { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
     .opt { display: flex; align-items: center; gap: 8px; font-size: 13px; }
     .opt > span { opacity: 0.65; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    .vol { display: flex; align-items: center; gap: 10px; }
+    .vol input { width: 180px; accent-color: var(--accent); cursor: pointer; }
+    .vol output { min-width: 42px; text-align: right; font: 600 13px system-ui, sans-serif; }
     .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
     .seg button { background: transparent; color: #fff; border: 0; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; }
     .sel { background: var(--glass); color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: 600 13px system-ui, sans-serif; max-width: 210px; }

@@ -1,6 +1,10 @@
 // Synthesized sound effects and crowd ambience (Web Audio). No audio files needed.
 // The AudioContext can only start after a user gesture, so call init() from an input handler.
 
+// The volume slider is a percentage of the game's normal loudness; 100 is what it always was.
+export const FULL_GAIN = 0.8;
+export const normalizeVolume = (v) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Math.round(Math.max(0, Math.min(100, Number(v)))) : 100);
+
 export class SoundFX {
   constructor() {
     this.ctx = null;
@@ -9,7 +13,7 @@ export class SoundFX {
     this.crowdGain = null;
     this.noise = null;
     this.muted = false;
-    this.volume = 0.8;
+    this.volume = FULL_GAIN;
   }
 
   get ready() { return !!this.ctx; }
@@ -41,6 +45,11 @@ export class SoundFX {
   /** v8.20: silence while a sim runs, without touching your mute setting. */
   hush(on) {
     if (this.master) this.master.gain.setTargetAtTime(on || this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+  }
+
+  setVolume(percent) {
+    this.volume = FULL_GAIN * normalizeVolume(percent) / 100;
+    if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.05);
   }
 
   toggleMute() {

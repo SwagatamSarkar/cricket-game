@@ -135,6 +135,8 @@ v5 design decisions:
 The order below was built from several outside reviews on 2026-12-12 and confirmed by Sego. Every suggestion, what was checked in the code, and where each one went: `docs/reviews/2026-12-12-outside-reviews.md`. Read the matching part when you start an item.
 
 #### Next items (approved by Sego, 2026-12-14)
+**iOS scope (Sego, 2026-12-15):** playable in iPhone Safari (item 19) is enough for now; the Home Screen web app (v12) and native app (v13) are not wanted yet.
+
 Focus: first a game Sego enjoys, then sharing it with friends and family (who play on phones too) for feedback. Within each stage the order is cheapest first, except where one item needs another, and touch controls, which Sego pulled forward to follow item 17. Cost is in working sessions (estimates). Ask scope questions before each item.
 
 **Stage 1: enjoyable for Sego, then playable on phones**
@@ -144,7 +146,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 1 | Hand-play catch-up (Sego's time, plus small fixes) | 0.25 | | Series, save code, byes, challenges, overthrow, franchise leagues, newer grounds, commentary ticker and crowd audio each marked fine or noted |
 | 2 | Bowling check: fix `tools/balance.cjs`, then vary release apart from line and length. Its "tight" plan sends meter position 0.0, which grades as a poor release (the sweet spot is 0.72) | 0.25 | | Two seeds show what each contributes; Sego decides whether to retune |
 | 3 | Record Sego's boundary rate | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
-| 4 | Volume slider | 0.25 | | Level is saved; mute still works |
+| 4 | Volume slider (**built** after v8.29, hand-play owed) | 0.25 | | Level is saved; mute still works |
 | 6 | Profile all 72 grounds with `tools/hitprof.cjs` | 0.25 | | Draw calls and triangles listed for each |
 | 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
 | 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
