@@ -1,5 +1,11 @@
 # Changelog
 
+## v8.21.0: now called Prime Time Cricket (2026-12-14)
+- **New name** on the splash, the menu, the browser tab, the stadium big screen and ticker, the bug report header, the docs and the package.
+- **Splash title** breaks only between words; on the big screen the name takes two lines.
+- **The repo is now `prime-time-cricket`** and the game is played at https://swagatamsarkar.github.io/prime-time-cricket/. The old `cricket-game` address no longer works.
+- Records, series and challenge progress are kept (the `cricket-...` browser keys did not change), and bug reports from earlier versions still load.
+
 ## v8.20.0: sim the over or the innings, and the keeper's throws (2026-12-13)
 - **Sim:** **Sim over** (O) and **Sim innings** (I) play on with the AI batting and bowling for both sides, on the same simulation as a played ball, with nothing drawn or heard. Your side plays at the chosen difficulty's AI level. Available between balls of a match (not in the nets or challenges); Space or Esc stops it after the ball in progress. A simmed match counts in the win/loss record and in a series. Reviews are settled at once, with the AI deciding for both sides. Bug reports with a sim in them replay.
 - **Fixed (play note): nobody took the throw** when the wicketkeeper fielded away from the stumps. At the batter's end the keeper comes up to take it, or the nearest fielder if the keeper is throwing; at the other end the bowler takes it. Looks only: who is run out is unchanged.

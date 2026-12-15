@@ -64,3 +64,12 @@ test('only the last few errors are kept, without repeats', () => {
   assert.equal(list.length, MAX_ERRORS);
   assert.equal(list.at(-1), `e${MAX_ERRORS + 2}`);
 });
+
+test('a report sent before the rename, headed "Arcade Cricket", still loads', async () => {
+  const log = makeLog();
+  const old = (await formatReport(info, log)).replace('Prime Time Cricket bug report', 'Arcade Cricket bug report');
+  assert.match(old, /^Arcade Cricket bug report/);
+  const r = await parseReport(old);
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.log, log);
+});

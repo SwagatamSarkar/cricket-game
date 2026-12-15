@@ -2,16 +2,17 @@
 
 The single current handoff. Keep it short and current: replace old state instead of stacking it. History is in `docs/archive/` and `CHANGELOG.md`. Then read `PROJECT_STATE.md` (architecture and roadmap) and `QUICKSTART.md` (commands).
 
-**Live build (GitHub Pages, from `main`):** https://swagatamsarkar.github.io/cricket-game/
+**Live build (GitHub Pages, from `main`):** https://swagatamsarkar.github.io/prime-time-cricket/
 
-Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/cricket-game`. Read a file before you overwrite it, and do not delete anything he has not asked about.
+Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/prime-time-cricket` (local folder `prime-time-cricket`). Read a file before you overwrite it, and do not delete anything he has not asked about.
 
-## State (2026-12-13)
-- **v8.20.0 is in PR #20** (`feature/v8.20`), which Sego merges (he said 2026-12-14). It adds sim over / sim innings (`src/sim.js`), a fielder or the bowler taking throws at the stumps and acted-out overthrows (`src/cover.js`), the withdrawal of the v8.17.0 PolyForm licence, renamed tests and a separate Three.js chunk. Merged branches were deleted at his request.
-- **Check first:** that #20 is merged (`git log origin/main -1`) and "Deploy to GitHub Pages" succeeded (`gh run list --limit 3`, about 12 minutes). Start `feature/v8.21` from `main` only after that. If the deploy failed, start a fresh run; never "Re-run jobs".
+## State (2026-12-14)
+- **v8.21.0 (PR #21, `feature/v8.21`; Sego asked Claude to open and merge it)** renames the game to **Prime Time Cricket** (no gameplay change) and records the new roadmap. The GitHub repo was renamed to `prime-time-cricket` on 2026-12-14 at his choice; the old Pages URL is gone and the new one serves the site. He renamed the local folder to `prime-time-cricket` too. `localStorage` keys, the `-----BEGIN CRICKET LOG` marker and `window.__cricket` keep their names on purpose.
+- **Check first:** that PR #21 is merged (`git log origin/main -1`) and "Deploy to GitHub Pages" succeeded (`gh run list --limit 3`, about 12 minutes). If the deploy failed, start a fresh run; never "Re-run jobs".
+- v8.20.0 (PR #20, merged): sim over / sim innings (`src/sim.js`), a fielder or the bowler taking throws at the stumps and acted-out overthrows (`src/cover.js`), the withdrawal of the v8.17.0 PolyForm licence.
 - Sim decisions: AI plays both sides (yours at your difficulty's AI level), over and rest of innings, when you bat or bowl; it counts in the record and series. A sim is started only by a logged input, and anything new that waits for the user in a match must also be answered while `simming` is set.
 - Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both.
-- **Balance after v8.18** (Medium, 30 matches, `V8OFF=byerun` comparison): AI batting boundaries 25 to 27% against a 15 to 20% target; not retuned, ask after he has played.
+- **Balance target:** Sego's own boundary rate (not yet recorded) replaces 15 to 20%; Medium feels about right to him. **Balance after v8.18** (Medium, 30 matches, `V8OFF=byerun` comparison): AI batting boundaries 25 to 27% against a 15 to 20% target; not retuned, ask after he has played.
 - One in about nine forced overthrows was not thrown back before the next ball (likely a far fielder). Simmed scores were not compared with played ones.
 - One local `tools/balance.cjs` run hung with the test browser idle; cause unknown. Run it with a time limit.
 - **Hand-play on 2026-12-13:** intro, helmet size, replay, timing readout, ball in hand and leg byes good. On v8.20: the keeper's throw is fixed and the sim works; the overthrow note was fixed after that play, not yet seen by him.
@@ -22,8 +23,8 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - Saved in the browser (`localStorage` only): settings, record (`cricket-record-v5`), challenges (`cricket-challenges-v1`), series (`cricket-series-v1`), last match log, tutorial seen.
 
 ## Next: start here
-**Sego will provide outside prompts to upgrade the stadiums and backdrops of all venues in a cheaper way.** Wait for them, then ask scope questions before building. One feature branch per release (next: `feature/v8.21`).
-The rest of the order is in "Next items by cost and priority" in `PROJECT_STATE.md`; he also wants the player figures improved (item 9). Championship mode comes later.
+**Roadmap approved 2026-12-14:** "Next items" in `PROJECT_STATE.md`. Focus: a game Sego enjoys first, then friends and family for feedback (they play on phones too). Selling is parked. Start with item 1 (hand-play catch-up) and item 2 (the bowling check, which first needs the `tools/balance.cjs` release fix). One feature branch per release (next: `feature/v8.22`).
+Stadium and backdrop prompts were mentioned but not sent; item 13 is estimated from the code and changes if they arrive.
 
 Offered, not yet answered:
 - `pages.yml`: give the Pages artifact a per-attempt name so "Re-run jobs" works after a failed deploy.
@@ -40,7 +41,7 @@ Offered, not yet answered:
 - Code-generated assets only; no third-party file ships (`ASSET_MANIFEST.md`).
 - 72 fictional grounds as data; leagues are International plus Indian, Australian, English (county names), Caribbean, South African and New Zealand T20 (the internal id of the Indian one is still `ipl`); all franchises and players fictional.
 - Licence: all rights reserved, because he has other games in mind (Sego, 2026-12-13; replaces PolyForm Noncommercial, which v8.17.0 shipped with). He withdrew that v8.17.0 licence too (2026-12-13, in v8.20's `LICENSE`).
-- Fielding and running stay AI-controlled. Keyboard only until v11. Career and tournaments deferred (v10).
+- Fielding and running stay AI-controlled. Keyboard only until touch controls (roadmap item 19).
 - No effects on/off switches and no published hardware requirements (Sego, 2026-12-13: ignore both).
 - Fatigue and workload are dropped. Pitch wear is off by default (Sego, 2026-12-13).
 - Cut scenes show players only from far (Sego, 2026-12-13): the player graphics do not hold up close.

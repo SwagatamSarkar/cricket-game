@@ -17,7 +17,6 @@ Three.js (MIT) is bundled into the JavaScript. The build writes its notice to `d
 Stadium, crowd, sky, pitch, kit, flags (`flagDataURL`), all sounds (`src/audio.js` synthesises them), splash and UI are
 produced by code in `src/`.
 
-## Candidate under evaluation (not shipped)
+## Candidate dropped (never shipped)
 
-Quaternius "Universal Base Characters", CC0. See the v7.0 character spike report in `docs/archive/ROADMAP_shipped_phases.md`. It is listed here
-only when a file is actually added to `public/`, with the download date and URL.
+Quaternius "Universal Base Characters", CC0. Dropped: Sego found the models added little (2026-12-14). See the v7.0 character spike report in `docs/archive/ROADMAP_shipped_phases.md`.

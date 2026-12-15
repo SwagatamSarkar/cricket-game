@@ -38,7 +38,7 @@ async function packLog(log) {
 export async function formatReport(info, log) {
   const c = log ? log.cfg : null;
   const lines = [
-    'Arcade Cricket bug report',
+    'Prime Time Cricket bug report',
     'What went wrong (please write it here): ',
     '',
     `Version: ${info.version} (build ${info.build})`,
