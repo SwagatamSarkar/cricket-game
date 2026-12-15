@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.26.0: a bowler that learns you (2026-12-15)
+- **The AI bowler remembers which of your shots score** (`src/learn.js`). Each scoring shot (a single counts a little, a four 1.5, a six 2) fades with a half-life of 10 balls and the memory resets each innings. When one shot type stands out, he sometimes bowls to take it away: yorkers to drives, back of a length to cover drives and punches, full and straight to cuts, yorkers to pulls and hooks, outside off to flicks and glances, fuller outside off to sweeps. A "Bowler has noticed" strip appears once per shot type.
+- **The field follows recent shots only** (the old rule used every scoring shot of the innings).
+- **Strength follows difficulty** like `fieldAdapt`: none on Easy, up to about 38% of balls on Medium and 75% on Hard at most. Switch `V8OFF=learn` restores v8.25 exactly (all 14 fingerprints equal the old ones with it on). Sim time and the sim's `rand` only; a draw happens only when he might learn, so Easy and the first overs are unchanged; replays match.
+- **Fingerprints rewritten** for the intended change (9 of 14 differ); the `drs-review` scenario now uses seed 209 (the old seed no longer reached a review). `tools/fingerprints.cjs` takes `V8OFF=`.
+- **Checked:** 591 tests, build, determinism at Quick and Broadcast, new fingerprints pass. Balance, Hard, 20 matches on seeds 3 and 11, your batting, learn on against off: boundaries 16.8% against 20.5% and 20.7% against 22.6%, run rate 6.9 against 7.7 and 8.2 against 8.7 (the test bot bats; noise about 2 points). **Smoke:** all four scenarios pass. **Not checked:** Medium balance, any hand-play.
+- **Docs:** README trimmed (per-version detail stays here), completed items moved to `docs/archive/TRIMMED_2026-12-15.md`. The `main.js` line ceiling in `test/split.test.js` is 4,184 for this feature.
+
 ## v8.25.0: more of `main.js` moved out, and the split stopped; no behaviour change (2026-12-15)
 - **Moved, code unchanged:** the pitch map (`src/game/pitchmap.js`), the score line, batter and bowler cards, chase line and review dots (`src/game/hudscore.js`), and the `keydown` and `keyup` handlers (`src/game/keys.js`). Each reads the shared variables through getters at the moment of use, never copies. `main.js` is 4,166 lines (was 4,312).
 - **Guards:** `test/split.test.js` (nothing imports `main.js`; only the view files in `src/game/` touch the page; `main.js` has a line ceiling that only goes down). `test/input.test.js` now reads `keys.js`.

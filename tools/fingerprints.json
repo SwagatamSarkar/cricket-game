@@ -1,39 +1,39 @@
 {
   "quick-bat-classic": {
-    "fp": "20df2d77",
-    "balls": 39,
+    "fp": "2918a69e",
+    "balls": 37,
     "inputs": 0,
-    "ticks": 17949
+    "ticks": 17419
   },
   "quick-bowl-classic": {
-    "fp": "a173d5ed",
-    "balls": 43,
+    "fp": "cfbd636b",
+    "balls": 39,
     "inputs": 0,
-    "ticks": 18818
+    "ticks": 17412
   },
   "broadcast-bat-broadcast": {
-    "fp": "422f904a",
-    "balls": 41,
-    "inputs": 0,
-    "ticks": 39299
-  },
-  "broadcast-bowl-broadcast": {
-    "fp": "a1dfcd2e",
-    "balls": 43,
-    "inputs": 0,
-    "ticks": 39218
-  },
-  "chase-hard": {
-    "fp": "0922d0e7",
-    "balls": 64,
-    "inputs": 0,
-    "ticks": 29428
-  },
-  "lefties-eng-pak": {
-    "fp": "41ccd3cd",
+    "fp": "90d29bd8",
     "balls": 40,
     "inputs": 0,
-    "ticks": 18936
+    "ticks": 36536
+  },
+  "broadcast-bowl-broadcast": {
+    "fp": "f132c59e",
+    "balls": 42,
+    "inputs": 0,
+    "ticks": 38132
+  },
+  "chase-hard": {
+    "fp": "0ea7d7c7",
+    "balls": 62,
+    "inputs": 0,
+    "ticks": 27976
+  },
+  "lefties-eng-pak": {
+    "fp": "736c27c7",
+    "balls": 43,
+    "inputs": 0,
+    "ticks": 19551
   },
   "human-keys-classic": {
     "fp": "b4785ab2",
@@ -48,22 +48,22 @@
     "ticks": 13601
   },
   "drs-review": {
-    "fp": "8e2f5bb0",
-    "balls": 59,
-    "inputs": 1632,
-    "ticks": 27798
+    "fp": "e2cbb5c9",
+    "balls": 63,
+    "inputs": 2556,
+    "ticks": 29486
   },
   "sim-over-and-innings": {
-    "fp": "4bed4911",
-    "balls": 48,
+    "fp": "686fda90",
+    "balls": 57,
     "inputs": 4,
-    "ticks": 17665
+    "ticks": 23486
   },
   "series-match": {
-    "fp": "a8b1b3e2",
-    "balls": 72,
+    "fp": "531345c0",
+    "balls": 57,
     "inputs": 0,
-    "ticks": 47847
+    "ticks": 37307
   },
   "nets-bat": {
     "fp": "3c451ebb",
