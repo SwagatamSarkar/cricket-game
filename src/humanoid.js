@@ -75,6 +75,44 @@ function addRim(mat, strength = 0.22) {
   return mat;
 }
 
+// v8.29 trial: `?toon` draws a thin dark outline round every figure, to compare against the plain look (tools/playercompare.cjs).
+// A back-face copy of each larger body mesh, pushed out along its normal by a fixed number of screen pixels, so the line stays the
+// same width at any distance and on the stretched limbs. It costs one more draw call per outlined mesh. Without `?toon` nothing changes.
+const toon = typeof location !== 'undefined' && /[?&]toon\b/.test(location.search);
+let outlineMat = null;
+function outlineMaterial() {
+  if (outlineMat) return outlineMat;
+  const res = new THREE.Vector2(1, 1);
+  outlineMat = new THREE.ShaderMaterial({
+    uniforms: { uRes: { value: res } }, side: THREE.BackSide,
+    vertexShader: `uniform vec2 uRes;
+      void main() {
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec2 dir = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy * uRes;
+        float px = max(1.0, uRes.y / 600.0); // 1.5 px on a 900 px tall window
+        if (dot(dir, dir) > 1e-12) gl_Position.xy += normalize(dir) * px * 2.0 / uRes * gl_Position.w;
+      }`,
+    fragmentShader: 'void main() { gl_FragColor = vec4(0.04, 0.05, 0.08, 1.0); }',
+  });
+  const vp = new THREE.Vector4();
+  outlineMat.userData.fit = (renderer) => { renderer.getCurrentViewport(vp); res.set(vp.z, vp.w); };
+  globalThis.__toon = outlineMat; // the comparison tool flips `.visible` to get the same frame with and without
+  return outlineMat;
+}
+function addOutline(mesh) {
+  const hulls = [];
+  mesh.traverse((o) => {
+    if (!o.isMesh || o.material.transparent || o.userData.contact) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    if (o.geometry.boundingSphere.radius >= 0.075) hulls.push(o); // face features, straps and stripes are too small to outline
+  });
+  for (const o of hulls) {
+    const hull = new THREE.Mesh(o.geometry, outlineMaterial());
+    hull.onBeforeRender = (renderer) => outlineMat.userData.fit(renderer);
+    o.add(hull);
+  }
+}
+
 // Canvas texture for the shirt back: surname over a big number.
 function drawBack(canvas, number, name, color) {
   const g = canvas.getContext('2d');
@@ -646,6 +684,7 @@ export function createHumanoid(scene, {
     blob.position.y = 0.03; blob.renderOrder = 1; blob.userData.contact = true;
     root.add(blob);
   }
+  if (toon) for (const o of [root, ...Object.values(parts), ...Object.values(jointBalls), shoeR, shoeL]) addOutline(o);
   let shown = true;
   const sceneMeshes = [...Object.values(parts), ...Object.values(jointBalls), ...Object.values(stripes), shoeR, shoeL];
   function setVisible(on) {
