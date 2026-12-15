@@ -25,7 +25,7 @@ const SCENARIOS = [
   { name: 'lefties-eng-pak', seed: 106, kind: 'match', decision: 'bat', cam: 'classic', cfg: { user: 'ENG', opp: 'PAK' } },
   { name: 'human-keys-classic', seed: 107, kind: 'human', cam: 'classic', cfg: { overs: 2 } },
   { name: 'human-keys-broadcast', seed: 108, kind: 'human', cam: 'broadcast', cfg: { overs: 2, pace: 'broadcast' } },
-  { name: 'drs-review', seed: 109, kind: 'drs', decision: 'bat', cam: 'classic', cfg: { overs: 5, drs: 'on' } },
+  { name: 'drs-review', seed: 209, kind: 'drs', decision: 'bat', cam: 'classic', cfg: { overs: 5, drs: 'on' } },
   { name: 'sim-over-and-innings', seed: 110, kind: 'sim', decision: 'bat', cam: 'classic', cfg: { overs: 4 } },
   { name: 'series-match', seed: 111, kind: 'series', decision: 'bat', cam: 'classic', cfg: {} },
   { name: 'nets-bat', seed: 112, kind: 'nets-bat', cam: 'classic', cfg: {} },
