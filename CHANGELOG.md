@@ -1,5 +1,11 @@
 # Changelog
 
+## v8.25.0: more of `main.js` moved out, and the split stopped; no behaviour change (2026-12-15)
+- **Moved, code unchanged:** the pitch map (`src/game/pitchmap.js`), the score line, batter and bowler cards, chase line and review dots (`src/game/hudscore.js`), and the `keydown` and `keyup` handlers (`src/game/keys.js`). Each reads the shared variables through getters at the moment of use, never copies. `main.js` is 4,166 lines (was 4,312).
+- **Guards:** `test/split.test.js` (nothing imports `main.js`; only the view files in `src/game/` touch the page; `main.js` has a line ceiling that only goes down). `test/input.test.js` now reads `keys.js`.
+- **Decision (Sego): the split stops here.** The camera, replay, screen flows, delivery and fielding are not scheduled; code moves only when a feature has to change it, inside that feature's release. The 500-line goal from the outside review is dropped (`docs/plans/v8.24-split-main.md` section 8).
+- **Checked:** the baseline on the unrefactored build (14 fingerprints, balance seeds 3 and 11), then after each of the three moves: tests (585 now), build, 14 fingerprints identical, determinism at Quick and Broadcast, smoke. Balance was not re-run (nothing sim-side moved). `tools/shots.cjs` HUD picture and a menu picture compared by eye before and after: the same. **One Broadcast determinism run failed** ("the recorded match did not finish (state menu)") on the key-handler build and then passed on 4 reruns with the same fingerprint (`1061da7f`, 13,161 ticks); v8.24 had one like it. Cause unknown, so treat it as an intermittent hang until it is explained. **Not done:** any hand-play.
+
 ## v8.24.0: `main.js` split begun, no behaviour change (2026-12-15)
 - **Safety net (roadmap item 5):** `tools/fingerprints.cjs` plays 14 seeded scenarios (Quick and Broadcast, bat and bowl first, a hard chase, a lefties match, two scripted-key runs, a DRS review, a sim, a series match, bat and bowl nets, a challenge) and compares with `tools/fingerprints.json`. `tools/balancecheck.cjs` compares seeds 3 and 11 (Medium, 30 matches) with `tools/balance-reference.json`. Both were recorded on the v8.23 build.
 - **`tick()` split in place** into 11 named phases (about 40 lines left in `tick`).
