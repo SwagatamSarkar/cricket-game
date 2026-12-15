@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { STATES, TRANSITIONS, canChange } from '../src/states.js';
 
 test('every target in the table is a known state', () => {
@@ -34,8 +34,12 @@ test('when you bat there is no picking or aiming', () => {
   assert.equal(canChange('intro', 'pick', { userBatting: true }), false);
 });
 
-test('main.js changes state only through setState', () => {
-  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  const direct = src.split('\n').filter((l) => /(^|[^\w.'])state = [^=]/.test(l) && !/^let state = |state = to;|state=' \+/.test(l.trim()));
-  assert.deepEqual(direct, []);
+test('main.js and every file under src/game changes state only through setState', () => {
+  const dir = new URL('../src/game/', import.meta.url);
+  const files = [new URL('../src/main.js', import.meta.url), ...readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => new URL(f, dir))];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    const direct = src.split('\n').filter((l) => /(^|[^\w.'])state = [^=]/.test(l) && !/^let state = |state = to;|state=' \+/.test(l.trim()));
+    assert.deepEqual(direct, [], String(f));
+  }
 });

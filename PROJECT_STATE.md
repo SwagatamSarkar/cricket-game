@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.23.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.24.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -14,6 +14,8 @@
 ## Architecture
 | File | Responsibility |
 | --- | --- |
+| `src/input.js` | **v8.24, pure.** `DEFAULT_KEYS` (key to action), `actionOf`, `slotOf`, `heldKeyOf` (Broadcast swaps left and right), `lineStep`. The key handlers in `main.js` ask for actions, not letters. Menu, tutorial and the review prompt keep their own key tables. |
+| `src/game/hud.js` | **v8.24.** The element table `hud`, `$`, colour helpers, and `createHudControl`: banner, timing line, lower-third strips, commentary ticker. Score, cards and the chase line (`renderScore`, `renderCards`, `chaseLine`) are still in `main.js` (about 25 shared variables; deferred to v8.25). |
 | `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
 | `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
 | `src/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/main.js`; the screen is in `src/ui.js`. |
@@ -114,7 +116,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.23 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu; v8.23: shot audit, lofted carry, short-ball menace, costlier poor release | Shipped (hand-play still owed for parts) |
+| v1 to v8.24 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu; v8.23: shot audit, lofted carry, short-ball menace, costlier poor release; v8.24: `main.js` split begun (fingerprints, `tick()` phases, input map, HUD module) | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -139,7 +141,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 2 | Bowling check: fix `tools/balance.cjs`, then vary release apart from line and length. Its "tight" plan sends meter position 0.0, which grades as a poor release (the sweet spot is 0.72) | 0.25 | | Two seeds show what each contributes; Sego decides whether to retune |
 | 3 | Record Sego's boundary rate | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
 | 4 | Volume slider | 0.25 | | Level is saved; mute still works |
-| 5 | Seeded fingerprint set | 0.25 | | Several seeds, including simmed innings, give the same result twice |
+| 5 | Seeded fingerprint set (**done v8.24**: `tools/fingerprints.cjs`, 14 scenarios) | 0.25 | | Several seeds, including simmed innings, give the same result twice |
 | 6 | Profile all 72 grounds with `tools/hitprof.cjs` | 0.25 | | Draw calls and triangles listed for each |
 | 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
 | 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
@@ -152,7 +154,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 15 | Highlights reel | 1.25 | 10 | Plays the key balls after a match |
 | 16 | Signature buildings for about 10 grounds | 1.25 | 13 | Sego recognises them |
 | 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
-| 18 | Input action map (first split of `main.js`) | 1 | 5 | Same fingerprints; all keys go through the map |
+| 18 | Input action map (**done v8.24**: `src/input.js`; the handlers still live in `main.js`) | 1 | 5 | Same fingerprints; all keys go through the map |
 | 19 | Touch controls for phones (the minimal part of v11) | 1.75 | 18 | A full match on a real phone in landscape; HUD and menus fit at 844 by 390 |
 | 20 | Hard balance | 2 | 2, 3, 14 | Better timing and bowling clearly pay |
 | 21 | Tournament (championship mode, below) | 2 | | A season finishes and is saved |
