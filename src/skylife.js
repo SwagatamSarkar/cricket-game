@@ -53,7 +53,7 @@ export function createSkyLife(plan, venueId) {
     o.position.set(x, 0, z); o.rotation.y = Math.atan2(-x, -z); o.scale.setScalar(l.scale); o.updateMatrix(); return o.matrix.clone();
   });
   if (boats.length) {
-    const HULL = { sail: [[1, 0.16, 0.28, 0xf2f2ee]], ferry: [[1, 0.2, 0.26, 0xe8e6e0], [0.5, 0.22, 0.2, 0xc8d2da]], cargo: [[1, 0.13, 0.2, 0x8a3b32], [0.16, 0.34, 0.2, 0xe2e0d8]] };
+    const HULL = { sail: [[1, 0.16, 0.28, 0x8a2f2a]], ferry: [[1, 0.2, 0.26, 0x1f4470], [0.5, 0.22, 0.2, 0xd8b23a]], cargo: [[1, 0.13, 0.2, 0x6e241c], [0.16, 0.34, 0.2, 0x3a3f46]] };
     const nH = boats.reduce((n, b) => n + HULL[b.kind].length, 0), nS = boats.filter((b) => b.kind === 'sail').length;
     hulls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), shade(basic(0xffffff)), nH);
     hulls.frustumCulled = false; group.add(hulls);
