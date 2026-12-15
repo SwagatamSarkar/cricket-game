@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Ground profile** of all 72 grounds: `docs/venue-profile-v8.29.md`.
 - **Volume slider** in Settings, 0 to 100% in steps of 5, saved in the browser. 100% is the old loudness; Sound Off and M still mute.
 - **Cards no longer overlap the timing bar** in Broadcast view (seen with the "New bowler" card at 1280x720): while you bat, the lower-left card sits higher.
 

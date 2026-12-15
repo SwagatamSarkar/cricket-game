@@ -147,7 +147,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 2 | Bowling check: fix `tools/balance.cjs`, then vary release apart from line and length. Its "tight" plan sends meter position 0.0, which grades as a poor release (the sweet spot is 0.72) | 0.25 | | Two seeds show what each contributes; Sego decides whether to retune |
 | 3 | Record Sego's boundary rate | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
 | 4 | Volume slider (**built** after v8.29, hand-play owed) | 0.25 | | Level is saved; mute still works |
-| 6 | Profile all 72 grounds with `tools/hitprof.cjs` | 0.25 | | Draw calls and triangles listed for each |
+| 6 | Profile all 72 grounds (**done**: `docs/venue-profile-v8.29.md`, `tools/groundprof.cjs`) | 0.25 | | Draw calls and triangles listed for each |
 | 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
 | 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
 | 9 | Ball tracking after bowled and lbw | 0.5 | | Path ends where the ball did; fingerprints unchanged |
