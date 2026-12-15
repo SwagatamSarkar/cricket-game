@@ -1,4 +1,4 @@
-# Prime Time Cricket v8.26.0
+# Prime Time Cricket v8.29.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; touch controls are planned)
 
@@ -68,7 +68,7 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 - **Batting and bowling with depth:** eighteen shots chosen by your keys, timing and the ball; a release meter and choice of pace, line, length and delivery when you bowl; left-handers, byes, run-outs, a powerplay and decision reviews (DRS).
 - **An AI that reads you:** batters aim at gaps, the captain sets the field for your batter, and the bowler learns which of your shots keep scoring.
 - **Modes:** International and six franchise T20 leagues, best-of-3 or 5 series, ten one-over challenges, nets practice, and a sim for the over or the innings.
-- **Look and sound:** 72 fictional grounds in 25 countries with their own stadiums and skylines, day, dusk and night, weather, Classic and Broadcast cameras, replays, TV-style cards, commentary and crowd audio. Everything is generated in code.
+- **Look and sound:** 72 fictional grounds in 25 countries with their own stadiums and skylines, day, dusk and night, weather, birds, boats, aircraft and road traffic, players with their own stances and kit, Classic and Broadcast cameras, replays, TV-style venue and line-up cards, commentary and crowd audio. Everything is generated in code.
 - **Reproducible:** every match is seeded and logged (`?seed=N`; `?replay=last` plays the last match back exactly).
 
 Per-version detail is in `CHANGELOG.md`; the architecture is in `PROJECT_STATE.md`.
