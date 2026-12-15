@@ -276,8 +276,19 @@ export function buildPavilion(root, { angle, r, groundY = 0, brickHex = 0x9c4a3a
   for (const sx of [-1, 1]) { g.add(box(3.4, 7.6, 3.4, brick, sx * 15.8, 1.0, 0.2), box(3.8, 0.4, 3.8, stone, sx * 15.8, 8.4, 0.2)); const cap = new THREE.Mesh(new THREE.ConeGeometry(2.7, 3.4, 4), slate); cap.rotation.y = Math.PI / 4; cap.position.set(sx * 15.8, 8.8 + 1.7, 0.2); cap.castShadow = true; g.add(cap); }
   g.add(cyl(0.07, 0.09, 6.5, 5, white, 0, 10.8, 0.9));
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.3), new THREE.MeshLambertMaterial({ color: 0xc8202b, side: THREE.DoubleSide })); flag.position.set(1.2, 16.4, 0.9); g.add(flag);
+  g.add(buntingString(-15.8, 15.8, 8.3, 7.1, -4.7)); // v8.28: pennants strung between the end turrets, in front of the balcony
   root.add(g);
   return { group: g, windows: [glass] };
+}
+/** v8.28: a string of small pennants hanging in a shallow curve from (x0, yTop) to (x1, yTop), sagging to yLow in the middle; one mesh with vertex colours. */
+function buntingString(x0, x1, yTop, yLow, z, n = 38) {
+  const cols = [0xc8202b, 0xf5f2ea, 0xe0b040, 0x2d62a8], pos = [], col = [], c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n, x = x0 + (x1 - x0) * u, y = yTop - (yTop - yLow) * Math.sin(u * Math.PI), w = 0.32;
+    pos.push(x - w, y, z, x + w, y, z, x, y - 0.75, z + 0.05); c.setHex(cols[i % cols.length]); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 }
 
 /** Kolkata: a long colonnaded club house with small domed kiosks, and an old clock tower behind the stand. */

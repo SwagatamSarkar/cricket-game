@@ -721,7 +721,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   }
   setTime('day');
 
-  function update(dt, camera) {
+  function update(dt, camera, reducedMotion = false) {
     U.uTime.value += dt;
     updateRain(dt, camera);
     if (exciteHold > 0) exciteHold -= dt; else exciteTarget = Math.max(0, exciteTarget - dt * 0.5);
@@ -736,7 +736,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       if (c.position.x > 300) c.position.x = -300;
     }
     ledTex.offset.x += dt * 0.012;
-    if (skylife) skylife.update(dt);
+    if (skylife) { skylife.setReduced(reducedMotion); skylife.update(dt); }
 
     // confetti physics
     let any = false;
@@ -763,7 +763,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   }
 
   return {
-    root, update, setTime, setWeather, setReducedMotion(r) { if (skylife) skylife.setReduced(r); }, setCrowdColors, setScreen, flashScreen, celebrate, excite, wave,
+    root, update, setTime, setWeather, setCrowdColors, setScreen, flashScreen, celebrate, excite, wave,
     get mode() { return mode; }, get weather() { return weatherId; }, get spectators() { return NS; }, uniforms: U,
     setConfettiPalette(p) { palette = p; },
     dispose() {

@@ -96,6 +96,9 @@ import { keeperStance, keeperZ, pullInSlip, stumpFactor, byeFactor } from './kee
 import { settleDelivery, byeOutcome, legByeOutcome, legByeRuns, legByeDeflection, byeDeflection, extraText } from './extras.js';
 import { weatherReport } from './weatherreport.js';
 import { menuOrbit } from './matchday.js';
+import { applySway } from './game/sway.js';
+import { lineupHtml, venueHtml } from './game/introview.js';
+import { lineupCard, venueFlash } from './introcards.js';
 import { introCamera, outroCamera, outroShowFor, introStage, INTRO_DURATION, HOME_POS, HOME_LOOK } from './cutscene.js';
 import {
   BALL_R, BAT_Z, BOWL_Z, CONTACT_Z, CONTACT_HALF, BOUNDARY,
@@ -146,7 +149,7 @@ const flatLook = /[?&]flat\b/.test(location.search); // v8.10: ?flat turns off e
 const post = createPost(renderer, scene, camera);
 post.setOn(!flatLook && QUALITY[tier].post !== false);
 // One place that draws a frame: through the post chain when it is on, straight to the canvas otherwise.
-function drawScene() { if (post.on) post.render(); else renderer.render(scene, camera); }
+function drawScene() { const undo = applySway(camera, simNow(), visualCam() === 'broadcast' && cfg.motion !== 'reduced' && !dbg.noRender); if (post.on) post.render(); else renderer.render(scene, camera); undo(); } // v8.28: a tiny Broadcast sway, undone after the draw
 const CAM_HOME = new THREE.Vector3(...HOME_POS);
 camera.position.set(38, 13, 40);
 
@@ -1301,19 +1304,12 @@ function fillIntro() {
     if (curBowler) cards.push(one(bowlerIntroCard({ name: curBowler.short, type: curBowler.type, bowl: curBowler.bowl, specialty: giftText(bowlerGifts(curBowler)) }), 'Opening bowler'));
     $('bcards').innerHTML = cards.join('');
   }
-  const bp = battingRoster.players;
-  const star = bp.reduce((m, p) => (p.bat > m.bat ? p : m), bp[0]);
-  const atk = bowlingRoster.attack;
-  const head = (team, role) => `<div class="h"><img src="${flagDataURL(team.id)}" alt="" /><div><div class="role">${role}</div><b>${team.name}</b></div></div><div class="st">${starsFor(team)}</div>`;
   const A = $('tcardA'), B = $('tcardB');
   A.style.setProperty('--c', vivid(battingTeam));
   B.style.setProperty('--c', vivid(fieldingTeam));
-  A.innerHTML = head(battingTeam, 'BATTING') +
-    `<div class="ln"><span>Star batter</span> ${star.name} · BAT ${star.bat}</div>` +
-    `<div class="ln"><span>Openers</span> ${bp[0].short} &amp; ${bp[1].short}</div>`;
-  B.innerHTML = head(fieldingTeam, 'BOWLING') +
-    `<div class="ln"><span>Spearhead</span> ${atk[0].name} · BWL ${atk[0].bowl}</div>` +
-    `<div class="ln"><span>Attack</span> ${atk.slice(1, 4).map((p) => p.short).join(', ')}</div>`;
+  A.innerHTML = lineupHtml(lineupCard(battingRoster, { role: 'BATTING' }), battingTeam, flagDataURL(battingTeam.id), starsFor(battingTeam)); // v8.28: TV line-up cards
+  B.innerHTML = lineupHtml(lineupCard(bowlingRoster, { role: 'BOWLING' }), fieldingTeam, flagDataURL(fieldingTeam.id), starsFor(fieldingTeam));
+  $('vcard').innerHTML = gfxOn() ? venueHtml(venueFlash(venueById(loadedVenue))) : ''; // off with the Broadcast graphics setting
 }
 function beginIntro() {
   fillIntro();
@@ -3159,8 +3155,7 @@ function stepBallReplay(rdt, draw) {
   camera.fov = h < 60 ? lensFov(camera.aspect, h) : fovForAspect(camera.aspect, h);
   camera.updateProjectionMatrix();
   camera.position.copy(br.pos); camera.lookAt(br.look);
-  stadium.setReducedMotion(cfg.motion === 'reduced');
-  stadium.update(rdt, camera);
+  stadium.update(rdt, camera, cfg.motion === 'reduced');
   drawScene();
 }
 
@@ -3460,8 +3455,7 @@ function renderFrame(now, dt, rawDt, fo, doRender) {
   pendingVisDt += dt; pendingRawDt += rawDt;
   if (!dbg.noRender && doRender) {
     updateCrowd(pendingVisDt);
-    stadium.setReducedMotion(cfg.motion === 'reduced');
-    stadium.update(pendingVisDt, camera);
+    stadium.update(pendingVisDt, camera, cfg.motion === 'reduced');
     fxr.update(pendingRawDt, camera, fo ? fo.flash : 0);
     pendingVisDt = 0; pendingRawDt = 0;
     // camera shake and punch ride on top of the camera for this frame only, so they never feed back into its easing
