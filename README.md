@@ -1,6 +1,6 @@
 # Prime Time Cricket v8.21.0
 
-**Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; no touch until v11)
+**Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; touch controls are planned)
 
 A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
 
@@ -96,7 +96,7 @@ The build uses relative paths (`vite.config.js`, `base: './'`), so it runs from 
 2. In the repo: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
 3. Each push to `main` runs the tests, builds and publishes to `https://<you>.github.io/prime-time-cricket/` (this repo: https://swagatamsarkar.github.io/prime-time-cricket/). You can also run it by hand from the Actions tab.
 
-**Keyboard only:** there is no touch input until v11, so the shared page needs a keyboard (phones and tablets cannot play it yet). Open the built `dist/index.html` from a web server, not by double-clicking it (browsers block module scripts on `file://`).
+**Keyboard only:** there is no touch input yet (it is on the roadmap), so the shared page needs a keyboard (phones and tablets cannot play it yet). Open the built `dist/index.html` from a web server, not by double-clicking it (browsers block module scripts on `file://`).
 
 ## Credits and licences
 

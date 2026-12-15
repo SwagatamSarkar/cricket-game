@@ -2,7 +2,7 @@
 
 **Current version:** v8.21.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
-**Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; iPhone and iPad are planned (phases v11 to v13).
+**Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
 ## How to resume in a fresh context
@@ -102,11 +102,11 @@ v5 design decisions:
 - **Record** is one JSON object under `cricket-record-v5` (played/won/lost/tied, streak, best score per match length, results by difficulty, last 10 matches). `normalizeRecord` accepts corrupt storage; pre-v5 `cricket-best-N` keys seed a fresh record only.
 
 ## Known gaps
-- Hard AI boundary share about 23 to 26% against the 15 to 20% target (measured 2026-12-12, two seeds); due in v9.5.
+- Hard AI boundary share about 23 to 26% against the old 15 to 20% target (measured 2026-12-12, two seeds); due in item 20.
 - The chasing AI does not visibly slog at the end.
 - Balance, feel and most looks are only approved by Sego's hand-play; bots cannot do it. Audio mix is untuned.
 - Frame rate: one short M2 reading (Kolkata, Standard, 60 fps).
-- Keyboard only until v11. Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
+- Keyboard only until touch controls (item 19). Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
 - New batters pop in (no walk-on). Partnership length is not modelled.
 - The Cricsheet data licence was not verified: do not ship real-player data without checking.
 
@@ -117,41 +117,67 @@ v5 design decisions:
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
-| v10 | Modes and input | Deferred |
-| v11 to v13 | Touch, iOS web app, native iOS | Deferred until desktop play is mature |
+| v10 | Modes and input | Partly in "Next items" |
+| v11 to v13 | Touch, iOS web app, native iOS | Minimal touch pulled forward (item 19); the rest later |
 
-**Balance targets Sego approved:** boundaries about 15 to 20% of legal balls for both sides; bowling second is not a guaranteed win, but good bowling must visibly change momentum.
+**Balance targets Sego approved:** boundaries at Sego's own rate per legal ball, for both sides (Medium feels about right to him; 2026-12-14, replaces 15 to 20%; not yet recorded, item 3); bowling second is not a guaranteed win, but good bowling must visibly change momentum.
 
 #### Where the plan comes from
 The order below was built from several outside reviews on 2026-12-12 and confirmed by Sego. Every suggestion, what was checked in the code, and where each one went: `docs/reviews/2026-12-12-outside-reviews.md`. Read the matching part when you start an item.
 
-#### Next items by cost and priority (reordered 2026-12-13: cheapest first, at Sego's request)
-Cost is in working sessions (estimates). Ask scope questions before each item. Sorted by cost (Sego, 2026-12-13); graphics first only where costs are equal.
+#### Next items (approved by Sego, 2026-12-14)
+Focus: first a game Sego enjoys, then sharing it with friends and family (who play on phones too) for feedback. Within each stage the order is cheapest first, except where one item needs another, and touch controls, which Sego pulled forward to follow item 17. Cost is in working sessions (estimates). Ask scope questions before each item.
 
-**v8.21** renamed the game to Prime Time Cricket (no gameplay change). The order below is due to be redone (cheapest first, not yet drafted). **v8.20:** sim the over or innings, and someone takes the keeper's throws (both hand-played: fine), and overthrows are thrown back (not hand-played). **Next (Sego, 2026-12-13): a cheaper stadium and backdrop upgrade for all venues, from outside prompts he will provide.** **v8.19** (not hand-played): series mode with a save code, and a taken ball stays in the hands. **v8.18** (not hand-played): play-note fixes (byes and leg byes run, the walk back after a dot, the keeper's take, a 9 s intro) and the all-rights-reserved licence. **v8.17** (not hand-played): ten one-over challenges. **v8.16** (not hand-played): the deploy gate and Node 24 actions; timing in milliseconds on every hit, with suited shots after a poor one. **v8.15** (two-tier grounds, far cut scenes, ready card, pitch wear off) was hand-played on 2026-12-13: fine.
+**Stage 1: enjoyable for Sego, then playable on phones**
 
-| # | Item | Done when | Cost |
-| --- | --- | --- | --- |
-| 6 | **Hand-built detail for about 10 recognisable grounds** (finish Kolkata first; then Melbourne, Sydney, Mumbai, Ahmedabad, Galle, Durham, Dharamsala); signature types for open grounds; three-ridge banding; boats, birds, ring road | checked with `L` per batch | about 0.5 per batch |
-| 7 | **A bowler that learns you**: the AI records what each plan concedes and takes, and uses the better ones more (sim-affecting: sim time, seeded, `V8OFF=`, replays must match) | repeating one scoring shot gets noticeably harder | 1 to 1.5 |
-| 8 | **Input action map** (first move out of `main.js`) | keys go through one map | 1 |
-| 9 | **Player figures** (Sego, 2026-12-13: improve them): contact sheet at real Broadcast size, `?toon` outline A/B, then animation and kit detail | Sego prefers the new look on the M2 | 1 to 2 |
-| 10 | **Share links and a daily seed**; rain with a simplified DLS target |  | 1 to 2 |
-| 11 | **Skill reward curve and Hard balance**: add a timing-skill and line-and-length sweep to `tools/balance.cjs`, then tune Hard with the learning bowler in place | better timing and better bowling clearly pay; AI and test-bot edge rates on Hard are close (about 3 to 5%); Medium AI boundaries 15 to 20%; a steep chase costs wickets | 1.25 to 2.75 |
-| 12 | **Gamepad**, then a minimal touch mode (needs the action map) | both can play a match | 1 to 2 |
-| 13 | **v9 replays and match story**: highlights, DRS tracking and pitch map after wickets and boundaries, worm and Manhattan charts, catch difficulty tags |  | 2 to 2.5 |
-| 14 | **v9.9 High tier**: VSM shadows, 4x MSAA or SMAA, ambient occlusion, depth of field, kit reflections, higher-resolution textures, performance fallbacks | High differs from Standard and holds 60 fps | 2 to 4 |
-| 15 | Picks from the idea backlog, then **v10** to **v13** |  | large |
+| # | Item | Cost | Needs | Done when |
+|---|---|---|---|---|
+| 1 | Hand-play catch-up (Sego's time, plus small fixes) | 0.25 | | Series, save code, byes, challenges, overthrow, franchise leagues, newer grounds, commentary ticker and crowd audio each marked fine or noted |
+| 2 | Bowling check: fix `tools/balance.cjs`, then vary release apart from line and length. Its "tight" plan sends meter position 0.0, which grades as a poor release (the sweet spot is 0.72) | 0.25 | | Two seeds show what each contributes; Sego decides whether to retune |
+| 3 | Record Sego's boundary rate | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
+| 4 | Volume slider | 0.25 | | Level is saved; mute still works |
+| 5 | Seeded fingerprint set | 0.25 | | Several seeds, including simmed innings, give the same result twice |
+| 6 | Profile all 72 grounds with `tools/hitprof.cjs` | 0.25 | | Draw calls and triangles listed for each |
+| 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
+| 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
+| 9 | Ball tracking after bowled and lbw | 0.5 | | Path ends where the ball did; fingerprints unchanged |
+| 10 | More replay angles | 0.5 | | Fingerprints unchanged |
+| 11 | Richer crowd audio | 0.75 | 1 | Sego prefers it |
+| 12 | Nets drills with targets | 0.75 | | Pass or fail is saved |
+| 13 | Dress the 40 single-ring grounds (to be revised if Sego sends stadium prompts) | 1 | 6 | Each looks distinct; frame rate holds on the M2 |
+| 14 | A bowler that learns you | 1.25 | 5 | Repeating one scoring shot gets harder; replays match |
+| 15 | Highlights reel | 1.25 | 10 | Plays the key balls after a match |
+| 16 | Signature buildings for about 10 grounds | 1.25 | 13 | Sego recognises them |
+| 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
+| 18 | Input action map (first split of `main.js`) | 1 | 5 | Same fingerprints; all keys go through the map |
+| 19 | Touch controls for phones (the minimal part of v11) | 1.75 | 18 | A full match on a real phone in landscape; HUD and menus fit at 844 by 390 |
+| 20 | Hard balance | 2 | 2, 3, 14 | Better timing and bowling clearly pay |
+| 21 | Tournament (championship mode, below) | 2 | | A season finishes and is saved |
+| 22 | High quality tier | 3 | | Looks different from Standard and holds 60 fps |
+| 23 | Career with unlocks | 3 | 21 | Progress survives a reload |
 
-**Upcoming, not yet scheduled: Championship mode** (Sego, 2026-12-13: later, after series mode). A league's teams in a round robin and final, with a points table, net run rate and progress saved between matches; matches you do not play are worked out from team strength. About 1.5 to 2.5 sessions. Career stats, records and trophies stay in v10.
+**Stage 2: share with friends and family**
 
-**Tidy-up, done alongside other work (no release of its own):** move new logic out of `main.js` when it is touched (about 4,000 lines); drop `V8OFF` switches that are no longer used for comparison; (the tests were renamed and Three.js split into its own file in v8.20).
+| # | Item | Cost | Needs | Done when |
+|---|---|---|---|---|
+| 24 | A short "how to play and send feedback" note | 0.25 | | A friend can play and send a note without help |
+| 25 | Colour-blind cues | 0.5 | | Charts and release meter readable without colour |
+| 26 | Daily seed | 0.5 | | Same date and version give the same setup |
+| 27 | Share links | 0.5 | 26 | A link opens the same teams, ground and seed |
 
-Done earlier: the safety net, "ready to share", the shared depth polish (hand-played, fine, 2026-12-13).
+**When wanted:** gamepad (1, after 18); key remapping (0.75, after 18; the help panel shows the chosen keys); bottom score strip (0.75; reopens "keep the current HUD"); online play (6 or more; needs a server).
+
+**Splitting `main.js`:** one area at a time, just before a feature that changes it: HUD (1), camera and replay (1), screen flows (1), delivery (1), then fielding and physics (1.5, after delivery). Behaviour must not change: the item 5 fingerprints are the same before and after, plus screenshots and the smoke run.
+
+**Dropped or merged:** pause on phones (done: the game pauses when the tab is hidden); crash reporting (the bug report covers it, and sending automatically would break "nothing is sent"); recorded commentary (no third-party file ships, and it needs recordings and licences); Quaternius models (Sego, 2026-12-14: found they added little).
+
+**Selling: parked** (Sego, 2026-12-14; come back to it later). Legal review of team names, flags, franchise names that echo real ones and the game's own name; asset and library licences; making the repo private (on GitHub Free that takes the Pages site down; with Pro the site stays public); privacy page; Electron for Steam; Capacitor and the App Store.
+
+**Championship mode** (item 21; Sego, 2026-12-13): a league's teams in a round robin and final, with a points table, net run rate and progress saved between matches; matches you do not play are worked out from team strength. Career stats, records and trophies are item 23.
 
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
 
-**`main.js`:** no refactor release. When touched, move code out in this order of safety: HUD and cards, camera rigs, input action map (needed before gamepad or touch), match flow.
+**Tidy-up, alongside other work:** drop `V8OFF` switches that are no longer used for comparison.
 
 #### Idea backlog from the outside reviews (unscheduled; Sego picks)
 - **Best value:** share links and a daily seed (a seed is only comparable within one version); gamepad, then a minimal tap-and-swipe touch mode (would come before v11)
@@ -186,7 +212,7 @@ Done earlier: the safety net, "ready to share", the shared depth polish (hand-pl
 - [ ] Menu: favourites, map pins, ground profile with live conditions; pitch map length bands
 
 #### Deferred on purpose
-Multiplayer, career and tournaments (v10), mobile and iOS (v11 to v13), large animation asset replacement.
+Selling (parked), the iOS web and native apps (v12, v13), large animation asset replacement.
 
 #### Rules for every release (adapted from the outside review)
 1. Read `HANDOFF.md`, this file, the CHANGELOG and the module you will change first. Do not assume a feature is missing; improve what exists. No rewrites of working systems.
