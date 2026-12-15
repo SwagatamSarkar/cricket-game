@@ -399,7 +399,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     const cut = dressed.cut;
     if (cut) {
       const deg = (cut.a * 180) / Math.PI;
-      if (profile.sig === 'pavilion') buildPavilion(root, { angle: deg, r: R0 + 0.7 });
+      if (profile.sig === 'pavilion') buildPavilion(root, { angle: deg, r: R0 + 0.7, ...(profile.sigColor ? { brickHex: profile.sigColor } : {}) });
       else if (profile.sig === 'clock-tower') { buildClubhouse(root, { angle: deg, r: R0 + 0.7 }); buildClockTower(root, { angle: deg, r: layout.outerR + 1.5 }); }
     }
     dressForeground(root, { boundary, profile, shape, avoid: [-Math.PI / 2, Math.PI / 2] });

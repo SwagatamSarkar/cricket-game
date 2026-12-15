@@ -4,6 +4,7 @@
 // the meshes.
 import { VENUES } from './venues.js';
 import { shapeFor } from './stadiumshape.js';
+import { roofTint } from './depth.js';
 
 const DEG = Math.PI / 180;
 
@@ -28,22 +29,60 @@ export const PROFILES = {
     sightFrame: 0x3a2f24,
   },
 };
-const DERIVED_STANDS = { large: 10, huge: 12 };
+// v8.15 gave every roofed large or huge ground the same numbers; v8.27 varies them from the venue itself. Each value is picked inside the
+// range below by a hash of the venue id (so the same ground always gets the same bowl) and is the same on every machine. Ranges are narrow
+// so none looks broken. A bowl of fewer than MIN_ROWS rows (the "low" bowl) has no room for two tiers and keeps the single ring.
+//   stands       medium 6 to 8, large 8 to 10, huge 11 to 12
+//   gapDeg       3.2 to 4.6      lowerShare 0.43 to 0.52      overhang 2.2 to 3.0      concourseH 2.2 to 2.7
+//   standOffset  -2 to 2 degrees (turns the whole ring a little; a stand still faces the main camera)
+//   roofRibs     ribs per full circle, 36 to 56 (the roof spreads them over the stands it covers)
+export const STAND_BAND = { medium: [6, 8], large: [8, 10], huge: [11, 12] };
+export const MIN_ROWS = 7;
+export const DERIVED_RANGES = {
+  gapDeg: [3.2, 4.6], lowerShare: [0.43, 0.52], overhang: [2.2, 3.0], concourseH: [2.2, 2.7], standOffset: [-2, 2], roofRibs: [36, 56],
+};
+function hash01(id, salt) { // FNV-1a over the id and a salt, as a number in [0, 1)
+  let h = 2166136261;
+  for (const c of `${salt}:${id}`) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+const pick = (id, salt, [lo, hi]) => lo + (hi - lo) * hash01(id, salt);
+const rnd2 = (v) => Math.round(v * 100) / 100;
+/** Blend two 0xRRGGBB colours: t = 0 gives a, 1 gives b. */
+export function mixHex(a, b, t) {
+  const ch = (sh) => Math.round(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+const darken = (c, t) => mixHex(c, 0x000000, t);
 
-/** v8.15: the profile a roofed large or huge ground gets from its own stadium entry, or null. Its roof keeps the venue's kind and arc. */
+/**
+ * v8.15, varied in v8.27: the profile a roofed medium, large or huge ground gets from its own stadium entry, or null. The roof keeps the
+ * venue's kind and arc; the numbers come from a hash of its id; the structure colours are the stock greys tinted toward the venue's own
+ * bowl, roof (with the same per-ground tint the single ring uses) and accent colours; a few grounds get a signature building (a pavilion
+ * where the stadium or its brick says so, a clock tower where the skyline has one).
+ */
 export function derivedProfile(venue) {
-  const stands = venue && DERIVED_STANDS[venue.stadium.capacity];
-  if (!stands) return null;
+  const band = venue && STAND_BAND[venue.stadium.capacity];
+  if (!band) return null;
   const shape = shapeFor(venue.stadium);
-  if (shape.roof === 'none') return null;
+  if (shape.roof === 'none' || shape.rows < MIN_ROWS) return null;
+  const id = venue.id, R = DERIVED_RANGES;
+  const stands = band[0] + Math.floor(hash01(id, 'stands') * (band[1] - band[0] + 1));
+  const roofColor = roofTint(id, shape.roofColor);
+  const wantsPavilion = shape.extra === 'pavilion' || venue.stadium.feature === 'red-brick';
+  const wantsClock = ((venue.skyline && venue.skyline.landmarks) || []).includes('clock-tower');
+  const sig = wantsPavilion ? 'pavilion' : wantsClock ? 'clock-tower' : null;
   return {
-    sig: null, stands, gapDeg: 3.8, standOffset: 0,
-    lowerShare: 0.47, overhang: 2.6, concourseH: 2.4,
-    roofStyle: shape.roof === 'sails' || shape.roof === 'ring' ? shape.roof : 'truss', roofRibs: 44, roofArc: shape.arc,
+    sig, ...(sig ? { sigAngle: hash01(id, 'sig') < 0.5 ? -130 : -55, sigHalf: 17, sigColor: sig === 'pavilion' ? mixHex(0x9c4a3a, shape.bowlColor, 0.35) : null } : {}),
+    stands, gapDeg: rnd2(pick(id, 'gap', R.gapDeg)), standOffset: rnd2(pick(id, 'off', R.standOffset)),
+    lowerShare: rnd2(pick(id, 'lower', R.lowerShare)), overhang: rnd2(pick(id, 'over', R.overhang)), concourseH: rnd2(pick(id, 'conc', R.concourseH)),
+    roofStyle: shape.roof === 'sails' || shape.roof === 'ring' ? shape.roof : 'truss', roofRibs: Math.round(pick(id, 'ribs', R.roofRibs)), roofArc: shape.arc,
     backShade: true,                             // the top rows under the roof sit in shade, as on the single ring (v8.14)
-    trim: 0xc4bfb2, wall: 0x45423d, step: 0xa9a49a,
+    trim: mixHex(0xc4bfb2, roofColor, 0.4), wall: mixHex(0x45423d, darken(shape.bowlColor, 0.55), 0.35),
+    step: mixHex(0xa9a49a, shape.bowlColor, 0.3), ...(sig ? { backWall: mixHex(0x7a6a5a, shape.bowlColor, 0.4) } : {}),
     dugouts: true, cameraTowers: 2, cushions: shape.accent,
-    sightFrame: 0x2e343c,
+    sightFrame: mixHex(0x2e343c, shape.accent, 0.3),
   };
 }
 export const profileFor = (id) => PROFILES[id] || derivedProfile(VENUES.find((v) => v.id === id));
