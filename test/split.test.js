@@ -1,0 +1,40 @@
+// v8.25: guards for the main.js split (docs/plans/v8.24-split-main.md). The rules come from the outside review of 2026-12-15:
+// dependencies run one way (nothing imports main.js), only view and input files in src/game touch the page, and main.js only shrinks.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+
+const SRC = new URL('../src/', import.meta.url);
+const GAME = new URL('../src/game/', import.meta.url);
+const jsIn = (dir) => readdirSync(dir).filter((f) => f.endsWith('.js'));
+const code = (text) => text.split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/.*$/, '')).join('\n'); // drop whole-line and trailing comments
+
+test('no module imports main.js', () => {
+  for (const [dir, files] of [[SRC, jsIn(SRC)], [GAME, jsIn(GAME)]]) {
+    for (const f of files) {
+      const src = readFileSync(new URL(f, dir), 'utf8');
+      assert.doesNotMatch(src, /from\s+['"](\.\.?\/)+main\.js['"]/, `${f} imports main.js`);
+    }
+  }
+});
+
+// The page-touching files in src/game: the HUD, the score and cards, and the key handlers. Add a file here only if it must read or write the page.
+const VIEW_FILES = new Set(['hud.js', 'hudscore.js', 'keys.js']);
+test('files in src/game that are not view or input code never touch the page', () => {
+  for (const f of jsIn(GAME).filter((x) => !VIEW_FILES.has(x))) {
+    const body = code(readFileSync(new URL(f, GAME), 'utf8'));
+    assert.doesNotMatch(body, /\b(document|window|localStorage|navigator)\b/, `${f} touches the page`);
+  }
+});
+
+test('every file in VIEW_FILES exists (a rename must update the list)', () => {
+  const have = new Set(jsIn(GAME));
+  for (const f of VIEW_FILES) assert.ok(have.has(f), f);
+});
+
+// A ratchet, not a target: lower the ceiling whenever a release moves code out. The review's goal is under 500 lines.
+const MAIN_MAX_LINES = 4167;
+test('main.js does not grow', () => {
+  const n = readFileSync(new URL('main.js', SRC), 'utf8').split('\n').length;
+  assert.ok(n <= MAIN_MAX_LINES, `main.js has ${n} lines, ceiling ${MAIN_MAX_LINES}`);
+});

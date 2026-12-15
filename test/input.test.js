@@ -42,13 +42,12 @@ test('the table is frozen and every action name is a word', () => {
   for (const v of Object.values(DEFAULT_KEYS)) assert.match(v, /^[a-zA-Z0-9]+$/);
 });
 
-test('main.js reads keys only through the map (no raw key letters in the key handlers)', () => {
-  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  const i = src.indexOf("window.addEventListener('keydown', (e) => {\n  const a = actionOf(e.key)");
-  const j = src.indexOf("// Browsers only allow audio after a user gesture");
-  assert.ok(i > 0 && j > i, 'key handlers not found');
-  const body = src.slice(i, j);
-  const raw = body.split('\n').filter((l) => /\bk === '|\bk >= '|\bk <= '/.test(l));
+test('the key handlers (src/game/keys.js) read keys only through the map (no raw key letters)', () => {
+  const src = readFileSync(new URL('../src/game/keys.js', import.meta.url), 'utf8');
+  const i = src.indexOf("window.addEventListener('keydown'");
+  assert.ok(i > 0 && src.indexOf("window.addEventListener('keyup'") > i, 'key handlers not found');
+  const raw = src.slice(i).split('\n').filter((l) => /\bk === '|\bk >= '|\bk <= '/.test(l));
   // drsKey and the menu, tutorial and help screens keep their own key tables; nothing in the two handlers may compare raw letters
   assert.deepEqual(raw, []);
+  assert.ok(/actionOf\(e\.key\)/.test(src));
 });

@@ -17,7 +17,7 @@ import { deliveryRating, batterHint } from './bowlfeedback.js';
 import { NetCoach, hintsEnabled } from './nethints.js';
 import { classifyShot, poseOf, SHOT_LABEL } from './shots.js';
 import { resultTime, runupScale, CAMERA_SETTLE_MAX, CAMERA_SETTLE_DIST, normalizePace } from './pacing.js';
-import { INTENT_LABEL, normalizeIntent, stepIntent, applyIntent } from './intent.js';
+import { INTENT_LABEL, normalizeIntent, applyIntent } from './intent.js';
 import { gapReport, radarPoint, AIM_DEG, GAP_HALF_WIDTH } from './fieldmap.js';
 import { hitsPad, lbwDecision, stumpingDecision } from './umpire.js';
 import { trackLbw, umpireLbw, trackEdge, umpireEdge, reviewResult, offerReview, aiReviews, edgeTrace, freshReviews, verdictText, normalizeDrs, FALSE_REACH } from './drs.js'; // v8.4
@@ -52,8 +52,10 @@ import { stripePlan, bandAt } from './stripes.js';
 import { profileFor } from './groundprofile.js';
 import { canFade, fadeAt, blendTimes, mixHex, normalizeFade } from './daynight.js';
 import { $, hud, css, lum, vivid, createHudControl } from './game/hud.js';
-import { actionOf, slotOf, heldKeyOf, lineStep } from './input.js';
-import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV, RUNUP_HFOV } from './broadcast.js';
+import { createPitchMap } from './game/pitchmap.js';
+import { createHudScore } from './game/hudscore.js';
+import { createKeys } from './game/keys.js';
+import { CAMERAS, normalizeCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV, RUNUP_HFOV } from './broadcast.js';
 import { FrameRing, BallRecorder, FLAG_RELEASE, FLAG_HIT, TAIL, replayStart, advance, bracket, blend, firstFlagTime, worthReplaying } from './replay.js';
 import { collectNodes, frameSize, capture as captureNodes, apply as applyNodes } from './replayrig.js';
 import { OVER_BREAK_SECONDS, lastOverEntries, overSummary, overBreakDue, breakLeft } from './overbreak.js';
@@ -693,26 +695,7 @@ const landMarker = new THREE.Group();
 }
 const spreadRing = new EllipseRing({ color: 0xffe27a, opacity: 0.7, thickness: 0.07 });
 scene.add(spreadRing.mesh);
-const pmMat = { target: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false }), dot: new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95, depthTest: false }) };
-const pitchMap = {
-  target: new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 24).rotateX(-Math.PI / 2), pmMat.target),
-  dot: new THREE.Mesh(new THREE.CircleGeometry(0.17, 20).rotateX(-Math.PI / 2), pmMat.dot),
-  line: new THREE.Mesh(new THREE.PlaneGeometry(1, 0.05).rotateX(-Math.PI / 2), pmMat.dot),
-};
-for (const m of Object.values(pitchMap)) { m.visible = false; m.renderOrder = 6; scene.add(m); }
-const PM_TONE = { great: 0x7dffa8, good: 0xd6ff7d, '': 0xffe27a, bad: 0xff8a80 };
-function showPitchMap(target, pitched, tone) {
-  const dx = pitched.x - target.x, dz = pitched.z - target.z, L = Math.hypot(dx, dz);
-  pitchMap.target.position.set(target.x, 0.05, target.z);
-  pitchMap.dot.position.set(pitched.x, 0.055, pitched.z);
-  pitchMap.line.position.set(target.x + dx / 2, 0.052, target.z + dz / 2);
-  pitchMap.line.rotation.y = -Math.atan2(dz, dx);
-  pitchMap.line.scale.x = Math.max(0.001, L);
-  pmMat.dot.color.setHex(PM_TONE[tone] ?? PM_TONE['']);
-  for (const m of Object.values(pitchMap)) m.visible = true;
-  pitchMap.line.visible = L > 0.3;
-}
-function hidePitchMap() { for (const m of Object.values(pitchMap)) m.visible = false; }
+const { showPitchMap, hidePitchMap } = createPitchMap(scene); // v8.25: src/game/pitchmap.js
 
 const fx = new FxClock();
 const fxr = createFxRender(scene, { flashEl: document.getElementById('fxflash') });
@@ -731,77 +714,15 @@ const spreadCur = { x: -1, z: -1 };
 const { showBanner, tickBanner, showTiming, showLower, clearStrips, holdLower, dropLowerQueue, say } = createHudControl({ isSimming: () => !!simming, isTutOpen: () => tutOpen, resultTime: () => resultTimeNow() }); // v8.24: src/game/hud.js
 $('ver').textContent = VERSION_LABEL;
 document.body.classList.add('in-menu');
-let lastRuns = -1;
-function renderScore() {
-  renderDrsInfo();
-  if (practiceOn) { // the nets keep no score: just a ball counter
-    hud.runs.textContent = String(deliveriesBowled);
-    hud.overs.textContent = ballsLabel(deliveriesBowled, practiceMode);
-    hud.over.innerHTML = '';
-    hud.chase.style.display = 'none';
-    stadium.setScreen({ runs: 0, wickets: 0, overs: '0.0', maxOvers: '-', over: [], chase: '' });
-    renderCards();
-    renderNets();
-    return;
-  }
-  const txt = `${innings.runs}/${innings.wickets}`;
-  if (hud.runs.textContent !== txt) {
-    hud.runs.textContent = txt;
-    if (lastRuns !== innings.runs) { hud.runs.classList.remove('bump'); void hud.runs.offsetWidth; hud.runs.classList.add('bump'); }
-  }
-  lastRuns = innings.runs;
-  const proj = gfxOn() && match && !match.isChase && !challenge ? projectedScore(innings.runs, innings.legalBalls, innings.maxOvers * innings.ballsPerOver) : 0; // v8.4: a projected total in the first innings
-  hud.overs.textContent = `Overs ${innings.oversText} / ${innings.maxOvers} · RR ${innings.runRate.toFixed(2)}${ppNow() ? ' · PP' : ''}${proj ? ` · Proj ${proj}` : ''} · ${difficultyOf(cfg.difficulty).label}`;
-  hud.stand.textContent = practiceOn || standOff() ? '' : partnershipLine(stand.current);
-  hud.over.innerHTML = '';
-  for (const label of innings.thisOver) {
-    const sp = document.createElement('span');
-    sp.textContent = label;
-    if (label === 'W') sp.className = 'w';
-    else if (label === '4') sp.className = 'b';
-    else if (label === '6') sp.className = 's';
-    hud.over.appendChild(sp);
-  }
-  const chase = chaseLine();
-  hud.chase.textContent = chase;
-  hud.chase.style.display = chase ? '' : 'none';
-  stadium.setScreen({ runs: innings.runs, wickets: innings.wickets, overs: innings.oversText, maxOvers: innings.maxOvers, over: innings.thisOver, chase: chase.toUpperCase() });
-  renderCards();
-}
+const { renderScore, renderCards, chaseLine, renderDrsInfo, resetScoreBump } = createHudScore({ // v8.25: src/game/hudscore.js (reads these at call time; never assigns them)
+  get innings() { return innings; }, get stand() { return stand; }, get order() { return order; }, get stats() { return stats; }, get stadium() { return stadium; },
+  get match() { return match; }, get challenge() { return challenge; }, get userBatting() { return userBatting; }, get tracker() { return tracker; },
+  get battingTeam() { return battingTeam; }, get battingRoster() { return battingRoster; }, get curBowler() { return curBowler; }, get curBowlerIdx() { return curBowlerIdx; },
+  get deliveriesBowled() { return deliveriesBowled; }, get practiceOn() { return practiceOn; }, get practiceMode() { return practiceMode; },
+  get drsLeft() { return drsLeft; }, get cfg() { return cfg; }, get dbg() { return dbg; },
+  liveState: () => liveState(), challengeNow: () => challengeNow(), gfxOn: () => gfxOn(), ppNow: () => ppNow(), standOff: () => standOff(), lefty: (p) => lefty(p), renderNets: () => renderNets(),
+});
 function liveState() { return { runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls }; }
-// "Target 134 · Need 20 from 12 balls · RRR 10.00" during the chase, empty otherwise.
-function chaseLine() {
-  if (challenge && match) return challengeNow().text;
-  if (!match || !match.isChase) return '';
-  const base = `Target ${match.target} · ${chaseText(match.chase(liveState()))}`;
-  if (practiceOn || match.chase(liveState()).state !== 'live') return base;
-  // v7.8: broadcast-style odds for the chasing side, plus a momentum note when the AI batters are being squeezed
-  const prob = winProbability({ target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets });
-  const sit = { chasing: true, target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets };
-  const m = momentumText({ chasingName: battingTeam.name, prob, pressure: tracker.value(sit), prevPressure: tracker.prev, bowling: !userBatting });
-  return `${base} · ${m.odds}${m.note ? ' · ' + m.note : ''}`;
-}
-function renderCards() {
-  if (!battingRoster) return;
-  const mk = (el, idx, on) => {
-    if (idx === null || idx === undefined || idx >= battingRoster.players.length) { el.style.display = 'none'; return; }
-    el.style.display = '';
-    const p = battingRoster.players[idx];
-    const st = stats.batter(idx);
-    el.className = 'pcard' + (on ? ' on' : '');
-    const sty = STYLE_LABEL[batterProfile(p).style]; // v7.9: scouting note on the AI side's batters; a tooltip on your own
-    el.title = sty;
-    el.innerHTML = `<span class="nm">${p.short}${on ? '*' : ''}<small>${(lefty(p) ? 'LHB ' : '') + (p.role === 'keeper' ? 'WK ' : '') + (userBatting ? '' : sty)}</small></span>` +
-      `<span class="sc">${st.runs}<small> (${st.balls})</small></span>`;
-  };
-  mk(hud.bat1, order.striker, true);
-  mk(hud.bat2, order.nonStriker, false);
-  if (curBowler) {
-    const st = stats.bowler(curBowlerIdx);
-    hud.bowl1.innerHTML = `<span class="nm">${curBowler.short}<small>${curBowler.type}</small></span>` +
-      `<span class="sc">${st.wickets}-${st.runs}<small> (${oversFromBalls(st.balls)})</small></span>`;
-  }
-}
 function updateButtons() {
   hud.btnMute.textContent = sound.muted ? 'Sound off' : 'Sound on';
   hud.btnTime.textContent = stadium.mode[0].toUpperCase() + stadium.mode.slice(1);
@@ -1306,7 +1227,7 @@ function startInnings(opts = {}) {
   document.body.classList.remove('free-hit');
   deliveriesBowled = 0;
   overRuns = 0; overBreakShownFor = -1; overBreakOn = false; endReady();
-  lastRuns = -1;
+  resetScoreBump();
   hud.controls.classList.remove('min');
   curBowler = null;
   nextDelivery();
@@ -2510,12 +2431,6 @@ function drsPress() {
   if (r.phase === 'prompt') { logDrs('accept'); drsFinish(r.onFieldOut); }
   else if (r.phase === 'analyse') { r.t = Math.max(r.t, DRS_T[r.kind === 'edge' ? 'edge' : 'lbw'].end * (r.reduced ? 0.55 : 1) - 1.2); }
 }
-function renderDrsInfo() {
-  const e = document.getElementById('drsinfo'); if (!e) return;
-  if (practiceOn || !match || cfg.drs === 'off' || (dbg.v8off && dbg.v8off.drs)) { e.textContent = ''; return; }
-  const dots = (n) => (n > 0 ? '●' : '○');
-  e.textContent = `Review ${dots(drsLeft.bat)} bat · ${dots(drsLeft.field)} field`;
-}
 
 const AI_PLACE_SD = { easy: 9, medium: 7, hard: 5 }; // v8.23: degrees of placement error for AI shots (see computeShot)
 function registerHit(t, ms = null) { // ms: your own timing, shown in the readout
@@ -3088,7 +3003,7 @@ let pendingVisDt = 0, pendingRawDt = 0;
 // Broadcast view and never touches the simulation (the sim is simply not stepped meanwhile). It is named `ballReplay` because
 // `replaying` already means the event-log replay.
 const recorder = new BallRecorder((size) => new FrameRing(480, size));
-let recNodes = null, recAcc = 0, autoReplayPending = false, ballReplay = null, ignoreKu = null, swallowClick = false;
+let recNodes = null, recAcc = 0, autoReplayPending = false, ballReplay = null, swallowClick = false;
 function replayNodes() {
   // v8.6: the code-made figures keep their arms, legs, shoes and joint balls in the scene (not under the root), so they are listed too;
   // without them the limbs froze in the replay (the Xbot skeleton hid this, its bones sit under the root)
@@ -4086,79 +4001,18 @@ document.addEventListener('visibilitychange', () => {
 });
 $('help').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === $('help')) { logInput('ck', '#helpX'); setHelp(false); } }); // logged as the close button
 $('helpX').addEventListener('click', () => setHelp(false));
-window.addEventListener('keydown', (e) => {
-  const a = actionOf(e.key), k = e.key.toLowerCase(); // v8.24: `a` is what the key asks for (src/input.js); `k` only goes to the tables that keep their own keys (drsKey)
-  // v7.7: while a replay plays the sim is frozen, so its keys are never logged (they would desync an event-log replay)
-  if (tutOpen) { e.preventDefault(); if (!e.repeat) { ignoreKu = e.key; tutKey(e.key); } return; } // v8.6: the cards take every key, and none of them is logged
-  if (ballReplay) { if (a === 'confirm' || a === 'back' || a === 'review') { e.preventDefault(); ignoreKu = e.key; endBallReplay(); } return; }
-  if (!e.repeat) logInput('kd', e.key);
-  if (a === 'review' && !e.repeat && !e.metaKey && !e.ctrlKey && !replaying && !paused && !helpOpen && (state === 'result' || state === 'aim' || state === 'pick')) { if (startBallReplay()) { e.preventDefault(); return; } }
-  if (!e.repeat && a === 'confirm') { if (state === 'aim') lat.mark('release', e.timeStamp); else if (userBatting && (state === 'runup' || state === 'bowling')) lat.mark('swing', e.timeStamp); }
-  if (a === 'perf' && !e.repeat && !e.metaKey && !e.ctrlKey && state !== 'menu') { setPerf(!perfOn); return; }
-  if (helpOpen && a === 'confirm') { e.preventDefault(); setHelp(false); return; }
-  if (state === 'menu' && !helpOpen && !e.repeat && !e.metaKey && !e.ctrlKey && menu.onKey(e.key)) { e.preventDefault(); return; }
-  if (paused) { // paused: only P / Esc (resume), H (controls) and M (mute) work
-    if (a === 'pause' || a === 'back') { e.preventDefault(); if (helpOpen) setHelp(false); else setPaused(false); }
-    else if (a === 'help') { e.preventDefault(); toggleHelp(); }
-    else if (a === 'mute') toggleMute();
-    return;
-  }
-  if (a === 'pause' && !e.repeat) { togglePauseKey(); return; }
-  if (a === 'charts' && !e.repeat && !e.metaKey && !e.ctrlKey && state !== 'menu') { // v8.4: G shows or hides the live charts after each ball
-    liveCharts = !liveCharts; try { window.localStorage.setItem('cricket-livecharts', liveCharts ? 'on' : 'off'); } catch {}
-    if (!liveCharts) $('liveChart').classList.remove('show'); else if (state === 'result') renderLive($('liveChart'), chartBalls);
-    return;
-  }
-  if (state === 'review' && !e.repeat && drsKey(k)) { e.preventDefault(); return; } // v8.4: R asks for the review
-  if (a === 'confirm') {
-    e.preventDefault();
-    if (e.repeat) return;
-    if (state === 'menu') menu.start(); else press();
-  }
-  if (a === 'back' && simming && !helpOpen) { haltSim(); return; }
-  if (a === 'back' && state !== 'menu' && !helpOpen) goMenu();
-  if ((a === 'simOver' || a === 'simInnings') && !e.repeat && !e.metaKey && !e.ctrlKey) requestSim(a === 'simOver' ? 'over' : 'innings');
-  if (state === 'toss' && !e.repeat) {
-    if (a === 'slot1') tossAct(toss.stage === 'call' ? 'heads' : 'bat');
-    if (a === 'slot2') tossAct(toss.stage === 'call' ? 'tails' : 'bowl');
-  }
-  if (state === 'pick' && !e.repeat) { // bowler: 1-5 picks, W/S or arrows move
-    if (slotOf(a)) pickSet(slotOf(a) - 1, true);
-    if (a === 'up' || a === 'left') pickStep(-1);
-    if (a === 'down' || a === 'right') pickStep(1);
-  }
-  if (userBatting && !e.repeat && (a === 'stepDown' || a === 'stepUp') && (state === 'runup' || state === 'bowling' || state === 'result' || state === 'pass' || state === 'hit' || state === 'run')) {
-    stance = stepIntent(stance, a === 'stepUp' ? 1 : -1); sound.ui(); updateStance();
-  }
-  if (a === 'field' && !e.repeat && userBatting) { radarOn = !radarOn; try { window.localStorage.setItem('cricket-radar', radarOn ? '1' : '0'); } catch {} }
-  if (state === 'aim' && !e.repeat) { // pace: Q/E, line: A/D, length: S (fuller) / W (shorter)
-    if (a === 'stepDown') aimStep('pace', -1);
-    if (a === 'stepUp') aimStep('pace', 1);
-    if (a === 'field') aimStep('field', 1);
-    if (a === 'ballKind') aimStep(bowlerKind === 'spin' ? 'spin' : 'ball', 1);
-    if (a === 'spinAmount' && (bowlerKind === 'spin' || aimSel.ball !== 'stock')) aimStep('amount', 1);
-    if (a === 'left' || a === 'right') aimStep('line', lineStep(a, mirrorsKeys(simCam)));
-    if (a === 'up') aimStep('length', 1);
-    if (a === 'down') aimStep('length', -1);
-  }
-  if (a === 'help') { e.preventDefault(); toggleHelp(); }
-  if (a === 'back' && helpOpen) { setHelp(false); return; }
-  if (a === 'nextChallenge' && !e.repeat && state === 'finished' && challenge) playNextChallenge();
-  if (a === 'mute') toggleMute();
-  if (a === 'timeOfDay') cycleTime();
-  if (a === 'camera' && !e.repeat && state !== 'menu' && !replaying) { setCamera(nextCamera(camMode)); showTiming(`Camera: ${camMode === 'broadcast' ? 'Broadcast' : 'Classic'}`); }
-  const held = heldKeyOf(a, mirrorsKeys(simCam)); // W, S, A, D and the arrows, with A and D swapped for the Broadcast camera; Shift
-  if (held) keys[held] = true;
-});
-window.addEventListener('keyup', (e) => {
-  const a = actionOf(e.key);
-  if (ballReplay) return;
-  if (tutOpen) { if (ignoreKu === e.key) ignoreKu = null; return; }
-  if (ignoreKu !== null && ignoreKu === e.key) { ignoreKu = null; return; }
-  logInput('ku', e.key);
-  const rel = simNow();
-  const held = heldKeyOf(a, mirrorsKeys(simCam));
-  if (held) { keys[held] = false; keyRel[held] = rel; }
+createKeys({ // v8.25: src/game/keys.js (reads these at the moment of use; assigns only liveCharts, stance and radarOn)
+  lat, sound, menu,
+  get tutOpen() { return tutOpen; }, get ballReplay() { return ballReplay; }, get replaying() { return replaying; }, get paused() { return paused; }, get helpOpen() { return helpOpen; },
+  get state() { return state; }, get userBatting() { return userBatting; }, get perfOn() { return perfOn; }, get simming() { return simming; }, get toss() { return toss; },
+  get chartBalls() { return chartBalls; }, get bowlerKind() { return bowlerKind; }, get aimSel() { return aimSel; }, get simCam() { return simCam; }, get challenge() { return challenge; }, get camMode() { return camMode; },
+  get liveCharts() { return liveCharts; }, set liveCharts(v) { liveCharts = v; }, get stance() { return stance; }, set stance(v) { stance = v; }, get radarOn() { return radarOn; }, set radarOn(v) { radarOn = v; },
+  keys, keyRel,
+  tutKey: (k) => tutKey(k), endBallReplay: () => endBallReplay(), startBallReplay: () => startBallReplay(), setPerf: (on) => setPerf(on), setHelp: (on) => setHelp(on), toggleHelp: () => toggleHelp(),
+  toggleMute: () => toggleMute(), setPaused: (on) => setPaused(on), togglePauseKey: () => togglePauseKey(), drsKey: (k) => drsKey(k), press: () => press(), goMenu: () => goMenu(), haltSim: () => haltSim(),
+  requestSim: (m) => requestSim(m), tossAct: (x) => tossAct(x), pickSet: (i, c) => pickSet(i, c), pickStep: (d) => pickStep(d), updateStance: () => updateStance(), aimStep: (k, d) => aimStep(k, d),
+  playNextChallenge: () => playNextChallenge(), cycleTime: () => cycleTime(), setCamera: (m, o) => setCamera(m, o), showTiming: (...a) => showTiming(...a), renderLive: (...a) => renderLive(...a),
+  logInput: (k, v) => logInput(k, v), simNow: () => simNow(),
 });
 // Browsers only allow audio after a user gesture, so wake it on the first one.
 window.addEventListener('pointerdown', () => sound.init(), { capture: true });

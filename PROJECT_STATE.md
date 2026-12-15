@@ -14,8 +14,11 @@
 ## Architecture
 | File | Responsibility |
 | --- | --- |
-| `src/input.js` | **v8.24, pure.** `DEFAULT_KEYS` (key to action), `actionOf`, `slotOf`, `heldKeyOf` (Broadcast swaps left and right), `lineStep`. The key handlers in `main.js` ask for actions, not letters. Menu, tutorial and the review prompt keep their own key tables. |
-| `src/game/hud.js` | **v8.24.** The element table `hud`, `$`, colour helpers, and `createHudControl`: banner, timing line, lower-third strips, commentary ticker. Score, cards and the chase line (`renderScore`, `renderCards`, `chaseLine`) are still in `main.js` (about 25 shared variables; deferred to v8.25). |
+| `src/input.js` | **v8.24, pure.** `DEFAULT_KEYS` (key to action), `actionOf`, `slotOf`, `heldKeyOf` (Broadcast swaps left and right), `lineStep`. The key handlers (`src/game/keys.js`) ask for actions, not letters. Menu, tutorial and the review prompt keep their own key tables. |
+| `src/game/hud.js` | **v8.24.** The element table `hud`, `$`, colour helpers, and `createHudControl`: banner, timing line, lower-third strips, commentary ticker. Score, cards and the chase line moved to `hudscore.js` in v8.25. |
+| `src/game/hudscore.js` | **v8.25.** `createHudScore(ctx)`: `renderScore`, `renderCards`, `chaseLine`, `renderDrsInfo` and the score bump (`resetScoreBump`). Reads 19 shared variables from `main.js` through getters at the moment of use. |
+| `src/game/pitchmap.js` | **v8.25.** `createPitchMap(scene)`: the target ring, landing dot and line shown after your delivery. Needs only the scene. |
+| `src/game/keys.js` | **v8.25.** `createKeys(ctx)`: the `keydown` and `keyup` handlers (they ask `src/input.js` for actions). `ctx` is read live, and assigns back only `liveCharts`, `stance` and `radarOn`. `ignoreKu` lives here. |
 | `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
 | `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
 | `src/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/main.js`; the screen is in `src/ui.js`. |
@@ -116,7 +119,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.24 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu; v8.23: shot audit, lofted carry, short-ball menace, costlier poor release; v8.24: `main.js` split begun (fingerprints, `tick()` phases, input map, HUD module) | Shipped (hand-play still owed for parts) |
+| v1 to v8.24 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu; v8.23: shot audit, lofted carry, short-ball menace, costlier poor release; v8.24: `main.js` split begun (fingerprints, `tick()` phases, input map, HUD module); v8.25 (branch, not merged): pitch map, score and cards, key handlers moved, split stopped | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -154,7 +157,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 15 | Highlights reel | 1.25 | 10 | Plays the key balls after a match |
 | 16 | Signature buildings for about 10 grounds | 1.25 | 13 | Sego recognises them |
 | 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
-| 18 | Input action map (**done v8.24**: `src/input.js`; the handlers still live in `main.js`) | 1 | 5 | Same fingerprints; all keys go through the map |
+| 18 | Input action map (**done v8.24 and v8.25**: `src/input.js`, handlers in `src/game/keys.js`) | 1 | 5 | Same fingerprints; all keys go through the map |
 | 19 | Touch controls for phones (the minimal part of v11) | 1.75 | 18 | A full match on a real phone in landscape; HUD and menus fit at 844 by 390 |
 | 20 | Hard balance | 2 | 2, 3, 14 | Better timing and bowling clearly pay |
 | 21 | Tournament (championship mode, below) | 2 | | A season finishes and is saved |
@@ -172,7 +175,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 
 **When wanted:** gamepad (1, after 18); key remapping (0.75, after 18; the help panel shows the chosen keys); bottom score strip (0.75; reopens "keep the current HUD"); online play (6 or more; needs a server).
 
-**Splitting `main.js`:** one area at a time, just before a feature that changes it: HUD (1), camera and replay (1), screen flows (1), delivery (1), then fielding and physics (1.5, after delivery). Behaviour must not change: the item 5 fingerprints are the same before and after, plus screenshots and the smoke run.
+**Splitting `main.js` (decision 2026-12-15: stopped; see `docs/plans/v8.24-split-main.md` section 8):** v8.24 and v8.25 moved the cheap parts (`tick()` phases, input map, HUD, pitch map, score and cards, key handlers; `main.js` 4,312 to about 4,160 lines). The rest (camera and replay, screen flows, delivery, fielding and physics) is not scheduled and has no release of its own: move an area only when a feature must change it, inside that feature's release, with the fingerprint, balance, determinism and smoke gates. The 500-line goal is dropped. `test/split.test.js` keeps the ceiling on `main.js` and the one-way imports.
 
 **Dropped or merged:** pause on phones (done: the game pauses when the tab is hidden); crash reporting (the bug report covers it, and sending automatically would break "nothing is sent"); recorded commentary (no third-party file ships, and it needs recordings and licences); Quaternius models (Sego, 2026-12-14: found they added little).
 
