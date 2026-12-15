@@ -1,5 +1,5 @@
 // Usage: node tools/venues.cjs <outdir>   (needs a running vite preview on 5199). One screenshot per ground.
-// env: PORT, IDS=a,b, TIME=day|dusk|night, CAM=classic|broadcast, VIEW=over (the default overhead shot) | home (the game camera) | side
+// env: PORT, IDS=a,b, TIME=day|dusk|night, CAM=classic|broadcast, VIEW=over (the default overhead shot) | sky (from the pitch, up at the skyline) | home (the game camera) | side
 const { chromium } = require('playwright');
 const TIME = process.env.TIME || 'day', CAM = process.env.CAM || '', VIEW = process.env.VIEW || 'over';
 const IDS = (process.env.IDS || 'kolkata,london,melbourne,sydney,capetown,christchurch,barbados,mumbai,manchester,colombo').split(',');
@@ -19,7 +19,7 @@ const IDS = (process.env.IDS || 'kolkata,london,melbourne,sydney,capetown,christ
     }, [id, TIME, CAM]);
     await page.waitForFunction(() => ['runup', 'bowling'].includes(window.__cricket.state), null, { timeout: 60000 });
     await page.waitForTimeout(600);
-    if (VIEW !== 'home') await page.evaluate((v) => { window.__cricket.camOverride = v === 'side' ? { pos: [-95, 22, 0], look: [0, 8, 0] } : { pos: [-60, 40, 70], look: [0, 6, 0] }; }, VIEW);
+    if (VIEW !== 'home') await page.evaluate((v) => { window.__cricket.camOverride = v === 'sky' ? { pos: [0, 40, 70], look: [0, 30, -200] } : v === 'side' ? { pos: [-95, 22, 0], look: [0, 8, 0] } : { pos: [-60, 40, 70], look: [0, 6, 0] }; }, VIEW);
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${out}/${id}.png` });
     await page.evaluate(() => { window.__cricket.camOverride = null; window.__cricket.menu && 0; });

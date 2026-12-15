@@ -1,7 +1,7 @@
 // Pure camera paths for the intro flyover and the end-of-innings celebration.
 // A path is a function of time returning { pos:[x,y,z], look:[x,y,z] }.
 
-export const INTRO_DURATION = 9.2; // v8.18 (Sego): was 16 s
+export const INTRO_DURATION = 10; // v8.18 (Sego): was 16 s; v8.28: 10 s, for the venue card and the line-ups
 import { homePosition } from './framing.js';
 import { broadcastHome } from './broadcast.js';
 export const HOME_POS = homePosition();
@@ -52,9 +52,9 @@ export const outroShowFor = (kind) => (kind === 'won' ? 6.5 : kind === 'lost' ? 
 
 // Which intro stage is showing at time t.
 export function introStage(t) {
-  if (t < 1.8) return 'title';
-  if (t < 3.9) return 'cards';
-  if (t < 6.1) return 'weather'; // v8.6: the weather report
-  if (t < 8.4) return 'batters'; // v8.6: the opening batters and bowler
+  if (t < 2.4) return 'title'; // v8.28: with the venue flash card
+  if (t < 5.2) return 'cards'; // v8.28: the two line-ups
+  if (t < 7.3) return 'weather'; // v8.6: the weather report
+  if (t < 9.2) return 'batters'; // v8.6: the opening batters and bowler
   return 'play';
 }

@@ -233,11 +233,20 @@
     #intro.stage-title .iside, #intro.stage-title .ivs, #intro.stage-title #introSub { opacity: 1; transform: none; }
     #intro.stage-title .ivs { opacity: 0.95; } #intro.stage-title #introSub { opacity: 0.9; }
     #intro.stage-cards .intro-top, #intro.stage-weather .intro-top, #intro.stage-play .intro-top { opacity: 0; }
+    #intro.stage-cards #vcard, #intro.stage-weather #vcard, #intro.stage-batters #vcard, #intro.stage-play #vcard { transition-delay: 0s; }
     .tcards { position: absolute; bottom: 17%; left: 0; right: 0; display: flex; justify-content: center; gap: 28px; z-index: 1; }
     .tcard { width: 330px; padding: 14px 18px; background: rgba(8,20,14,0.82); border: 1px solid var(--line); border-radius: 14px; opacity: 0; transform: translateY(40px); transition: opacity 0.6s, transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1); border-top: 5px solid var(--c, var(--accent)); }
     .tcard.b { transition-delay: 0.15s; }
     #intro.stage-cards .tcard:not(.pcard), #intro.stage-batters .pcard { opacity: 1; transform: none; }
     .bcards { bottom: 15%; gap: 18px; } .pcard { width: 270px; display: block; } .pcard .pn { font-size: 20px; font-weight: 800; margin: 2px 0; } .pcard .pr { font-size: 11px; letter-spacing: 2px; opacity: 0.65; font-weight: 700; text-transform: uppercase; } .pcard .pcs { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; } .pcard .pcs span { font-size: 11px; letter-spacing: 1.2px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.1); } .pcard .pcs b { margin-left: 6px; }
+    /* v8.28 TV cards: the venue flash card (title stage) and the team line-ups (cards stage) */
+    #vcard { position: absolute; left: 5%; bottom: 16%; width: min(360px, 80vw); padding: 12px 18px 12px; background: rgba(8,20,14,0.86); border-left: 6px solid #ffd23f; border-radius: 4px 12px 12px 4px; opacity: 0; transform: translateX(-40px); transition: opacity 0.5s 0.5s, transform 0.7s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); z-index: 1; }
+    #intro.stage-title #vcard { opacity: 1; transform: none; }
+    #vcard .vk { font-size: 11px; letter-spacing: 3px; font-weight: 800; color: #ffd23f; } #vcard .vn { font-size: 24px; font-weight: 900; margin: 2px 0 0; } #vcard .vp { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.75; }
+    #vcard ul { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid rgba(255,255,255,0.18); font-size: 13px; line-height: 1.6; opacity: 0.92; } #vcard li::before { content: '\25B8'; color: #ffd23f; margin-right: 7px; }
+    .tcard:has(.lineup) { width: 300px; padding: 10px 14px 8px; } .tcard .h { display: flex; align-items: center; gap: 10px; } .tcard .h img { width: 38px; height: 26px; border-radius: 3px; object-fit: cover; } .tcard .role { font-size: 10px; letter-spacing: 2px; opacity: 0.65; font-weight: 700; } .tcard .st { color: #ffd23f; font-size: 12px; letter-spacing: 2px; margin: 2px 0 4px; }
+    .lineup { list-style: none; margin: 0; padding: 0; } .lineup li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 1.6; border-top: 1px solid rgba(255,255,255,0.08); } .lineup li i { font-style: normal; width: 16px; opacity: 0.5; text-align: right; font-size: 11px; } .lineup li b { font-weight: 700; flex: 1; } .lineup li.star b { color: #ffd23f; } .lineup li u { text-decoration: none; font-size: 9px; letter-spacing: 1px; opacity: 0.7; border: 1px solid rgba(255,255,255,0.3); border-radius: 3px; padding: 0 3px; } .lineup li em { font-style: normal; font-size: 9px; letter-spacing: 1.5px; opacity: 0.6; width: 34px; text-align: right; }
+    .tcards:not(.bcards) { bottom: 8%; }
     #intro.stage-batters .intro-top { opacity: 0; }
     #intro.stage-weather .tcard, #intro.stage-play .tcard { opacity: 0; transform: translateY(-30px); }
     /* v8.6 weather report */
@@ -835,6 +844,7 @@
         <div id="introSub"></div>
       </div>
       <div class="tcards"><div class="tcard a" id="tcardA"></div><div class="tcard b" id="tcardB"></div></div>
+      <div id="vcard"></div>
       <div id="wcard"></div>
       <div class="tcards bcards" id="bcards"></div>
       <div id="introPlay">PLAY!</div>
