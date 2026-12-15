@@ -75,3 +75,13 @@ test('home screen text and cards', () => {
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(MODE_CARDS.every((c) => c.title && c.blurb));
 });
+
+test('the franchise leagues screen opens from home or setup and goes back where it came from', () => {
+  assert.equal(nextScreen('home', 'leagues'), 'leagues');
+  assert.equal(nextScreen('setup', 'leagues'), 'leagues');
+  assert.equal(nextScreen('settings', 'leagues'), 'settings');
+  assert.equal(nextScreen('leagues', 'back', 'home'), 'home');
+  assert.equal(nextScreen('leagues', 'back', 'setup'), 'setup');
+  assert.equal(menuKeyAction('leagues', 'Escape'), 'back');
+  assert.equal(menuKeyAction('leagues', ' '), null);
+});

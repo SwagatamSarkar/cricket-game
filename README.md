@@ -1,4 +1,4 @@
-# Prime Time Cricket v8.21.0
+# Prime Time Cricket v8.22.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; touch controls are planned)
 
@@ -65,6 +65,7 @@ Timing matters: swing early to pull to leg, late to push to off. The game picks 
 ## What is in the game
 
 - **Toss, two innings, target and chase, result card, super over**, and your record saved in the browser. Easy, Medium and Hard change the AI's batting, fielding and your windows.
+- **Menu (v8.22):** the home screen offers International or Franchise; Franchise opens a screen with the six T20 leagues and their crests. The scoreboard shows the difficulty.
 - **Sim (v8.20):** sim the over or the rest of the innings; the AI plays both sides.
 - **Series mode (v8.19):** best of 3 or 5 against one team, picking the ground before each match, with a series score and a winner's card. It is saved in the browser.
 - **Save code (v8.19):** Settings has your series, win/loss record and challenge progress as a text code, to keep or load in another browser.

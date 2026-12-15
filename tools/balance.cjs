@@ -1,6 +1,9 @@
 // v7.8 balance tool. Plays whole matches headless (noRender, fixed step, seeded) with the test bots and reports
 // boundary share, run rate, wickets and dots per side. Needs `npm run build && npx vite preview --port 5199`.
 // Usage: node tools/balance.cjs [matches=20] ; env DIFFS=easy,medium,hard OVERS=5 PLAN=loose|tight|both SEED=1 JSON=out.json
+// PLAN sets the test bot's line and length (loose: picks its own; tight: always off stump, good length). METER sets its
+// release apart from that: a meter position 0..1 (0.72 is the sweet spot) or `random`. Default: random when loose, 0.72
+// when tight.
 // Match m is seeded SEED*1000+m, so the same build gives the same numbers. BASELINE=tools/balance-baseline.json warns where
 // they moved (it never fails the run for that); WRITE_BASELINE=1 with BASELINE saves this run as the new baseline.
 const { chromium } = require('playwright');
@@ -8,6 +11,8 @@ const M = +process.argv[2] || 20, OVERS = +process.env.OVERS || 5;
 const DIFFS = (process.env.DIFFS || 'easy,medium,hard').split(',');
 const PLANS = process.env.PLAN === 'both' ? ['loose', 'tight'] : [process.env.PLAN || 'loose'];
 const SEED = +process.env.SEED || 1;
+const METER = process.env.METER || '';
+if (METER && METER !== 'random' && !(+METER >= 0 && +METER <= 1)) throw new Error('METER must be random or 0..1');
 // a fixed rotation, not a random ground, so adding grounds to the game does not move the baseline; each gets both batting orders
 const GROUNDS = ['kolkata', 'london', 'melbourne', 'sydney', 'capetown', 'christchurch', 'barbados', 'mumbai', 'manchester', 'colombo'];
 
@@ -31,7 +36,7 @@ const merge = (arrs) => stat(arrs.flat());
     page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
     await page.goto(`http://localhost:${process.env.PORT || 5199}/?nosplash&seed=${SEED}`);
     await page.waitForFunction(() => window.__cricket && window.__cricket.menu);
-    const res = await page.evaluate(async ([diff, plan, M, OVERS, TUNE, V8OFF, NOSPREAD, SEED, GROUNDS]) => {
+    const res = await page.evaluate(async ([diff, plan, M, OVERS, TUNE, V8OFF, NOSPREAD, SEED, GROUNDS, METER]) => {
       const c = window.__cricket, d = c.dbg;
       c.setCamera('classic'); // the camera changes the timing window, so it is fixed here whatever the game's default is
       d.noRender = true; d.fixedDt = 1 / 60; d.stepsPerTick = 120; d.fx = false; d.skipIntro = true; d.skipOutro = true; d.autoplay = true;
@@ -40,7 +45,8 @@ const merge = (arrs) => stat(arrs.flat());
       if (NOSPREAD) d.noSpread = true;   // v8.0.1 A/B: the old per-style table, no spread
       if (V8OFF) d.v8off = Object.fromEntries(V8OFF.split(',').map((k) => [k, true])); // v8.0 A/B: fit, timing, mishit
       d.bowlPlan = plan === 'tight' ? { line: 'off', length: 'good' } : null;
-      d.meterPos = plan === 'tight' ? 0.0 : undefined;
+      const meter = METER || (plan === 'tight' ? '0.72' : 'random');
+      d.meterPos = meter === 'random' ? undefined : +meter;
       const rows = [];
       for (let m = 0; m < M; m++) {
         // first half of the matches: user bats first (AI bowls first); second half: user bowls first
@@ -59,7 +65,7 @@ const merge = (arrs) => stat(arrs.flat());
         rows.push({ userBatFirst, userBat: userBatFirst ? inn1 : inn2, aiBat: userBatFirst ? inn2 : inn1, over: !!(c.match && c.match.isOver), result: c.match && c.match.result ? String(c.match.result.outcome || c.match.result.winner || '') : '' });
       }
       return rows;
-    }, [diff, plan, M, OVERS, process.env.TUNE ? JSON.parse(process.env.TUNE) : null, process.env.V8OFF || '', !!process.env.NOSPREAD, SEED, GROUNDS]);
+    }, [diff, plan, M, OVERS, process.env.TUNE ? JSON.parse(process.env.TUNE) : null, process.env.V8OFF || '', !!process.env.NOSPREAD, SEED, GROUNDS, METER]);
     const done = res.filter((r) => r.over);
     const chaseRows = res.filter((r) => r.userBatFirst === false); // user bowls first, so the AI sets, user chases: not the case we want
     out[`${plan}/${diff}`] = {
