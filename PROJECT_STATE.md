@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.24.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.26.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -20,6 +20,7 @@
 | `src/game/pitchmap.js` | **v8.25.** `createPitchMap(scene)`: the target ring, landing dot and line shown after your delivery. Needs only the scene. |
 | `src/game/keys.js` | **v8.25.** `createKeys(ctx)`: the `keydown` and `keyup` handlers (they ask `src/input.js` for actions). `ctx` is read live, and assigns back only `liveCharts`, `stance` and `radarOn`. `ignoreKu` lives here. |
 | `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
+| `src/learn.js` | **v8.26, pure.** The AI bowler learns your scoring shots: `ShotMemory` (scoring shots by type, half-life 10 balls, reset each innings), `COUNTER` (the line and length that answers each shot), `learnUse` (chance of the counter ball: `fieldAdapt` of the difficulty times how sure he is, capped at 75%), `recentShots` (the field follows only recent shots). Glue in `main.js` (`shotMem`, `learnOn`, `prepareDelivery`, `applySetting`); `V8OFF=learn` restores v8.25 exactly. |
 | `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
 | `src/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/main.js`; the screen is in `src/ui.js`. |
 | `src/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. |
@@ -119,7 +120,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.25 | Prototype through match depth, venues, players, look pass, the shot audit and the first `main.js` split (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
+| v1 to v8.26 | Prototype through match depth, venues, players, look pass, the shot audit and the first `main.js` split (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -150,7 +151,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 11 | Richer crowd audio | 0.75 | 1 | Sego prefers it |
 | 12 | Nets drills with targets | 0.75 | | Pass or fail is saved |
 | 13 | Dress the 40 single-ring grounds (to be revised if Sego sends stadium prompts) | 1 | 6 | Each looks distinct; frame rate holds on the M2 |
-| 14 | A bowler that learns you | 1.25 | 5 | Repeating one scoring shot gets harder; replays match |
+| 14 | A bowler that learns you (**built v8.26**, hand-play owed) | 1.25 | 5 | Repeating one scoring shot gets harder; replays match |
 | 15 | Highlights reel | 1.25 | 10 | Plays the key balls after a match |
 | 16 | Signature buildings for about 10 grounds | 1.25 | 13 | Sego recognises them |
 | 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
