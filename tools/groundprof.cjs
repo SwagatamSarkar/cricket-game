@@ -1,7 +1,7 @@
 // v8.27 (roadmap item 6): draw calls and triangles for every ground, so a stadium upgrade has a budget to hold. One fresh page per
 // ground, Standard quality, the home camera at the start of a ball; counts every pass (shadows, scene, post) like tools/hitprof.cjs.
 // Needs `npm run build && npx vite preview --port 5199`. Usage: node tools/groundprof.cjs [out.json]
-//   env PORT, IDS=a,b (some grounds), TIME=day|dusk|night, QUALITY=standard, CAM=classic|broadcast
+//   env PORT, FRAMES=10 (frames sampled per ground), IDS=a,b (some grounds), TIME=day|dusk|night, QUALITY=standard, CAM=classic|broadcast
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
@@ -17,7 +17,7 @@ const fs = require('fs');
     try {
       await page.goto(`http://localhost:${process.env.PORT || 5199}/?nosplash&notutorial&seed=5&quality=${process.env.QUALITY || 'standard'}`);
       await page.waitForFunction(() => window.__cricket && window.__cricket.menu);
-      const r = await page.evaluate(async ([id, TIME, CAM]) => {
+      const r = await page.evaluate(async ([id, TIME, CAM, FRAMES]) => {
         const c = window.__cricket, d = c.dbg;
         d.skipIntro = true; d.toss = { userWins: true, decision: 'bat' }; d.prof = [];
         c.start({ user: 'IND', opp: 'AUS', overs: 2, time: TIME, difficulty: 'medium', crowd: 'normal', marker: 'off', pace: 'quick', motion: 'full', venue: id, ...(CAM ? { camera: CAM } : {}) });
@@ -26,10 +26,10 @@ const fs = require('fs');
         await new Promise((r) => setTimeout(r, 800));
         d.prof.length = 0;
         const t1 = Date.now();
-        while (d.prof.filter((f) => f.calls > 0).length < 25 && Date.now() - t1 < 30000) await new Promise((r) => setTimeout(r, 100));
+        while (d.prof.filter((f) => f.calls > 0).length < FRAMES && Date.now() - t1 < 30000) await new Promise((r) => setTimeout(r, 100));
         const f = d.prof.filter((x) => x.calls > 0), med = (k) => { const a = f.map((x) => x[k]).sort((p, q) => p - q); return a[a.length >> 1]; };
         return { frames: f.length, calls: med('calls'), tris: med('tris'), geo: med('geo'), tex: med('tex'), ms: +med('ms').toFixed(1), time: c.cfg.time };
-      }, [id, process.env.TIME || v.defaultTime || 'day', process.env.CAM || '']);
+      }, [id, process.env.TIME || v.defaultTime || 'day', process.env.CAM || '', +process.env.FRAMES || 10]);
       rows.push({ id, city: v.city, bowl: v.stadium.bowl, cap: v.stadium.capacity, roof: v.stadium.roof, feature: v.stadium.feature, landmarks: (v.skyline.landmarks || []).length, ...r, errs });
       console.log(`${id.padEnd(16)} calls ${String(r.calls).padStart(5)} tris ${String(r.tris).padStart(8)} geo ${String(r.geo).padStart(5)} js ${r.ms} ms ${v.stadium.capacity}/${v.stadium.roof}${errs ? ' ERRORS ' + errs : ''}`);
     } catch (e) { console.log(id, 'FAILED', e.message); rows.push({ id, error: e.message }); }
