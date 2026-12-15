@@ -65,6 +65,9 @@ A match for a script: `__cricket.start({...})`, then wait until `__cricket.match
 `__cricket.dbg.paused=true` freezes the loop so you can pose rigs and call `__cricket.render()`.
 
 ## Tools (need `npm run build && npx vite preview --port 5199`)
+- Look switches (add to the address): `?oldplayers` (players before v8.29), `?toon` (outline trial), `?flat` and `?plain` (plainer scenery, no moving life).
+- Player sheet: `node tools/playercompare.cjs <dir>` (each figure at real Broadcast size, with and without the outline).
+- Ground cost: `FRAMES=8 PORT=5199 node tools/groundprof.cjs out.json` (slow on software GL).
 - Smoke run (through the intro, both cameras, context loss): `node tools/smoke.cjs` (`ONLY=bowl-classic`, `SHOTS=dir`). About 4 minutes.
 - Pull requests run the tests, build, smoke run, determinism and balance (`.github/workflows/checks.yml`).
 - Determinism (checks a replay matches; exits 1 if not): `OVERS=2 PORT=5199 node tools/determinism.cjs` (`CAM=classic|broadcast|switch`, `PACE=quick|normal|relaxed|broadcast`).

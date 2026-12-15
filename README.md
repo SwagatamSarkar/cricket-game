@@ -1,8 +1,8 @@
-# Prime Time Cricket v8.26.0
+# Prime Time Cricket v8.29.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; touch controls are planned)
 
-A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). Play a full two-innings match against the AI: win or lose the toss, bat, bowl, chase a target, go to a super over if it ties. All players are fictional; team names and flags are only used to pick sides.
+**T20-style cricket in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite) with a full match against an AI that learns how you score. Nothing to install, no account, nothing sent anywhere. All players are fictional.
 
 | | |
 | --- | --- |
@@ -10,6 +10,30 @@ A stylized 3D arcade cricket game that runs in your browser (Three.js + Vite). P
 | Batting, London | Kolkata at night |
 | ![Choosing a delivery](docs/screenshots/bowling.jpg) | ![The home screen](docs/screenshots/menu.jpg) |
 | Bowling: pace, ball, line, length and field | Home screen |
+
+## Highlights
+
+### Play
+- **Eighteen batting shots** picked by your keys, timing and footwork, with a readout of how early or late you were.
+- **Real bowling control:** release meter, pace, line, length, swing, cutters, slower balls and spin variations, plus your own field.
+- **A bowler that learns you:** keep scoring with one shot and he starts bowling and setting his field against it.
+- **Smart opposition:** batters aim at gaps and the captain sets the field for whoever is on strike.
+- **The details:** powerplay, decision reviews (DRS), run-outs, byes, left-handers and a super over for ties.
+
+### Modes
+- International plus six franchise T20 leagues (Indian, Australian, English, Caribbean, South African, New Zealand).
+- Matches of 2, 5, 10 or 20 overs on Easy, Medium or Hard, with your record saved.
+- Best-of-3 or 5 series, ten one-over challenges, nets practice, and sim an over or an innings.
+
+### Atmosphere
+- **72 fictional grounds in 25 countries**, each with its own stadium and skyline: mountains, harbours, lighthouses, towers and more.
+- **A living sky:** birds, aircraft or a blimp, boats and road traffic; day, dusk and night, with weather.
+- **TV presentation:** venue and line-up cards, replays, wagon wheel and pitch map, commentary ticker and crowd audio.
+- **Players with their own habits:** different stances, follow-throughs, running styles, builds and kit.
+
+### Made from code
+- Players, stadiums, crowd, skylines, kit and sound are all generated in code. No third-party model or sound file ships.
+- Every match is seeded and can be replayed exactly (`?seed=N`, `?replay=last`), which also makes bug reports reproducible.
 
 ## Found a bug?
 While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/prime-time-cricket/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser and window size, and the keys and clicks of that match. Nothing is sent anywhere by the game.
@@ -61,17 +85,6 @@ Press **H** in a match for the full panel (it pauses the game). The essentials:
 | Esc | Back to the menu (stops a sim first) |
 
 Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.
-
-## What is in the game
-
-- **A full match:** toss, two innings, target and chase, result card and super over; Easy, Medium and Hard; your record saved in the browser.
-- **Batting and bowling with depth:** eighteen shots chosen by your keys, timing and the ball; a release meter and choice of pace, line, length and delivery when you bowl; left-handers, byes, run-outs, a powerplay and decision reviews (DRS).
-- **An AI that reads you:** batters aim at gaps, the captain sets the field for your batter, and the bowler learns which of your shots keep scoring.
-- **Modes:** International and six franchise T20 leagues, best-of-3 or 5 series, ten one-over challenges, nets practice, and a sim for the over or the innings.
-- **Look and sound:** 72 fictional grounds in 25 countries with their own stadiums and skylines, day, dusk and night, weather, Classic and Broadcast cameras, replays, TV-style cards, commentary and crowd audio. Everything is generated in code.
-- **Reproducible:** every match is seeded and logged (`?seed=N`; `?replay=last` plays the last match back exactly).
-
-Per-version detail is in `CHANGELOG.md`; the architecture is in `PROJECT_STATE.md`.
 
 ## Share it (GitHub Pages)
 The build uses relative paths, so it runs from any folder. `.github/workflows/pages.yml` deploys `main` to GitHub Pages after the tests, build, smoke run and determinism pass (about 12 minutes). The one-time setup steps (create the repo, set Pages to GitHub Actions) are in `docs/archive/TRIMMED_2026-12-15.md`. There is no touch input yet, so phones and tablets cannot play it.

@@ -75,6 +75,44 @@ function addRim(mat, strength = 0.22) {
   return mat;
 }
 
+// v8.29 trial: `?toon` draws a thin dark outline round every figure, to compare against the plain look (tools/playercompare.cjs).
+// A back-face copy of each larger body mesh, pushed out along its normal by a fixed number of screen pixels, so the line stays the
+// same width at any distance and on the stretched limbs. It costs one more draw call per outlined mesh. Without `?toon` nothing changes.
+const toon = typeof location !== 'undefined' && /[?&]toon\b/.test(location.search);
+let outlineMat = null;
+function outlineMaterial() {
+  if (outlineMat) return outlineMat;
+  const res = new THREE.Vector2(1, 1);
+  outlineMat = new THREE.ShaderMaterial({
+    uniforms: { uRes: { value: res } }, side: THREE.BackSide,
+    vertexShader: `uniform vec2 uRes;
+      void main() {
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec2 dir = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy * uRes;
+        float px = max(1.0, uRes.y / 600.0); // 1.5 px on a 900 px tall window
+        if (dot(dir, dir) > 1e-12) gl_Position.xy += normalize(dir) * px * 2.0 / uRes * gl_Position.w;
+      }`,
+    fragmentShader: 'void main() { gl_FragColor = vec4(0.04, 0.05, 0.08, 1.0); }',
+  });
+  const vp = new THREE.Vector4();
+  outlineMat.userData.fit = (renderer) => { renderer.getCurrentViewport(vp); res.set(vp.z, vp.w); };
+  globalThis.__toon = outlineMat; // the comparison tool flips `.visible` to get the same frame with and without
+  return outlineMat;
+}
+function addOutline(mesh) {
+  const hulls = [];
+  mesh.traverse((o) => {
+    if (!o.isMesh || o.material.transparent || o.userData.contact) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    if (o.geometry.boundingSphere.radius >= 0.075) hulls.push(o); // face features, straps and stripes are too small to outline
+  });
+  for (const o of hulls) {
+    const hull = new THREE.Mesh(o.geometry, outlineMaterial());
+    hull.onBeforeRender = (renderer) => outlineMat.userData.fit(renderer);
+    o.add(hull);
+  }
+}
+
 // Canvas texture for the shirt back: surname over a big number.
 function drawBack(canvas, number, name, color) {
   const g = canvas.getContext('2d');
@@ -469,6 +507,16 @@ export function createHumanoid(scene, {
     }
   }
 
+  // v8.29: a sweatband above the wrist, in the trim colour (not on a batter or keeper, whose gloves have cuffs)
+  const wrists = pads || gloves ? [] : [parts.foreArmR, parts.foreArmL].map((fa) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.054, 0.2, 12), matTrim);
+    m.position.y = 0.3; m.visible = false; fa.add(m); return m;
+  });
+  /** long sleeves put the shirt on the forearms and elbows */
+  function setSleeves(long) {
+    for (const m of [parts.foreArmR, parts.foreArmL, jointBalls.elbowR, jointBalls.elbowL]) m.material = long ? matShirt : matSkin;
+  }
+
   const poleArmR = new THREE.Vector3(-0.7, -0.7, -0.2);
   const poleArmL = new THREE.Vector3(0.7, -0.7, -0.2);
   const tmp = {
@@ -606,7 +654,9 @@ export function createHumanoid(scene, {
   }
 
   // Recolour the kit at runtime (any field optional). Hex numbers or CSS colours.
-  function setKit({ shirt: s, pants: p, helmet: h, skin: k, hair: hr, trim: tr, number: n, name: nm, beard: bd, numColor, hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth, height, girth, headwear, beardStyle, sponsor: sp, pattern } = {}) {
+  function setKit({ shirt: s, pants: p, helmet: h, skin: k, hair: hr, trim: tr, number: n, name: nm, beard: bd, numColor, hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth, height, girth, headwear, beardStyle, sponsor: sp, pattern, sleeves, wristbands } = {}) {
+    if (sleeves !== undefined) setSleeves(sleeves === 'long');
+    if (wristbands !== undefined) for (const m of wrists) m.visible = !!wristbands && sleeves !== 'long';
     if (height !== undefined || girth !== undefined) applyBuild(height ?? heightNow, girth ?? girthNow);
     if (s !== undefined) matShirt.color.set(s);
     if (p !== undefined) matPants.color.set(p);
@@ -646,6 +696,7 @@ export function createHumanoid(scene, {
     blob.position.y = 0.03; blob.renderOrder = 1; blob.userData.contact = true;
     root.add(blob);
   }
+  if (toon) for (const o of [root, ...Object.values(parts), ...Object.values(jointBalls), shoeR, shoeL]) addOutline(o);
   let shown = true;
   const sceneMeshes = [...Object.values(parts), ...Object.values(jointBalls), ...Object.values(stripes), shoeR, shoeL];
   function setVisible(on) {

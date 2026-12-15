@@ -15,6 +15,11 @@ export const hashOf = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.l
 const mix = (h, k) => { let x = (h ^ Math.imul(k, 0x9e3779b1)) >>> 0; x = Math.imul(x ^ (x >>> 15), 0x85ebca6b) >>> 0; x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0; return (x ^ (x >>> 16)) >>> 0; };
 const unit = (h, k) => mix(h, k) / 4294967296;
 
+// v8.29: sleeves, wristbands and a wider spread of builds, so two players differ at a glance. `?oldplayers` turns them off.
+export const SLEEVES = ['short', 'long'];
+let bold = true;
+export function setBoldLooks(on) { bold = !!on; }
+
 /** The look for a player name. Keeps every field the v6 `lookFor` returned (skin, hair, beard, number, name). */
 export function lookFor(name) {
   const h = hashOf(name);
@@ -35,7 +40,9 @@ export function lookFor(name) {
     mouth: MOUTHS[mix(h, 6) % MOUTHS.length],
     // v8.6 build
     height: +(0.95 + unit(h, 7) * 0.11).toFixed(3),  // 0.95..1.06
-    girth: +(0.9 + unit(h, 8) * 0.25).toFixed(3),    // 0.90..1.15
+    girth: +(bold ? 0.86 + unit(h, 8) * 0.34 : 0.9 + unit(h, 8) * 0.25).toFixed(3), // 0.86..1.20
+    sleeves: bold && mix(h, 12) % 3 === 0 ? 'long' : 'short',
+    wristbands: bold && mix(h, 13) % 5 < 2,
   };
 }
 
@@ -48,7 +55,7 @@ export function validateLook(l) {
   need(STUBBLE_LEVELS.includes(l.stubble), 'stubble'); need(!(l.beard && l.stubble > 0), 'beard and stubble together');
   need(l.number >= 1 && l.number <= 98, 'number');
   need(BEARD_STYLES.includes(l.beardStyle), 'beardStyle'); need(HEADWEAR_STYLES.includes(l.headwear), 'headwear'); need(l.beard === (l.beardStyle === 'full' || l.beardStyle === 'goatee'), 'beard flag');
-  need(l.height >= 0.95 && l.height <= 1.06, 'height'); need(l.girth >= 0.9 && l.girth <= 1.15, 'girth');
+  need(l.height >= 0.95 && l.height <= 1.06, 'height'); need(l.girth >= 0.86 && l.girth <= 1.2, 'girth'); need(SLEEVES.includes(l.sleeves), 'sleeves');
   need(l.brow >= 0.8 && l.brow <= 1.5, 'brow'); need(l.eyeGap >= 0.92 && l.eyeGap <= 1.08, 'eyeGap'); need(l.noseSize >= 0.85 && l.noseSize <= 1.25, 'noseSize');
   return bad;
 }

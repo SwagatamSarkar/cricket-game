@@ -1,7 +1,7 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.26.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
-**Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
+**Current version:** v8.29.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Last updated:** 2026-12-15. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
@@ -79,12 +79,14 @@
 | `src/rng.js`, `src/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
 | `src/quality.js`, `src/perf.js`, `src/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
 | `src/venues.js`, `src/weather.js` | Pure registries: the 72 grounds and the weather types. |
-| `src/stadiumshape.js`, `src/groundprofile.js`, `src/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. **Derived profiles (v8.15, varied in the v8.27 derived-variation branch, not yet released):** `derivedProfile` gives 40 roofed medium, large and huge grounds a two-tier bowl; stands (medium 6 to 8, large 8 to 10, huge 11 to 12), gap width, tier split, overhang, concourse height, ring offset and roof ribs come from a hash of the venue id inside the ranges in `DERIVED_RANGES`; trim, wall, step and sight-frame colours are tinted from the venue's bowl, roof (`roofTint`) and accent colours; a pavilion (brick tinted from the bowl, `sigColor`) at manchester, centurion, nottingham, cardiff, glasgow and portofspain, a clock tower at birmingham. The 10 `low`-bowl medium grounds (5 rows) keep the single ring. `tools/groundprof.cjs` measures draw calls and triangles per ground (branch `feature/v8.27`). |
+| `src/stadiumshape.js`, `src/groundprofile.js`, `src/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. **Derived profiles (v8.15, varied in v8.27):** `derivedProfile` gives 40 roofed medium, large and huge grounds a two-tier bowl; stands (medium 6 to 8, large 8 to 10, huge 11 to 12), gap width, tier split, overhang, concourse height, ring offset and roof ribs come from a hash of the venue id inside the ranges in `DERIVED_RANGES`; trim, wall, step and sight-frame colours are tinted from the venue's bowl, roof (`roofTint`) and accent colours; a pavilion (brick tinted from the bowl, `sigColor`) at manchester, centurion, nottingham, cardiff, glasgow and portofspain, a clock tower at birmingham. The 10 `low`-bowl medium grounds (5 rows) keep the single ring. `tools/groundprof.cjs` measures draw calls and triangles per ground  |
 | `src/skyline.js`, `src/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
 | `src/depth.js` | **v8.14, pure.** City layers by tower kind, haze bands, tower rim light, stand shadow, roof tints and the shade under a roof. Look only. |
 | `src/turf.js`, `src/stripes.js`, `src/daynight.js`, `src/post.js` | Grass and pitch textures, mowing patterns, the changing light in 20-over matches, bloom and grade. Look only. |
 | `src/broadcast.js`, `src/fieldmap.js`, `src/intent.js` | Pure. Camera modes; the field radar; batting stance (Q/E). |
-| `src/hand.js`, `src/looks.js`, `src/traits.js` | Pure. Batting hand and mirroring; a player's look and movement habits from the name. |
+| `src/hand.js`, `src/looks.js`, `src/traits.js` | Pure. Batting hand and mirroring; a player's look (build, sleeves, wristbands) and movement habits (stance, follow-through, gait, arm pump) from the name. |
+| `src/lifeplan.js`, `src/skylife.js` | Birds, aircraft or blimp, boats, ring-road cars and aviation lights: the plan (pure) and its meshes. Visual only. |
+| `src/introcards.js`, `src/game/introview.js`, `src/game/sway.js` | The venue flash card (pure), the intro line-ups and the small Broadcast camera sway. |
 | `src/charts.js`, `src/chartpanel.js`, `src/gfx.js`, `src/commentary.js`, `src/overbreak.js` | Wagon wheel and pitch map (and their panel), broadcast cards, the text ticker, the over-break card. |
 | `src/crowd.js`, `src/crowdaudio.js` | Pure models of how the crowd looks and sounds at a moment. |
 | `src/wear.js`, `src/weatherreport.js`, `src/nethints.js`, `src/tutorial.js` | Pure. Pitch wear; the intro weather report; the nets coach; first-run cards. |
@@ -120,7 +122,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.26 | Prototype through match depth, venues, players, look pass, the shot audit and the first `main.js` split (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
+| v1 to v8.29 | Prototype through match depth, venues, players, look pass, the shot audit, the first `main.js` split, landmarks, moving life and player styles (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -179,6 +181,8 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 **Championship mode** (item 21; Sego, 2026-12-13): a league's teams in a round robin and final, with a points table, net run rate and progress saved between matches; matches you do not play are worked out from team strength. Career stats, records and trophies are item 23.
 
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
+
+**Players and scenery (2026-12-15).** v8.29 did the real-size comparison (`docs/player-compare/`): in Broadcast play a figure is about 60 to 110 px tall, so face detail does not show and traits must read in shape, colour and movement. Undecided: the `?toon` outline (it would need to be much cheaper to ship). Candidate next pass, from Sego's note that natural scenery looks plain: trees, then boats and the lighthouse, then the windmill and stupa.
 
 **Tidy-up, alongside other work:** drop `V8OFF` switches that are no longer used for comparison.
 
