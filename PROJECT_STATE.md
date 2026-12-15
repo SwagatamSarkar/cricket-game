@@ -182,6 +182,8 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 
 **Tidy-up, alongside other work:** drop `V8OFF` switches that are no longer used for comparison.
 
+**TV-programme feel (Sego, 2026-12-15: the game is positioned as a TV programme).** In the v8.27 skyline branch: birds, a distant aircraft or blimp, boats, aviation lights, Broadcast camera sway, pavilion flag and bunting, ring-road traffic, a team line-up flash card and a venue flash card. A later broadcast release (unscheduled): delivery speed readout, replay package (items 7, 9, 10), between-overs graphics (item 8), cable-cam on sixes. Player graphics come after the venue work.
+
 #### Idea backlog from the outside reviews (unscheduled; Sego picks)
 - **Best value:** share links and a daily seed (a seed is only comparable within one version); gamepad, then a minimal tap-and-swipe touch mode (would come before v11)
 - **Modes:** nets drills with targets; four-team mini-tournament; a "Realistic" difficulty without marker or radar; `?quick` one-over start; save and resume from the event log (breaks across sim changes)
