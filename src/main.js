@@ -3159,6 +3159,7 @@ function stepBallReplay(rdt, draw) {
   camera.fov = h < 60 ? lensFov(camera.aspect, h) : fovForAspect(camera.aspect, h);
   camera.updateProjectionMatrix();
   camera.position.copy(br.pos); camera.lookAt(br.look);
+  stadium.setReducedMotion(cfg.motion === 'reduced');
   stadium.update(rdt, camera);
   drawScene();
 }
@@ -3459,6 +3460,7 @@ function renderFrame(now, dt, rawDt, fo, doRender) {
   pendingVisDt += dt; pendingRawDt += rawDt;
   if (!dbg.noRender && doRender) {
     updateCrowd(pendingVisDt);
+    stadium.setReducedMotion(cfg.motion === 'reduced');
     stadium.update(pendingVisDt, camera);
     fxr.update(pendingRawDt, camera, fo ? fo.flash : 0);
     pendingVisDt = 0; pendingRawDt = 0;

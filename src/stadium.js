@@ -1,6 +1,7 @@
 import { shapeFor } from './stadiumshape.js';
 import { splitFor, sideOf } from './crowd.js';
 import { createBackdrop } from './backdrop.js';
+import { createSkyLife } from './skylife.js';
 import { bowlLayout } from './groundprofile.js';
 import { roofTint, standShadow, underRoofShade } from './depth.js';
 import { dressBowl, dressRoof, dressTowers, dressScreenFrame, dressForeground, roofMaterials, roofUnderside, roofLip, buildPavilion, buildClubhouse, buildClockTower, buildBoards, buildSightscreens } from './grounddress.js';
@@ -525,6 +526,8 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   // v7.6: the host city's skyline and signature landmarks, from a plan (src/skyline.js)
   const backdrop = skyline && !new URLSearchParams(location.search).has('plain') ? createBackdrop(skyline, { layered: !flat, paleFar: !!profile }) : null; // ?plain: no scenery, for isolating freezes
   if (backdrop) root.add(backdrop.group);
+  const skylife = backdrop && !flat ? createSkyLife(skyline, venueId) : null; // v8.28: birds, an aircraft or blimp, boats, ring-road cars, aviation lights (off with ?flat and ?plain)
+  if (skylife) root.add(skylife.group);
 
   const starGeo = new THREE.BufferGeometry();
   {
@@ -711,6 +714,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     { const sh = standShadow({ sunPos: T.sunPos, topH, night: T.night, sunScale }); shadowU.uSun.value.set(sh.dirX, sh.dirZ); shadowU.uLen.value = sh.length; shadowU.uAlpha.value = sh.alpha; }
     if (roofUnderMat) roofUnderMat.emissiveIntensity = 1 - 0.75 * T.night;
     if (backdrop) backdrop.setTime({ ...T, fog: L.fog, sunScale });
+    if (skylife) { skylife.setTime(T); skylife.setRain(rainOn > 0); }
     ledMat.color.setScalar(0.65 + 0.35 * T.night * 1.0);
     sightMat.color.setScalar(0.95 - 0.8 * T.night);
     scene.userData.nightFactor = T.night;
@@ -732,6 +736,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       if (c.position.x > 300) c.position.x = -300;
     }
     ledTex.offset.x += dt * 0.012;
+    if (skylife) skylife.update(dt);
 
     // confetti physics
     let any = false;
@@ -758,7 +763,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   }
 
   return {
-    root, update, setTime, setWeather, setCrowdColors, setScreen, flashScreen, celebrate, excite, wave,
+    root, update, setTime, setWeather, setReducedMotion(r) { if (skylife) skylife.setReduced(r); }, setCrowdColors, setScreen, flashScreen, celebrate, excite, wave,
     get mode() { return mode; }, get weather() { return weatherId; }, get spectators() { return NS; }, uniforms: U,
     setConfettiPalette(p) { palette = p; },
     dispose() {
