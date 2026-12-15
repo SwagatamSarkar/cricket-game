@@ -53,6 +53,7 @@ import { profileFor } from './groundprofile.js';
 import { canFade, fadeAt, blendTimes, mixHex, normalizeFade } from './daynight.js';
 import { $, hud, css, lum, vivid, createHudControl } from './game/hud.js';
 import { createPitchMap } from './game/pitchmap.js';
+import { createHudScore } from './game/hudscore.js';
 import { actionOf, slotOf, heldKeyOf, lineStep } from './input.js';
 import { CAMERAS, normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, BROADCAST_HFOV, WIDE_HFOV, broadcastHfov, lensFov, phaseFor, CUT_DELAY, sixShot, SIX_HFOV, RUNUP_HFOV } from './broadcast.js';
 import { FrameRing, BallRecorder, FLAG_RELEASE, FLAG_HIT, TAIL, replayStart, advance, bracket, blend, firstFlagTime, worthReplaying } from './replay.js';
@@ -713,77 +714,15 @@ const spreadCur = { x: -1, z: -1 };
 const { showBanner, tickBanner, showTiming, showLower, clearStrips, holdLower, dropLowerQueue, say } = createHudControl({ isSimming: () => !!simming, isTutOpen: () => tutOpen, resultTime: () => resultTimeNow() }); // v8.24: src/game/hud.js
 $('ver').textContent = VERSION_LABEL;
 document.body.classList.add('in-menu');
-let lastRuns = -1;
-function renderScore() {
-  renderDrsInfo();
-  if (practiceOn) { // the nets keep no score: just a ball counter
-    hud.runs.textContent = String(deliveriesBowled);
-    hud.overs.textContent = ballsLabel(deliveriesBowled, practiceMode);
-    hud.over.innerHTML = '';
-    hud.chase.style.display = 'none';
-    stadium.setScreen({ runs: 0, wickets: 0, overs: '0.0', maxOvers: '-', over: [], chase: '' });
-    renderCards();
-    renderNets();
-    return;
-  }
-  const txt = `${innings.runs}/${innings.wickets}`;
-  if (hud.runs.textContent !== txt) {
-    hud.runs.textContent = txt;
-    if (lastRuns !== innings.runs) { hud.runs.classList.remove('bump'); void hud.runs.offsetWidth; hud.runs.classList.add('bump'); }
-  }
-  lastRuns = innings.runs;
-  const proj = gfxOn() && match && !match.isChase && !challenge ? projectedScore(innings.runs, innings.legalBalls, innings.maxOvers * innings.ballsPerOver) : 0; // v8.4: a projected total in the first innings
-  hud.overs.textContent = `Overs ${innings.oversText} / ${innings.maxOvers} · RR ${innings.runRate.toFixed(2)}${ppNow() ? ' · PP' : ''}${proj ? ` · Proj ${proj}` : ''} · ${difficultyOf(cfg.difficulty).label}`;
-  hud.stand.textContent = practiceOn || standOff() ? '' : partnershipLine(stand.current);
-  hud.over.innerHTML = '';
-  for (const label of innings.thisOver) {
-    const sp = document.createElement('span');
-    sp.textContent = label;
-    if (label === 'W') sp.className = 'w';
-    else if (label === '4') sp.className = 'b';
-    else if (label === '6') sp.className = 's';
-    hud.over.appendChild(sp);
-  }
-  const chase = chaseLine();
-  hud.chase.textContent = chase;
-  hud.chase.style.display = chase ? '' : 'none';
-  stadium.setScreen({ runs: innings.runs, wickets: innings.wickets, overs: innings.oversText, maxOvers: innings.maxOvers, over: innings.thisOver, chase: chase.toUpperCase() });
-  renderCards();
-}
+const { renderScore, renderCards, chaseLine, renderDrsInfo, resetScoreBump } = createHudScore({ // v8.25: src/game/hudscore.js (reads these at call time; never assigns them)
+  get innings() { return innings; }, get stand() { return stand; }, get order() { return order; }, get stats() { return stats; }, get stadium() { return stadium; },
+  get match() { return match; }, get challenge() { return challenge; }, get userBatting() { return userBatting; }, get tracker() { return tracker; },
+  get battingTeam() { return battingTeam; }, get battingRoster() { return battingRoster; }, get curBowler() { return curBowler; }, get curBowlerIdx() { return curBowlerIdx; },
+  get deliveriesBowled() { return deliveriesBowled; }, get practiceOn() { return practiceOn; }, get practiceMode() { return practiceMode; },
+  get drsLeft() { return drsLeft; }, get cfg() { return cfg; }, get dbg() { return dbg; },
+  liveState: () => liveState(), challengeNow: () => challengeNow(), gfxOn: () => gfxOn(), ppNow: () => ppNow(), standOff: () => standOff(), lefty: (p) => lefty(p), renderNets: () => renderNets(),
+});
 function liveState() { return { runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls }; }
-// "Target 134 · Need 20 from 12 balls · RRR 10.00" during the chase, empty otherwise.
-function chaseLine() {
-  if (challenge && match) return challengeNow().text;
-  if (!match || !match.isChase) return '';
-  const base = `Target ${match.target} · ${chaseText(match.chase(liveState()))}`;
-  if (practiceOn || match.chase(liveState()).state !== 'live') return base;
-  // v7.8: broadcast-style odds for the chasing side, plus a momentum note when the AI batters are being squeezed
-  const prob = winProbability({ target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets });
-  const sit = { chasing: true, target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets };
-  const m = momentumText({ chasingName: battingTeam.name, prob, pressure: tracker.value(sit), prevPressure: tracker.prev, bowling: !userBatting });
-  return `${base} · ${m.odds}${m.note ? ' · ' + m.note : ''}`;
-}
-function renderCards() {
-  if (!battingRoster) return;
-  const mk = (el, idx, on) => {
-    if (idx === null || idx === undefined || idx >= battingRoster.players.length) { el.style.display = 'none'; return; }
-    el.style.display = '';
-    const p = battingRoster.players[idx];
-    const st = stats.batter(idx);
-    el.className = 'pcard' + (on ? ' on' : '');
-    const sty = STYLE_LABEL[batterProfile(p).style]; // v7.9: scouting note on the AI side's batters; a tooltip on your own
-    el.title = sty;
-    el.innerHTML = `<span class="nm">${p.short}${on ? '*' : ''}<small>${(lefty(p) ? 'LHB ' : '') + (p.role === 'keeper' ? 'WK ' : '') + (userBatting ? '' : sty)}</small></span>` +
-      `<span class="sc">${st.runs}<small> (${st.balls})</small></span>`;
-  };
-  mk(hud.bat1, order.striker, true);
-  mk(hud.bat2, order.nonStriker, false);
-  if (curBowler) {
-    const st = stats.bowler(curBowlerIdx);
-    hud.bowl1.innerHTML = `<span class="nm">${curBowler.short}<small>${curBowler.type}</small></span>` +
-      `<span class="sc">${st.wickets}-${st.runs}<small> (${oversFromBalls(st.balls)})</small></span>`;
-  }
-}
 function updateButtons() {
   hud.btnMute.textContent = sound.muted ? 'Sound off' : 'Sound on';
   hud.btnTime.textContent = stadium.mode[0].toUpperCase() + stadium.mode.slice(1);
@@ -1288,7 +1227,7 @@ function startInnings(opts = {}) {
   document.body.classList.remove('free-hit');
   deliveriesBowled = 0;
   overRuns = 0; overBreakShownFor = -1; overBreakOn = false; endReady();
-  lastRuns = -1;
+  resetScoreBump();
   hud.controls.classList.remove('min');
   curBowler = null;
   nextDelivery();
@@ -2491,12 +2430,6 @@ function drsPress() {
   const r = drsRun; if (!r) return;
   if (r.phase === 'prompt') { logDrs('accept'); drsFinish(r.onFieldOut); }
   else if (r.phase === 'analyse') { r.t = Math.max(r.t, DRS_T[r.kind === 'edge' ? 'edge' : 'lbw'].end * (r.reduced ? 0.55 : 1) - 1.2); }
-}
-function renderDrsInfo() {
-  const e = document.getElementById('drsinfo'); if (!e) return;
-  if (practiceOn || !match || cfg.drs === 'off' || (dbg.v8off && dbg.v8off.drs)) { e.textContent = ''; return; }
-  const dots = (n) => (n > 0 ? '●' : '○');
-  e.textContent = `Review ${dots(drsLeft.bat)} bat · ${dots(drsLeft.field)} field`;
 }
 
 const AI_PLACE_SD = { easy: 9, medium: 7, hard: 5 }; // v8.23: degrees of placement error for AI shots (see computeShot)
