@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.23.0: shot audit, harder short balls and costlier poor releases (2026-12-15)
+- **Lofted drives and slogs carry less** (`LOFT_CARRY` 0.83). The ball has no drag and a lofted drive timed 0.3 off still cleared the 62 m rope; now only a well-timed one is a six (a clean hit still carries about 115 m against pace, one timed 0.4 off about 57 m).
+- **A poor bowling release costs more**, on all difficulties: an "ok" release has 1.5 times the line and length error (was 1.25), a "poor" one 2.6 times (was 1.8); late releases are more likely to be no-balls (ok 1.0, poor 2.4, capped at 40%); an ok release adds 3% and a poor one 11% to the chance of a wide.
+- **AI shots are no longer perfectly placed:** an angle error of about 9 degrees on Easy, 7 on Medium and 5 on Hard, larger on poor contact.
+- **Late cut** now needs timing past 0.22 (was 0.35, which a normal press almost never reached).
+- **New shots (shot audit):** leg glance (A with a late press to a ball on the pads, fine leg), square drive (D to a full or good-length ball wide outside off, which used to be a cut), back-foot punch (a back-of-a-length ball on the stumps or off side, which used to be a front-foot drive) and scoop over the keeper (W to a yorker or very full ball from a quick bowler). Each has a label, a pose and a place in the nets shot picker.
+- **Settings: How to play each shot.** A collapsible table of all eighteen shots with keys, footwork, the ball each suits and a tip (`src/shotguide.js`).
+- **Fixed (play note): leg-side shots against spin caught by a close fielder.** A flick, glance or on drive to a back-of-a-length ball was played off the front foot, which ballooned it to 2.3 to 2.7 m toward the leg side, into a short leg's reach. These are now back-foot shots that stay down. Checked by node, not against a real short leg.
+- **Short balls are no longer a free hit (play note):** a short, quick, rising ball is harder to middle, for you and the AI: a tighter mishit window, more edges, a little less power. On a quick short ball at head height at ordinary timing, pulls and hooks reached the rope about 76% of the time before and about 48% now; an upper cut about 14%. Short balls from spinners and slow bowlers are unchanged.
+- **Switches** for balance A/B: `V8OFF=loftcarry,relcost,placement,newshots,menace`.
+- **Checked:** 573 tests, build, determinism at Quick and Broadcast, smoke. Balance, Medium, 30 matches, AI batting: boundaries 15.2% (seed 3) and 14.7% (seed 11) against 25.5% with every v8.23 change off; sixes 3 to 4% against 11%. Not hand-played: any of it, and the four new poses have not been looked at on screen. The `main.js` split plan for v8.24 is in `docs/plans/v8.24-split-main.md`.
+
 ## v8.22.0: eyes, a Franchise menu and the difficulty on screen (2026-12-15)
 - **Eyes:** smaller, with flat pupils lying on the white. The round pupils stood 1.4 cm proud of it, so from a little to one side they slid across the eye and players, the bowler most of all, seemed to look away from the batter. Applies to everyone, including the slips and the keeper. Looks only.
 - **Franchise menu:** the home screen and the match setup offer **International | Franchise**. Franchise opens a screen with a card for each of the six T20 leagues, showing every team's crest; Esc or Back returns to where you were, and the button then reads "Franchise: Indian T20" or similar. Each league still remembers its last pair of teams while the menu is open. This leaves room for championship modes to get a screen of their own.
