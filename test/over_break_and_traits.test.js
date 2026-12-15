@@ -32,7 +32,14 @@ test('breakLeft runs 1 to 0', () => {
   assert.equal(breakLeft(9), 0);
 });
 
-import { traitsFor, CELEBRATIONS, HABITS, NEUTRAL_TRAITS } from '../src/traits.js';
+import { traitsFor, setBoldTraits, STANCES, CELEBRATIONS, HABITS, NEUTRAL_TRAITS } from '../src/traits.js';
+test('v8.29 stances all appear, and can be switched off', () => {
+  const many = Array.from({ length: 300 }, (_, i) => 'Player ' + i);
+  assert.deepEqual(new Set(many.map((n) => traitsFor(n).stance)), new Set(STANCES));
+  setBoldTraits(false);
+  assert.ok(many.every((n) => { const t = traitsFor(n); return t.stance === 'classic' && t.gait === 1 && t.pump === 1 && t.finish === 1; }));
+  setBoldTraits(true);
+});
 test('traits come from the name and are stable', () => {
   assert.deepEqual(traitsFor('I. Chandak'), traitsFor('I. Chandak'));
   assert.notDeepEqual(traitsFor('I. Chandak'), traitsFor('V. Zaveri'));

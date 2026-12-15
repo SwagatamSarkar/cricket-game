@@ -9,11 +9,22 @@ const span = (h, shift, lo, hi) => lo + (hi - lo) * unit(h, shift);
 export const CELEBRATIONS = ['fist', 'arms', 'sky', 'point'];
 export const HABITS = ['tap', 'glove', 'shuffle', 'still'];
 
+// v8.29: traits bold enough to see from the Broadcast camera. `?oldplayers` (main.js) turns them off.
+export const STANCES = ['classic', 'upright', 'low'];
+let bold = true;
+export function setBoldTraits(on) { bold = !!on; }
+
 /** Movement traits for a player name. All numbers are small offsets around the neutral pose. */
 export function traitsFor(name) {
   const h = hashOf(String(name || 'x'));
   const h2 = hashOf('t:' + name);
+  const h3 = hashOf('s:' + name);
   return {
+    // v8.29: how he waits, how far he follows through, how big he runs and how hard the bowler pumps his arms
+    stance: bold ? STANCES[pick(h3, 0, STANCES.length)] : 'classic',
+    finish: bold ? span(h3, 4, 0.9, 1.3) : 1,
+    gait: bold ? span(h3, 8, 0.8, 1.45) : 1,
+    pump: bold ? span(h3, 12, 0.8, 1.9) : 1,
     // batter
     crouch: span(h, 0, -0.04, 0.06),          // lower stance = positive
     width: span(h, 3, -0.06, 0.12),           // feet apart
@@ -37,6 +48,7 @@ export function traitsFor(name) {
 }
 
 export const NEUTRAL_TRAITS = {
+  stance: 'classic', finish: 1, gait: 1, pump: 1,
   crouch: 0, open: 0, width: 0, tapRate: 7, tapAmp: 1, lift: 0, trigger: 0.04, habit: 'still', habitEvery: 4,
   runRate: 1, strideScale: 1, boundScale: 1, armOut: 0, followLean: 1, celebration: 'arms', energy: 1,
 };

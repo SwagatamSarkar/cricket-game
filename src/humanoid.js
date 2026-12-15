@@ -507,6 +507,16 @@ export function createHumanoid(scene, {
     }
   }
 
+  // v8.29: a sweatband above the wrist, in the trim colour (not on a batter or keeper, whose gloves have cuffs)
+  const wrists = pads || gloves ? [] : [parts.foreArmR, parts.foreArmL].map((fa) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.054, 0.2, 12), matTrim);
+    m.position.y = 0.3; m.visible = false; fa.add(m); return m;
+  });
+  /** long sleeves put the shirt on the forearms and elbows */
+  function setSleeves(long) {
+    for (const m of [parts.foreArmR, parts.foreArmL, jointBalls.elbowR, jointBalls.elbowL]) m.material = long ? matShirt : matSkin;
+  }
+
   const poleArmR = new THREE.Vector3(-0.7, -0.7, -0.2);
   const poleArmL = new THREE.Vector3(0.7, -0.7, -0.2);
   const tmp = {
@@ -644,7 +654,9 @@ export function createHumanoid(scene, {
   }
 
   // Recolour the kit at runtime (any field optional). Hex numbers or CSS colours.
-  function setKit({ shirt: s, pants: p, helmet: h, skin: k, hair: hr, trim: tr, number: n, name: nm, beard: bd, numColor, hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth, height, girth, headwear, beardStyle, sponsor: sp, pattern } = {}) {
+  function setKit({ shirt: s, pants: p, helmet: h, skin: k, hair: hr, trim: tr, number: n, name: nm, beard: bd, numColor, hairStyle, stubble: stb, brow, eyeGap, noseSize, mouth: mth, height, girth, headwear, beardStyle, sponsor: sp, pattern, sleeves, wristbands } = {}) {
+    if (sleeves !== undefined) setSleeves(sleeves === 'long');
+    if (wristbands !== undefined) for (const m of wrists) m.visible = !!wristbands && sleeves !== 'long';
     if (height !== undefined || girth !== undefined) applyBuild(height ?? heightNow, girth ?? girthNow);
     if (s !== undefined) matShirt.color.set(s);
     if (p !== undefined) matPants.color.set(p);

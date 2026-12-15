@@ -282,10 +282,10 @@ export function createBatter(scene, { shirt = 0x2255cc, helmet = 0x16356f } = {}
       if (mode === 'run') {
         runPhase += dt * 12;
         const s = Math.sin(runPhase), c = Math.cos(runPhase);
-        footR.set(-0.13, Math.max(0, c) * 0.28, s * 0.5);
-        footL.set(0.13, Math.max(0, -c) * 0.28, -s * 0.5);
+        footR.set(-0.13, Math.max(0, c) * 0.28 * TR.gait, s * 0.5);
+        footL.set(0.13, Math.max(0, -c) * 0.28 * TR.gait, -s * 0.5);
         orientBat(0.55, Math.PI / 2, -0.26, 0.92 + 0.05 * s, 0.22 + 0.1 * c);
-        handL.set(0.26, 1.0 + 0.05 * c, 0.12 - 0.32 * s);
+        handL.set(0.26, 1.0 + 0.05 * c * TR.gait, 0.12 - 0.32 * s * TR.gait);
         blend.emit({
           dt, hipsY: 0.86 + 0.03 * Math.sin(runPhase * 2), pitch: 0.26, yaw: 0.16 * s, roll: 0,
           handR, handL, footR, footL, lookAt: null,
@@ -424,7 +424,11 @@ export function createBatter(scene, { shirt = 0x2255cc, helmet = 0x16356f } = {}
         return;
       }
 
-      const SP = SHOT_POSES[shot];
+      let SP = SHOT_POSES[shot];
+      if (SP.follow.phi > 1.5 && TR.finish !== 1) { // v8.29: a flourish or a check, per player (not on a defensive shot)
+        const f = TR.finish;
+        SP = { ...SP, follow: { ...SP.follow, phi: Math.min(3.2, SP.follow.phi * f), yaw: SP.follow.yaw * f, gy: STANCE.gy + (SP.follow.gy - STANCE.gy) * f } };
+      }
       let target, fwW = 0;
       habitGlove = 0;
       if (swingT === null) {
@@ -437,6 +441,8 @@ export function createBatter(scene, { shirt = 0x2255cc, helmet = 0x16356f } = {}
         target.phi += 0.1 * TR.tapAmp * tap * (1 - b);
         target.hipsY += 0.006 * Math.sin(idle * 2.2) + TR.crouch * (1 - 0.5 * b);
         target.hx += TR.trigger * smooth((ctx.runup - 0.85) / 0.15);
+        if (TR.stance === 'upright') { const w = 1 - b; target.gy += 0.3 * w; target.gx -= 0.14 * w; target.phi -= 1.5 * w; target.hipsY += 0.05 * w; } // bat held up, waiting
+        else if (TR.stance === 'low') { const w = 1 - 0.6 * b; target.hipsY -= 0.11 * w; target.pitch += 0.18 * w; target.gy -= 0.08 * (1 - b); }
         target.yaw += TR.open * (1 - 0.6 * b); // v7.11: open or side-on stance, a little squarer once the bat is up
         const calm = 1 - smooth((ctx.runup - 0.05) / 0.25);
         const pulse = Math.pow(Math.max(0, Math.sin(idle * Math.PI * 2 / TR.habitEvery)), 10) * calm;
@@ -487,8 +493,9 @@ export function createBatter(scene, { shirt = 0x2255cc, helmet = 0x16356f } = {}
         if (tFoot < FS.Ti) lift = amp * Math.sin(Math.PI * clamp(tFoot / FS.Ti, 0, 1));            // the front foot leaves the ground and lands at contact
         else if (tFoot > endF) lift = 0.05 * Math.sin(Math.PI * clamp((tFoot - endF) / 0.7, 0, 1)); // a small step back on the way to the stance
       }
-      footL.set(0.32 + 0.42 * s + TR.width * 0.5 + fm.lx, lift, 0);
-      footR.set(-0.28 + 0.1 * s - TR.width * 0.5 + fm.rx, 0.035 * s + fm.rLift, -0.02 + fm.rz);
+      const wide = TR.width * 0.5 + (TR.stance === 'low' ? 0.07 * (1 - s) : 0);
+      footL.set(0.32 + 0.42 * s + wide + fm.lx, lift, 0);
+      footR.set(-0.28 + 0.1 * s - wide + fm.rx, 0.035 * s + fm.rLift, -0.02 + fm.rz);
 
       const ball = ctx.ball;
       if (ball) lookPt.copy(ball);
@@ -695,8 +702,8 @@ export function createBowler(scene, { shirt = 0xcc3333 } = {}) {
       const R = 0.66;
       if (run && p < startP) {
         const sw = Math.sin(phase);
-        handR.set(-0.2, 1.02 + 0.05 * sw, 0.38 + A.amp * Math.cos(phase));
-        handL.set(0.2, 1.02 - 0.05 * sw, 0.3 - A.amp * Math.cos(phase));
+        handR.set(-0.2, 1.02 + 0.05 * sw * TR.pump * TR.pump, 0.38 + A.amp * TR.pump * Math.cos(phase));
+        handL.set(0.2, 1.02 - 0.05 * sw * TR.pump * TR.pump, 0.3 - A.amp * TR.pump * Math.cos(phase));
         // spinners carry the ball up near the chest before the delivery
         if (!pace) { handR.y += 0.12; handL.y += 0.12; handR.z += 0.1; }
         // the run-up ends in the gather: the hands come together with the same weight (`load`) the delivery carries on with
@@ -841,7 +848,7 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
         const v = haveMotion ? spd : pace, sp = clamp(v / 8, 0, 1);
         const T = TAU / (4 + 1.15 * v), S = clamp(v * STANCE_FRAC * T, 0.04, 0.95);
         const uR = fract(phase / TAU), uL = fract(uR + 0.5), c = Math.cos(TAU * uR);
-        const H = 0.09 + 0.2 * sp;
+        const H = (0.09 + 0.2 * sp) * TR.gait;
         footPose(tgt.fR, -0.13, uR, S, H, 0.05);
         footPose(tgt.fL, 0.13, uL, S, H, 0.05);
         tgt.hipsY = 0.92 - 0.05 * sp - (0.015 + 0.03 * sp) * Math.cos(2 * TAU * (uR - 0.21));
@@ -849,7 +856,7 @@ export function createFielder(scene, { shirt = 0xe8c21a, pants = 0xf2f2f2, glove
         tgt.pitch = clamp(0.1 + 0.2 * sp + 0.018 * acc, -0.05, 0.5);
         tgt.yaw = -0.14 * sp * c;
         tgt.roll = clamp(LEAN * turn * v * 0.012, -0.28, 0.28);
-        const A = 0.1 + 0.3 * sp;
+        const A = (0.1 + 0.3 * sp) * TR.gait;
         tgt.hR.set(-0.25, 0.95 + 0.15 * sp * -c, 0.15 - A * c);
         tgt.hL.set(0.25, 0.95 + 0.15 * sp * c, 0.15 + A * c);
         if (reachS > 0.001) { // stooping to the ball on the move: the near hand goes to the ground in front

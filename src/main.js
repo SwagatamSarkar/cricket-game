@@ -43,7 +43,7 @@ import { inPowerplay, powerplayLeft, powerplayOvers, enforceCircle, PP_OUTSIDE }
 import { ShotMemory, counterBall, learnUse } from './learn.js';
 import { SetupHistory, ballRecord as setupRecord, setupScore, setupFit, setupMeter, setupSaid, aiSetupPlan, AI_SETUP_USE, sideOf } from './setup.js';
 import { shapeFor } from './stadiumshape.js';
-import { traitsFor } from './traits.js';
+import { traitsFor, setBoldTraits } from './traits.js';
 import { CrowdMood, DETAIL as CROWD_DETAIL, normalizeDetail, homeTeamFor, splitFor, pressureOf, idleAmount, noiseBase } from './crowd.js';
 import { createPost, makeSkyEnv } from './post.js';
 import { canChange } from './states.js';
@@ -60,7 +60,7 @@ import { CAMERAS, normalizeCamera, mirrorsKeys, windowFor, broadcastHome, broadc
 import { FrameRing, BallRecorder, FLAG_RELEASE, FLAG_HIT, TAIL, replayStart, advance, bracket, blend, firstFlagTime, worthReplaying } from './replay.js';
 import { collectNodes, frameSize, capture as captureNodes, apply as applyNodes } from './replayrig.js';
 import { OVER_BREAK_SECONDS, lastOverEntries, overSummary, overBreakDue, breakLeft } from './overbreak.js';
-import { lookFor, SKINS } from './looks.js';
+import { lookFor, SKINS, setBoldLooks } from './looks.js';
 import { setCharacterDetail } from './humanoid.js';
 import { challengeById, challengeState, challengeTarget, goalText, nextChallenge, loadProgress, recordAttempt, saveProgress, CHALLENGES } from './challenges.js';
 import { newSeries, addMatch, seriesState, scoreLine, loadSeries, saveSeries } from './series.js';
@@ -145,6 +145,7 @@ scene.background = new THREE.Color(0x8ec9f0);
 scene.fog = new THREE.Fog(0x8ec9f0, 90, 220);
 
 const camera = new THREE.PerspectiveCamera(fovForAspect(window.innerWidth / window.innerHeight), window.innerWidth / window.innerHeight, 0.1, 400);
+if (/[?&]oldplayers\b/.test(location.search)) { setBoldTraits(false); setBoldLooks(false); } // v8.29: the earlier players, to compare
 const flatLook = /[?&]flat\b/.test(location.search); // v8.10: ?flat turns off every v8.10 look change (post, shadows, textures) for A/B
 const post = createPost(renderer, scene, camera);
 post.setOn(!flatLook && QUALITY[tier].post !== false);
