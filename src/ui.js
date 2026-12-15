@@ -189,6 +189,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
         <div class="shead"><button class="back" id="m-back-challenges">&larr; Back</button><h1>One-over challenges</h1></div>
         <div id="m-chlist" class="chlist"></div>
       </section>
+      <section class="scr scr-leagues">
+        <div class="shead"><button class="back" id="m-back-leagues">&larr; Back</button><h1>Franchise leagues</h1></div>
+        <div id="m-lglist" class="lglist"></div>
+      </section>
       <section class="scr scr-settings">
         <div class="shead"><button class="back" id="m-back-settings">&larr; Back</button><h1>Settings</h1></div>
         <div class="setlist">
@@ -481,9 +485,33 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     persist(); renderLeague(); renderTeams(); renderOpp(); renderSquad();
     if (moved) refreshGround();
   }
+  // v8.22: two choices on home and setup; the franchise leagues are on their own screen
   function renderLeague() {
-    for (const id of ['#m-league', '#m-qleague']) seg($(id), LEAGUES.map((l) => [l, LEAGUE_LABEL[l]]), cfg.league, setLeague);
+    const fr = cfg.league !== 'intl';
+    for (const id of ['#m-league', '#m-qleague']) {
+      seg($(id), [['intl', 'International'], ['fr', fr ? `Franchise: ${LEAGUE_LABEL[cfg.league]}` : 'Franchise']], fr ? 'fr' : 'intl', (v) => {
+        if (v === 'intl') { setLeague(v); return; }
+        leaguesFrom = screen; go('leagues');
+      });
+    }
   }
+  function renderLeagues() {
+    // v8.22: each league is a card with its teams' crests (drawn in code), tinted with its first team's colour
+    const tint = (t) => `#${(t.primary || 0x2e9e5b).toString(16).padStart(6, '0')}`;
+    $('#m-lglist').innerHTML = LEAGUES.filter((l) => l !== 'intl').map((l) => {
+      const list = teamsOf(l);
+      return `<button type="button" class="lg${l === cfg.league ? ' on' : ''}" data-id="${l}" style="--tint:${tint(list[0])}">` +
+        `<span class="lg-top"><b>${LEAGUE_LABEL[l]}</b><i>${l === cfg.league ? 'Selected' : ''}</i></span>` +
+        `<span class="lg-sub">${list.length} teams</span>` +
+        `<span class="lg-crests">${list.map((t) => `<img src="${flagDataURL(t.id)}" alt="" title="${t.name}" />`).join('')}</span></button>`;
+    }).join('');
+  }
+  $('#m-lglist').onclick = (e) => {
+    const b = e.target.closest('.lg'); if (!b) return;
+    sound?.init(); sound?.ui(true);
+    setLeague(b.dataset.id); go('back');
+  };
+  $('#m-back-leagues').onclick = () => { sound?.ui(); go('back'); };
   $('#m-opp').onclick = (e) => {
     const b = e.target.closest('.chip'); if (!b || b.disabled) return;
     sound?.init(); sound?.ui();
@@ -619,10 +647,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     a.src = flagDataURL(cfg.user); b2.src = flagDataURL(cfg.opp);
     { const v = venueById(cfg.venue); $('#m-q-sum').textContent = setupSummary(cfg, (d) => difficultyOf(d).label) + ' · ' + (v ? v.city : 'Random ground'); }
   };
-  let screen = 'home';
+  let screen = 'home', leaguesFrom = 'home';
   let splashT0 = 0, splashRaf = 0, splashReady = false, splashDone = false;
   const go = (action) => {
-    const to = nextScreen(screen, action);
+    const to = nextScreen(screen, action, leaguesFrom);
     if (to === screen) return;
     screen = to;
     root.dataset.screen = screen;
@@ -630,9 +658,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     if (screen === 'home') { renderHome(); renderRecord(); }
     if (screen === 'challenges') renderChallenges();
     if (screen === 'series') renderSeries();
+    if (screen === 'leagues') renderLeagues();
     if (screen !== 'splash') cancelAnimationFrame(splashRaf);
   };
-  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } if (screen === 'challenges') renderChallenges(); if (screen === 'series') renderSeries(); };
+  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } if (screen === 'challenges') renderChallenges(); if (screen === 'series') renderSeries(); if (screen === 'leagues') renderLeagues(); };
   const splashLetters = [...root.querySelectorAll('.sp-l')];
   function splashFrame(now) {
     if (screen !== 'splash') return;

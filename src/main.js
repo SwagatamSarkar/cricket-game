@@ -814,7 +814,7 @@ function renderScore() {
   }
   lastRuns = innings.runs;
   const proj = gfxOn() && match && !match.isChase && !challenge ? projectedScore(innings.runs, innings.legalBalls, innings.maxOvers * innings.ballsPerOver) : 0; // v8.4: a projected total in the first innings
-  hud.overs.textContent = `Overs ${innings.oversText} / ${innings.maxOvers} · RR ${innings.runRate.toFixed(2)}${ppNow() ? ' · PP' : ''}${proj ? ` · Proj ${proj}` : ''}`;
+  hud.overs.textContent = `Overs ${innings.oversText} / ${innings.maxOvers} · RR ${innings.runRate.toFixed(2)}${ppNow() ? ' · PP' : ''}${proj ? ` · Proj ${proj}` : ''} · ${difficultyOf(cfg.difficulty).label}`;
   hud.stand.textContent = practiceOn || standOff() ? '' : partnershipLine(stand.current);
   hud.over.innerHTML = '';
   for (const label of innings.thisOver) {
@@ -3775,7 +3775,7 @@ function endInnings() {
 function fillScorecard(log) {
   const total = log.runs;
   const kind = challenge ? null : match.breakKind;
-  $('btn-teams').innerHTML = 'Change teams <kbd>Esc</kbd>';
+  $('btn-teams').innerHTML = 'Main menu <kbd>Esc</kbd>';
   $('btn-next').hidden = true;
   hud.title.textContent = log.allOut ? `${log.teamName} all out!` : `${log.teamName} innings complete`;
   hud.msg.textContent = `${total}/${log.wickets} off ${log.oversText} overs vs ${log.bowlingTeamName}`;
@@ -3863,7 +3863,7 @@ function fillResult(res) {
     $('rSub').textContent += ` · ${scoreLine(series, names)}`;
   }
   $('btn-rematch').innerHTML = (!forSeries ? 'Rematch' : seriesState(series).over ? 'Series result' : 'Next match') + ' <kbd>Space</kbd>';
-  $('btn-teams2').innerHTML = (cfg.series ? 'Back to series' : 'Change teams') + ' <kbd>Esc</kbd>';
+  $('btn-teams2').innerHTML = (cfg.series ? 'Back to series' : 'Main menu') + ' <kbd>Esc</kbd>';
   $('rInn').innerHTML = match.innings.map((inn, i) => {
     const winner = res.winner === inn.side;
     const label = i === 0 ? 'Batted first' : `Chased ${match.target}`;

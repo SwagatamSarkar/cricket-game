@@ -7,26 +7,33 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/prime-time-cricket` (local folder `prime-time-cricket`). Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-14)
-- **v8.21.0 (PR #21, `feature/v8.21`; Sego asked Claude to open and merge it)** renames the game to **Prime Time Cricket** (no gameplay change) and records the new roadmap. The GitHub repo was renamed to `prime-time-cricket` on 2026-12-14 at his choice; the old Pages URL is gone and the new one serves the site. He renamed the local folder to `prime-time-cricket` too. `localStorage` keys, the `-----BEGIN CRICKET LOG` marker and `window.__cricket` keep their names on purpose.
-- **Check first:** that PR #21 is merged (`git log origin/main -1`) and "Deploy to GitHub Pages" succeeded (`gh run list --limit 3`, about 12 minutes). If the deploy failed, start a fresh run; never "Re-run jobs".
-- v8.20.0 (PR #20, merged): sim over / sim innings (`src/sim.js`), a fielder or the bowler taking throws at the stumps and acted-out overthrows (`src/cover.js`), the withdrawal of the v8.17.0 PolyForm licence.
-- Sim decisions: AI plays both sides (yours at your difficulty's AI level), over and rest of innings, when you bat or bowl; it counts in the record and series. A sim is started only by a logged input, and anything new that waits for the user in a match must also be answered while `simming` is set.
+- **`feature/v8.22` (no version bump yet; Sego raises and merges the PR).** Looks, menu and tools only, no gameplay change: smaller eyes with flat pupils (the round ones made players, the bowler most of all, seem to look away), **Main menu** instead of "Change teams", the difficulty beside the overs, International | Franchise with the leagues on their own screen (`leagues`), and `tools/balance.cjs` releasing at 0.72 for its tight plan, with a `METER` setting.
+- v8.21.0 (PR #21, merged by Sego; the deploy passed) renamed the game to **Prime Time Cricket**. `localStorage` keys, the `-----BEGIN CRICKET LOG` marker and `window.__cricket` keep their old names on purpose.
+- **Bowling check (roadmap item 2), Medium, 30 matches on seeds 3 and 11, AI batting:** tight line and length gives about 18% boundaries against 23% for the bot's own choice. A poor early release scored about the same as a perfect one; random releases were worse with the bot's line and length only (no-balls from late presses are a guess, not checked). Seeds differ by up to 1.1 RR. **Sego: make a poor release cost more, in v8.23.**
+- v8.20 decisions: AI plays both sides in a sim (yours at your difficulty's AI level); a sim is started only by a logged input, and anything new that waits for the user in a match must also be answered while `simming` is set.
 - Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both.
-- **Balance target:** Sego's own boundary rate (not yet recorded) replaces 15 to 20%; Medium feels about right to him. **Balance after v8.18** (Medium, 30 matches, `V8OFF=byerun` comparison): AI batting boundaries 25 to 27% against a 15 to 20% target; not retuned, ask after he has played.
-- One in about nine forced overthrows was not thrown back before the next ball (likely a far fielder). Simmed scores were not compared with played ones.
+- **Balance target:** Sego's own boundary rate (not yet recorded) replaces 15 to 20%; Medium feels about right to him.
+- One in about nine forced overthrows was not thrown back before the next ball (likely a far fielder).
 - One local `tools/balance.cjs` run hung with the test browser idle; cause unknown. Run it with a time limit.
-- **Hand-play on 2026-12-13:** intro, helmet size, replay, timing readout, ball in hand and leg byes good. On v8.20: the keeper's throw is fixed and the sim works; the overthrow note was fixed after that play, not yet seen by him.
-- **Not yet checked:** the overthrow; the save code; a series played through; byes; the keeper's wide step and dive; whether each challenge target is fair.
-- **Crab walk between balls was not reproduced.** If he still sees it, ask when.
+- **Not yet checked by Sego:** the overthrow; the save code; a series played through; byes; the keeper's wide step and dive; challenge targets; franchise leagues; newer grounds; commentary ticker and crowd audio (checklist given 2026-12-14).
 - The replay fix (v8.17) covers the first ball of an innings. If a replay sticks on a later ball, ask which ball.
 - **Known gap:** a swing that misses and hits the pad shows the LBW call only, with no timing.
 - Saved in the browser (`localStorage` only): settings, record (`cricket-record-v5`), challenges (`cricket-challenges-v1`), series (`cricket-series-v1`), last match log, tutorial seen.
 
 ## Next: start here
-**Roadmap approved 2026-12-14:** "Next items" in `PROJECT_STATE.md`. Focus: a game Sego enjoys first, then friends and family for feedback (they play on phones too). Selling is parked. Start with item 1 (hand-play catch-up) and item 2 (the bowling check, which first needs the `tools/balance.cjs` release fix). One feature branch per release (next: `feature/v8.22`).
-Stadium and backdrop prompts were mentioned but not sent; item 13 is estimated from the code and changes if they arrive.
+**v8.23, gameplay (Sego's notes, 2026-12-14):**
+- AI shots look placed perfectly every time. `chooseAim` in `src/ai.js` favours open lines (`GAP_K`); measure with `dbg.noGapAI` first.
+- A lofted straight drive (W) is a six too often: in a node check, any timing within about 0.3 cleared the 62 m rope, pace and spin.
+- Leg-side shots with **A** against spin are caught "every time". Not reproduced; a rough node check only had a mistimed slog (W+A) catchable.
+- Late cut never seen: needs D, a short or very wide ball and timing past 0.35.
+- Add a fine leg glance (flick angle stops at -98). Proposed: A with a late swing to a ball on the pads.
+- A poor bowling release should cost more.
+
+**v8.24:** roadmap item 5 (seeded fingerprint set), then item 14 (a bowler that learns you). Ask how strongly and on which difficulties.
 
 Offered, not yet answered:
+- Lighter checks per release (looks: tests, build, pictures; gameplay: tests, build, determinism, balance on two seeds with 20 matches). Sego asked to skip some; he has not confirmed this rule.
+- A PR review agent on GitHub (advised: wait until friends send feedback).
 - `pages.yml`: give the Pages artifact a per-attempt name so "Re-run jobs" works after a failed deploy.
 - Replaying a bug report with `?replay=last` adds that match to the win/loss record again.
 

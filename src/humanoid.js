@@ -234,9 +234,11 @@ export function createHumanoid(scene, {
 
   const eyes = new THREE.Group();
   head.add(eyes);
-  // v8.6 faces: bolder features (about 30% bigger eyes and pupils, thicker brows, a wider mouth) so a head still reads at 15 to 20 m
-  part(merged([at(sph(0.031, 10, 8), -0.048, 0.0, 0.103, 1, 0.9, 0.55), at(sph(0.031, 10, 8), 0.048, 0.0, 0.103, 1, 0.9, 0.55)]), matWhite, eyes);
-  part(merged([at(sph(0.0165, 8, 6), -0.048, -0.002, 0.117), at(sph(0.0165, 8, 6), 0.048, -0.002, 0.117)]), matEye, eyes);
+  // v8.6 faces: bolder brows and a wider mouth so a head still reads at 15 to 20 m.
+  // v8.22: eyes back to about their size before v8.6, and the pupils are flat discs lying on the white. Round pupils stood
+  // 1.4 cm proud of it, so from a little to one side they slid across the eye and the player seemed to look away.
+  part(merged([at(sph(0.024, 10, 8), -0.048, 0.0, 0.109, 1, 0.9, 0.5), at(sph(0.024, 10, 8), 0.048, 0.0, 0.109, 1, 0.9, 0.5)]), matWhite, eyes);
+  part(merged([at(sph(0.0127, 8, 6), -0.048, -0.001, 0.12, 1, 1, 0.35), at(sph(0.0127, 8, 6), 0.048, -0.001, 0.12, 1, 1, 0.35)]), matEye, eyes);
   // v8.6 expressions: each brow is its own mesh so they can tilt and lift (inner end up = worried or sad, inner end down = angry or focused)
   const brows = new THREE.Group(); head.add(brows);
   const browL = new THREE.Mesh(box(0.066, 0.02, 0.016), matBrow), browR = new THREE.Mesh(box(0.066, 0.02, 0.016), matBrow);

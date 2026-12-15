@@ -128,6 +128,8 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items (approved by Sego, 2026-12-14)
 Focus: first a game Sego enjoys, then sharing it with friends and family (who play on phones too) for feedback. Within each stage the order is cheapest first, except where one item needs another, and touch controls, which Sego pulled forward to follow item 17. Cost is in working sessions (estimates). Ask scope questions before each item.
 
+**Releases (Sego, 2026-12-14):** v8.22 eyes, menu (International | Franchise), difficulty on the scoreboard and the balance tool fix (items 1 and 2 begun); v8.23 his batting and AI notes plus a costlier poor release; v8.24 items 5 and 14.
+
 **Stage 1: enjoyable for Sego, then playable on phones**
 
 | # | Item | Cost | Needs | Done when |
