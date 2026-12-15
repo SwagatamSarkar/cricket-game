@@ -115,6 +115,12 @@ SHOT_POSES.onDrive = { back: BACKLIFT, follow: P(FOLLOW, { psi: -0.55, yaw: 0.5,
 SHOT_POSES.lateCut = { back: P(BACKLIFT, { gy: 1.3, phi: -2.4, yaw: -0.05, hipsY: 0.8 }), follow: P(FOLLOW, { psi: 1.45, phi: 1.5, gy: 0.95, gx: -0.1, yaw: 0.3, stride: 0.15, hx: -0.2, pitch: 0.12, lean: -0.05, hipsY: 0.78 }), imp: { yaw: 0.1, pitch: 0.1, hx: -0.2, stride: 0.1, hipsY: 0.8 }, Ti: 0.12, Tf: 0.26 };
 SHOT_POSES.upperCut = { back: P(BACKLIFT, { gy: 1.5, phi: -2.7, yaw: -0.1 }), follow: P(FOLLOW, { psi: 1.1, phi: 2.3, gy: 1.95, yaw: 0.5, stride: 0.2, hx: -0.1, pitch: -0.12, hipsY: 0.97, lean: 0.12 }), imp: { yaw: 0.25, pitch: -0.1, hx: -0.1, stride: 0.2, hipsY: 0.95 }, Ti: 0.11, Tf: 0.34 };
 SHOT_POSES.hook = { back: P(BACKLIFT, { gy: 1.4, phi: -2.6, yaw: -0.3 }), follow: P(FOLLOW, { psi: -1.5, phi: 2.2, gy: 1.7, yaw: -1.0, stride: 0.1, lean: -0.22, hx: -0.15, pitch: -0.1, hipsY: 0.9 }), imp: { yaw: -0.5, pitch: -0.12, hx: -0.1, stride: 0.1, hipsY: 0.9 }, Ti: 0.1, Tf: 0.34 };
+// v8.23: four new shots. Glance: the bat turned across at the pads, weight on the front foot. Square drive: the cover drive with the body
+// opened to the off side. Punch: a short firm push from the back foot. Scoop: down low, the bat flicked up and back over the shoulder.
+SHOT_POSES.glance = { back: P(BACKLIFT, { phi: -2.0 }), follow: P(FOLLOW, { psi: -1.5, phi: 1.9, yaw: -0.5, stride: 0.8, gy: 1.0, pitch: 0.05 }), imp: { yaw: -0.3 }, Ti: 0.12, Tf: 0.28 };
+SHOT_POSES.squareDrive = { back: BACKLIFT, follow: P(FOLLOW, { psi: 0.9, yaw: 1.4, phi: 2.4, hx: 0.3, stride: 0.6 }), imp: { yaw: 0.5 }, Ti: 0.12, Tf: 0.32 };
+SHOT_POSES.punch = { back: P(BACKLIFT, { gy: 1.2, phi: -2.2, hipsY: 0.88 }), follow: P(FOLLOW, { phi: 2.0, gy: 1.1, stride: 0.15, pitch: 0.05, hipsY: 0.88, lean: -0.05 }), imp: { stride: 0.1, hipsY: 0.88 }, Ti: 0.11, Tf: 0.28 };
+SHOT_POSES.scoop = { back: P(BACKLIFT, { gy: 0.9, phi: -1.5, hipsY: 0.65, pitch: 0.2, yaw: 0.2 }), follow: P(FOLLOW, { psi: -1.9, phi: 2.8, gy: 1.4, yaw: -0.9, hipsY: 0.6, pitch: -0.2, lean: -0.3, stride: 0.3 }), imp: { hipsY: 0.62, pitch: -0.1, stride: 0.3 }, Ti: 0.13, Tf: 0.34 };
 SHOT_POSES.edge = SHOT_POSES.defence;
 // v8.0: a back-foot defence (to a short or back-of-a-length ball): weight back, a short stride, the bat angled down in front.
 SHOT_POSES.defenceBack = { back: P(BACKLIFT, { gy: 1.05, phi: -1.0, gx: -0.1, hipsY: 0.86 }), follow: P(STANCE, { gy: 0.85, phi: 0.1, stride: 0.1, pitch: 0.05, gx: 0.3, hipsY: 0.88, lean: -0.08 }), imp: { phi: 0.1, psi: 0, pitch: 0.05, stride: 0.1, hipsY: 0.88 }, Ti: 0.1, Tf: 0.22 };

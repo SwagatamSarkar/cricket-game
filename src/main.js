@@ -1799,7 +1799,7 @@ function updateMeter() {
 function launchDelivery(posOverride) {
   if (state !== 'aim') return;
   const pos = posOverride !== undefined ? posOverride : meterPos(stateTime, meterOf(cfg.difficulty).period);
-  const rel = resolveRelease({ pace: aimSel.pace, pos, difficulty: cfg.difficulty, rnd: dbg.noBallRnd || rand });
+  const rel = resolveRelease({ pace: aimSel.pace, pos, difficulty: cfg.difficulty, rnd: dbg.noBallRnd || rand, legacy: !!(dbg.v8off && dbg.v8off.relcost) });
   const bowlTip = practiceOn && coach.enabled ? tipOf(coach.bowl({ grade: rel.grade, length: aimSel.length, line: aimSel.line, weak: batHint })) : '';
   showTiming(rel.label, rel.grade === 'perfect' || rel.grade === 'good' ? 'good' : rel.grade === 'poor' ? 'bad' : '', bowlTip);
   sound.ui(true);
@@ -1892,7 +1892,7 @@ function prepareDelivery(choice, rel) {
       variation = userPaceVariation(curBowler, { kind: choice.ball, amount: choice.amount, length: choice.length }, dbg.bowlRnd || rand);
       risk = paceRisk({ kind: choice.ball, amount: choice.amount, length: choice.length, gifts });
     }
-    const ud = userDelivery({ profile: prof, line: choice.line, length: choice.length, difficulty: cfg.difficulty, errMul: (rel ? rel.errMul : 1) * risk.errMul, rnd: dbg.bowlRnd || rand });
+    const ud = userDelivery({ profile: prof, line: choice.line, length: choice.length, difficulty: cfg.difficulty, errMul: (rel ? rel.errMul : 1) * risk.errMul, wideAdd: rel ? rel.wideAdd || 0 : 0, rnd: dbg.bowlRnd || rand });
     variation = { ...variation, length: null, name: nameForChoice(variation, choice.length, bowlerKind) };
     deliveryNote = { grade: rel ? rel.grade : null, wide: !!ud.wide };
     line = ud.line; length = ud.length;
@@ -1994,10 +1994,10 @@ function startSwing(p = null) {
   const type = forcedShot() || classifyShot({
     thetaDeg: swing.aim * batSgn() * 25, loft: swing.loft, defend: swing.defend,
     ballY: arr.y, ballX: (arr.x - strikerRig.root.position.x) * batSgn(), spin: bowlerKind === 'spin',
-    pitchLen, aim: swing.aim * batSgn(), ballSpeed,
+    pitchLen, aim: swing.aim * batSgn(), ballSpeed, t: 0, legacy: !!(dbg.v8off && dbg.v8off.newshots),
   });
   lastShotType = type;
-  const bf = battingFit({ type, advance: swing.advance, pitchLen, spin: bowlerKind === 'spin', strengths: batStrengths, defend: swing.defend, loft: swing.loft });
+  const bf = battingFit({ type, advance: swing.advance, pitchLen, spin: bowlerKind === 'spin', strengths: batStrengths, defend: swing.defend, loft: swing.loft, legacy: !!(dbg.v8off && dbg.v8off.newshots) });
   swing.foot = bf.foot; swing.band = bf.band; swing.fit = bf.fit; swing.skill = bf.skill;
   strikerRig.startSwing({ type: poseOf(type), foot: bf.foot });
   sound.whoosh();
@@ -2588,6 +2588,7 @@ function renderDrsInfo() {
   e.textContent = `Review ${dots(drsLeft.bat)} bat · ${dots(drsLeft.field)} field`;
 }
 
+const AI_PLACE_SD = { easy: 9, medium: 7, hard: 5 }; // v8.23: degrees of placement error for AI shots (see computeShot)
 function registerHit(t, ms = null) { // ms: your own timing, shown in the readout
   if (typeof dbg.hitT === 'number') t = dbg.hitT; // debugging aid: force the timing of the next hits
   const hsg = batSgn();
@@ -2597,7 +2598,7 @@ function registerHit(t, ms = null) { // ms: your own timing, shown in the readou
     defend: swing.defend, ballY: ball.y, ballX: relX, spin: bowlerKind === 'spin',
     pitchLen, move: moveNow, force: swing.ai ? null : forcedShot(),
     advance: swing.advance ? 1 : 0, rnd: dbg.shotRnd || rand, strengths: batStrengths, v8off: dbg.v8off || null, setup: dbg.v8off && dbg.v8off.setup ? 0 : setupFit(setupNow.score),
-    ...(swing.ai ? { moveEdge: aiMoveEdgeOf(cfg.difficulty) } : { edgeFrom: batAssist().edgeFrom, edgeMax: batAssist().edgeMax, moveEdge: batAssist().moveEdge }),
+    ...(swing.ai ? { moveEdge: aiMoveEdgeOf(cfg.difficulty), placeSd: AI_PLACE_SD[cfg.difficulty] ?? AI_PLACE_SD.medium } : { edgeFrom: batAssist().edgeFrom, edgeMax: batAssist().edgeMax, moveEdge: batAssist().moveEdge }),
     moveDir: Math.sign((variation.swing || 0) + (variation.turn || 0)) * hsg, moveEdgeMul: 1 + MATCHUP_WINDOW * matchupNow, // v7.9.1: movement edges follow the movement (away = outside edge)
   });
   if (hsg < 0) shot.vel[0] = -shot.vel[0]; // back to world x (the physics ran on the batter's own off side)
@@ -3475,7 +3476,7 @@ function tick(now, forcedDt = 0, doRender = true) {
   if (aiming) { aimMarker.scale.setScalar(1 + 0.12 * Math.sin(now / 160)); updateMeter(); }
   // Bowling aid: the ring shows how far this delivery may stray, and tightens as the release marker nears the sweet spot.
   if (aiming && markerOn() && aimProf) {
-    const g = releaseGrade(meterPos(stateTime, meterOf(cfg.difficulty).period), cfg.difficulty);
+    const g = releaseGrade(meterPos(stateTime, meterOf(cfg.difficulty).period), cfg.difficulty, !!(dbg.v8off && dbg.v8off.relcost));
     const sp = bowlSpread({ profile: aimProf, difficulty: cfg.difficulty, errMul: g.errMul * paceOf(aimSel.pace).err, length: aimSel.length });
     const wx = Math.max(0.12, sp.wx), wz = Math.max(0.12, sp.wz);
     if (spreadCur.x < 0) { spreadCur.x = wx; spreadCur.z = wz; } else { const k = Math.min(1, rawDt * 14); spreadCur.x += (wx - spreadCur.x) * k; spreadCur.z += (wz - spreadCur.z) * k; }

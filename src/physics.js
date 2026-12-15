@@ -18,6 +18,7 @@ import { classifyShot, SHOT_LABEL } from './shots.js';
 import { edgeChance, edgeVelocity, moveEdgeChance, edgeRoll } from './edges.js';
 import { battingFit, timingEffect, mishitShape, NEUTRAL_FIT } from './batting.js';
 
+export const LOFT_CARRY = 0.83;
 const PITCH_BOUNCE_VZ = 0.78;
 const PITCH_BOUNCE_VY = 0.55;
 const FIELD_BOUNCE = 0.5;
@@ -91,7 +92,7 @@ export function stepBall(ball, dt) {
 export function computeShot({
   t, aim = 0, loft = false, ballSpeed = 24, power = 1, defend = false,
   ballY = 0.8, ballX = 0, spin = false, advance = 0, rnd = () => 0.999,
-  edgeFrom = 0.5, edgeMax = 0.55, pitchLen = null, move = 0, force = null, moveEdge = 0, moveDir = 0, moveEdgeMul = 1, strengths = null, v8off = null, setup = 0,
+  edgeFrom = 0.5, edgeMax = 0.55, pitchLen = null, move = 0, force = null, moveEdge = 0, moveDir = 0, moveEdgeMul = 1, strengths = null, v8off = null, setup = 0, placeSd = 0,
 }) {
   const off = v8off || {};   // v8.0 A/B switches for tools/balance.cjs (V8OFF=fit,timing,mishit): any key set switches that part off
   const tc = Math.max(-1, Math.min(1, t));
@@ -100,11 +101,11 @@ export function computeShot({
   // and sets quality. `lineAdj` bends the shot a few degrees toward where the ball is (outside off goes off side).
   const lineAdj = Math.max(-6, Math.min(6, (ballX - 0.4) * 8));
   let thetaDeg = tc * 14 + aim * 25 + lineAdj;
-  let type = classifyShot({ thetaDeg: aim * 25, loft, defend, ballY, ballX, spin, pitchLen, aim, t: tc, ballSpeed });
+  let type = classifyShot({ thetaDeg: aim * 25, loft, defend, ballY, ballX, spin, pitchLen, aim, t: tc, ballSpeed, legacy: !!off.newshots });
   if (force && SHOT_LABEL[force] && force !== 'edge') type = force; // nets shot picker (v6.6)
   const dirOf = aim !== 0 ? Math.sign(aim) : 0;
   // v8.0: footwork and the batter's strengths (src/batting.js). With the length unknown (older callers) nothing changes.
-  const bf = pitchLen != null && type !== 'edge' && !off.fit ? battingFit({ type, advance: advance > 0, pitchLen, spin, strengths, defend, loft, setup: off.setup ? 0 : setup }) : NEUTRAL_FIT;
+  const bf = pitchLen != null && type !== 'edge' && !off.fit ? battingFit({ type, advance: advance > 0, pitchLen, spin, strengths, defend, loft, setup: off.setup ? 0 : setup, legacy: !!off.newshots, noMenace: !!off.menace, ballSpeed, ballY }) : NEUTRAL_FIT;
   quality = Math.max(0.05, Math.min(1, quality * bf.qMul));
   const mishit = Math.abs(tc) > bf.mishitAt;
   const te = off.timing ? { kind: timingEffect({ tc, loft, defend }).kind, speedMul: 1, elevAdd: 0, elevMul: 1 } : timingEffect({ tc, loft, defend });
@@ -162,17 +163,34 @@ export function computeShot({
       thetaDeg = clampTheta(-(30 + 20 * tc) + lineAdj * 0.5, -70, -10); speed *= 0.97; break;
     case 'flick': // from straight mid-wicket (early) to fine leg (late)
       thetaDeg = clampTheta(-(48 + 34 * tc) + lineAdj * 0.5, -98, -10); speed *= 0.95; break;
+    case 'glance': // v8.23: a late flick off the pads, fine of square leg
+      thetaDeg = clampTheta(-(112 + 28 * tc) + lineAdj * 0.4, -150, -96); speed *= 0.95; break;
+    case 'squareDrive': // v8.23: front foot, hit square on the off side
+      thetaDeg = clampTheta(66 + 18 * tc + lineAdj * 0.4, 48, 84); speed *= 0.97; break;
+    case 'punch': // v8.23: back foot, a firm push along the ground between mid-off and cover
+      thetaDeg = clampTheta((dirOf > 0 ? 24 : 4) + 16 * tc + lineAdj * 0.5, -12, 46); speed *= 0.96; break;
+    case 'scoop': // v8.23: over the keeper's head to fine leg; hard to time, so quality and timing decide how far
+      thetaDeg = clampTheta(-(142 + 18 * tc), -168, -122); elevDeg = 30 + 12 * quality; speed *= 0.66; break;
     case 'lofted': // straight, or over cover when the off side was asked for
       thetaDeg = dirOf > 0 ? clampTheta(28 + 18 * tc + lineAdj * 0.5, 10, 55) : clampTheta(tc * 14 + lineAdj, -24, 24); break;
     case 'slog': // over mid-wicket
       thetaDeg = clampTheta(-(42 + 24 * tc), -90, -18); break;
     default: break;
   }
+  // v8.23: AI placement error. The AI picks a gap and then hit it to the degree every time; `placeSd` (degrees, from the difficulty)
+  // spreads its shots around that line, more when the contact is poor. One rnd draw, so replays match. V8OFF=placement removes it.
+  if (placeSd > 0 && type !== 'defence' && !off.placement) {
+    const u = rnd() + rnd() - 1; // triangular, -1..1
+    thetaDeg += u * placeSd * (0.6 + 0.8 * (1 - quality)) * 1.6;
+  }
   // v8.0: timing and footwork shape the ball's elevation and pace; a mishit is a believable one (leading edge, inside edge,
   // top edge, toe end) with its own direction, height and weak pace.
   elevDeg = Math.max(1, elevDeg * te.elevMul + te.elevAdd + (off.elev ? 0 : defend ? 0.5 : 1) * bf.elevAdd);
   speed *= te.speedMul * bf.speedMul;
   speed *= power * (1 + 0.1 * advance);
+  // v8.23: the ball has no drag, so a lofted drive timed 0.3 off still cleared the rope. Lofted shots carry less; a clean hit is
+  // still a six, a mistimed one is a catch or a four. V8OFF=loftcarry restores the old carry.
+  if ((type === 'lofted' || type === 'slog') && !off.loftcarry) speed *= LOFT_CARRY;
   let mishitKind = null;
   if (mishit && off.mishit) { elevDeg = Math.max(elevDeg, 28); speed *= 0.5; }
   else if (mishit) {

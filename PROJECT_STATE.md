@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.22.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.23.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -21,10 +21,10 @@
 | `src/sim.js`, `src/cover.js` | **v8.20, pure.** `sim.js`: when a sim of the over or innings may start and when it stops; the AI takes both sides in `src/main.js` (`simming`, `requestSim`, `stepSim`), started only by a logged input so replays follow. `cover.js`: who takes a throw at the stumps (visual only; `startCover`, `stepCover`). |
 | `src/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/main.js`. |
 | `src/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
-| `src/physics.js` | Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
+| `src/physics.js` | (v8.23: `LOFT_CARRY` caps lofted drives and slogs; `placeSd` is the AI's placement error.) Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
 | `src/bowling.js` | Bowler style and arm (v7.7) from the name hash; `pickVariation` (the AI bowler's mix, tilted by his specialty); `userSpinVariation` (v7.7: your Stock / Arm ball / Wrong'un, spin amount and flight); **v8.1:** `userPaceVariation` (Stock / Away / In / Cutter / Slower and an amount), `paceRisk` (line error and length fit), `bowlerGifts` (one specialty and a steadiness per bowler); left-arm orthodox and chinaman; `displayKmh`. Pure. |
 | `src/bowlfeedback.js` | **v8.1, pure.** `deliveryRating` (the verdict and reasons after each ball you bowl), `ratingOf`, `batterHint` (the weakness or strength shown under the meter). |
-| `src/batting.js` | **v8.0, pure.** Length bands, `footOf`, `battingFit` (footwork against the ball's length), `strengthsFor` (front foot, back foot, pace, spin, power, defence, consistency), `timingEffect`, `mishitShape`, `explainShot`. |
+| `src/batting.js` | **v8.0, pure.** Length bands, `footOf`, `battingFit` (footwork against the ball's length), `strengthsFor` (front foot, back foot, pace, spin, power, defence, consistency), `timingEffect`, `mishitShape`, `explainShot`. v8.23: `shortMenace` (a short, quick, rising ball is harder to middle), and flick, glance and on drive to a back-of-a-length ball are back-foot shots. |
 | `src/ai.js` | **v7.9, pure.** Gap reading (`gapValues`, `chooseAim`), batter styles and `batterProfile` (v8.0.1 spreads them by difficulty), `matchIntentAdjust`, `runRisk`, `runChoice`, `AiCaptain`. |
 | `src/conditions.js` | **v8.1.1, pure.** `conditionMuls` (venue `conditions` and weather `effects` as multipliers capped at 20%), `bounceFactors`, `applyConditions`, `conditionTags`, `conditionNote`, `conditionLine`. |
 | `src/setup.js` | **v8.1.1, pure.** `SetupHistory` (the last six balls one batter faced), `setupScore` (length, line, pace and kind changes, probing a weakness, repetition), `setupFit`, `setupMeter`, `aiSetupPlan`. |
@@ -35,13 +35,14 @@
 | `src/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
 | `src/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
 | `src/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
-| `src/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence). Pure. |
+| `src/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence; v8.23: glance, squareDrive, punch, scoop, late cut from timing 0.22; `legacy` restores the old choices). Pure. |
+| `src/shotguide.js` | **v8.23, pure, display only.** `SHOT_GUIDE`: keys, footwork, ball and tip for each shot, shown in Settings under "How to play each shot"; a test checks that every labelled shot has an entry. |
 | `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
 | `src/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
 | `src/replay.js` | **v7.7, pure.** Last-ball replay recorder: `FrameRing` (pooled ring buffer), `BallRecorder` (current and last ball), playback clock (`replayStart`, `rateAt`, `advance`), `bracket`/`blend` interpolation, `worthReplaying`. Visual only. `src/replayrig.js` captures and applies node transforms (three.js). |
 | `src/teams.js` | Ten international sides and six franchise leagues (Indian, Australian, English, Caribbean, South African, New Zealand), flags and crests, sponsors, seeded fictional rosters, `bowlerProfile`, `kitFor`. Pure. |
 | `src/timing.js` | **v5.1, pure.** Batting assist per difficulty (`ASSIST`), `contactTiming`, `gradeTiming`, `missCall`, `heldRecently` (key buffering), `cueLayout` (timing bar) |
-| `src/bowlmeter.js` | **v6, pure.** Pace table, release meter (`meterPos`, `releaseGrade`, `meterLayout`), `resolveRelease` (error multiplier, speed multiplier, no-ball roll), `aiNoBallChance` |
+| `src/bowlmeter.js` | **v6, pure.** (v8.23: ok and poor releases cost more error, no-balls and wides; `wideAdd`, `legacy`.) Pace table, release meter (`meterPos`, `releaseGrade`, `meterLayout`), `resolveRelease` (error multiplier, speed multiplier, no-ball roll), `aiNoBallChance` |
 | `src/bowlers.js` | **v6, pure.** `bowlerOptions` (over limit ceil(overs/5), no consecutive overs, relaxes if stuck), `aiPickBowler` |
 | `src/extras.js` | **v6, pure.** `settleDelivery` (no-ball and free-hit rules), `byeOutcome`, `legByeOutcome`, `isFreeHit`, `extraText` |
 | `src/framing.js` | **v5.2, pure.** `fovForAspect` (fixed 72 degree horizontal FOV), `homePosition` (play camera home, also the intro end point), `projectedHeightPx`. **v6.1:** `AIM_LOOK` (camera look point while you aim, so the target ring clears the bowling panel), `screenY` (ground point to screen fraction) |
@@ -113,7 +114,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.22 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu | Shipped (hand-play still owed for parts) |
+| v1 to v8.23 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu; v8.23: shot audit, lofted carry, short-ball menace, costlier poor release | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -128,7 +129,7 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items (approved by Sego, 2026-12-14)
 Focus: first a game Sego enjoys, then sharing it with friends and family (who play on phones too) for feedback. Within each stage the order is cheapest first, except where one item needs another, and touch controls, which Sego pulled forward to follow item 17. Cost is in working sessions (estimates). Ask scope questions before each item.
 
-**Releases (Sego, 2026-12-14):** v8.22 (shipped) eyes, menu (International | Franchise), difficulty on the scoreboard and the balance tool fix (items 1 and 2 begun); v8.23 his batting and AI notes plus a costlier poor release; v8.24 items 5 and 14.
+**Releases (Sego, 2026-12-14):** v8.22 (shipped) eyes, menu (International | Franchise), difficulty on the scoreboard and the balance tool fix (items 1 and 2 begun); v8.23 (built) his batting and AI notes plus a costlier poor release; v8.24 items 5 and 14.
 
 **Stage 1: enjoyable for Sego, then playable on phones**
 

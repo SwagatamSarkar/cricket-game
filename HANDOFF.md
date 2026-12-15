@@ -7,8 +7,10 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/prime-time-cricket` (local folder `prime-time-cricket`). Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-15)
-- **v8.22.0 is merged to `main` (Sego asked Claude to open and merge it; branch `feature/v8.22`).** Looks, menu and tools only, no gameplay change: smaller eyes with flat pupils (the round ones made players, the bowler most of all, seem to look away), **Main menu** instead of "Change teams", the difficulty at the end of the overs line, International | Franchise with the six leagues as crest cards on their own screen (`leagues` in `src/screens.js` and `src/ui.js`), and `tools/balance.cjs` releasing at 0.72 for its tight plan, with a `METER` setting. Checked: tests, build, smoke, determinism at Quick and Broadcast. **Not hand-played by Sego:** the eyes (the keeper's squint under the grille still shows a sliver of white), whether the bowler now seems to look at the batter, the new menu, the difficulty label.
-- **Check first:** that "Deploy to GitHub Pages" succeeded for the v8.22 merge (`gh run list --limit 3`, about 12 minutes). If it failed, start a fresh run; never "Re-run jobs". The README menu picture shows v8.22.0.
+- **v8.23.0 is merged to `main` (branch `feature/v8.23`; Sego asked Claude to bump the docs, push and merge).** Gameplay: lofted drives and slogs carry less (`LOFT_CARRY` 0.83 in `src/physics.js`); a poor bowling release costs more error, no-balls and wides (`src/bowlmeter.js`, `wideAdd` in `userDelivery`); AI shots get placement error (`AI_PLACE_SD` in `src/main.js`); late cut at timing 0.22; four new shots (glance, square drive, back-foot punch, scoop; `src/shots.js`, `src/physics.js`, poses in `src/animation.js`); leg-side shots at a back-of-a-length ball are back-foot shots (Sego's short-leg catch report); short-ball menace for quick, rising short balls (`shortMenace` in `src/batting.js`); a "How to play each shot" guide in Settings (`src/shotguide.js`). Switches: `V8OFF=loftcarry,relcost,placement,newshots,menace`.
+- **Checked:** `npm test` (573), build, determinism at Quick and Broadcast, smoke (loft carry 0.78 build; 0.83 changes only the carry), balance Medium seeds 3 and 11, 30 matches: AI boundaries 15.2% and 14.7% (all v8.23 changes off: 25.5% on seed 3), sixes about 3 to 4%. **Not hand-played by Sego:** any of it. Not checked on screen: the four new poses. The leg-side fix is from node checks, not a real short leg; ask which batter and camera he had (D is the leg side for a left-hander) if it still happens. Balance may need a nudge up once he has played it (his own boundary rate replaces 15 to 20%).
+- The previous release, v8.22.0, is merged and deployed.
+- The v8.22 deploy to GitHub Pages succeeded (2026-12-15). The README menu picture shows v8.22.0.
 - v8.21.0 (PR #21) renamed the game to **Prime Time Cricket**. `localStorage` keys, the `-----BEGIN CRICKET LOG` marker and `window.__cricket` keep their old names on purpose.
 - **Bowling check (roadmap item 2), Medium, 30 matches on seeds 3 and 11, AI batting:** tight line and length gives about 18% boundaries against 23% for the bot's own choice. A poor early release scored about the same as a perfect one; random releases were worse with the bot's line and length only (no-balls from late presses are a guess, not checked). Seeds differ by up to 1.1 RR. **Sego: make a poor release cost more, in v8.23.**
 - v8.20 decisions: AI plays both sides in a sim (yours at your difficulty's AI level); a sim is started only by a logged input, and anything new that waits for the user in a match must also be answered while `simming` is set.
@@ -22,15 +24,9 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - Saved in the browser (`localStorage` only): settings, record (`cricket-record-v5`), challenges (`cricket-challenges-v1`), series (`cricket-series-v1`), last match log, tutorial seen.
 
 ## Next: start here
-**v8.23, gameplay (Sego's notes, all agreed for v8.23 on 2026-12-14; ask scope questions first as usual):**
-- AI shots look placed perfectly every time. `chooseAim` in `src/ai.js` favours open lines (`GAP_K`); measure with `dbg.noGapAI` first.
-- A lofted straight drive (W) is a six too often: in a node check, any timing within about 0.3 cleared the 62 m rope, pace and spin.
-- Leg-side shots with **A** alone (not W+A) against spin are caught "every time". Not reproduced; a rough node check only had a mistimed slog (W+A) catchable.
-- Late cut never seen: needs D, a short or very wide ball and timing past 0.35.
-- Add a fine leg glance (flick angle stops at -98). Proposed: A with a late swing to a ball on the pads.
-- A poor bowling release should cost more.
+**v8.23 left:** his hand-play notes (leg-side catches, short balls, AI placement) decide any retune. Still open from his list: none, all six notes are in the build.
 
-**v8.24:** roadmap item 5 (seeded fingerprint set), then item 14 (a bowler that learns you). Ask how strongly and on which difficulties.
+**v8.24 (agreed 2026-12-15): split `main.js`, no behaviour change.** Plan in `docs/plans/v8.24-split-main.md`: fingerprint set (roadmap item 5) first, then split `tick()` in place, the input action map (item 18) and the HUD into `src/game/`. Branch from `main` after v8.23 is merged and hand-played. Item 14 (a bowler that learns you) moves to v8.25 or later; the rest of the split (camera and replay, screen flows, delivery, fielding) follows in v8.25 to v8.27.
 
 Offered, not yet answered:
 - Lighter checks per release (looks: tests, build, pictures; gameplay: tests, build, determinism, balance on two seeds with 20 matches). Sego asked to skip some; he has not confirmed this rule.
@@ -72,7 +68,7 @@ Offered, not yet answered:
 - **Headless autoplay:** `dbg.noRender = true`, `dbg.fixedDt = 0.02`, `dbg.stepsPerTick = 80`, `dbg.autoplay = true`, `dbg.skipIntro = true`, `dbg.toss = { userWins: true, decision: 'bat' | 'bowl' }`, then `__cricket.start({...})`; Playwright flags `--use-gl=swiftshader --enable-unsafe-swiftshader --no-sandbox`. Rendered runs are slow (4 to 17 fps): use short matches and poll for state. When the user bowls, the test bot picks line, length, pace and ball itself; `dbg.bowlPlan = { line, length, pace, ball }` fixes them.
 - **Hooks:** `__cricket.dbg` (`catchLog`, `spills`, `noGapAI`, `aiTune`, `v8off`, `hitT`, `skipIntro`, `autoplay`, `toss`, `bowlPlan`), `.aiFieldReason`, `.fieldNow`, `.aiProfile`, `.aiCaptain`, `.batters`, `.strikerRig`, `.bowlerAnim`, `.bowlerPose`, `.lastRating`, `.pitchReport`, `.condMul`, `.setupNow`, `.setupHist`. More in `QUICKSTART.md`.
 - macOS: `sed -i` needs a suffix argument; use Python for multi-line edits.
-- `V8OFF` switches (comma list for `tools/balance.cjs`; `dbg.v8off` in the page): `autoready,brace,breakscene,byerun,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,mishit,mistime,partnership,post,powerplay,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`.
+- `V8OFF` switches (comma list for `tools/balance.cjs`; `dbg.v8off` in the page): `autoready,brace,breakscene,byerun,catchmove,charts,commentary,drs,elev,field,fit,gather,gfx,keeper,lefty,loftcarry,menace,mishit,mistime,newshots,partnership,placement,post,powerplay,relcost,release,ritual,setup,sixcam,throw,timing,turnback,turnease,umpire,wear`.
 - Balance noise is large for wicket counts (+-15 on 30 matches): compare two seeds before believing a difference.
 - Do not use `sleep` in the shell here (it is blocked).
 
