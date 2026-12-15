@@ -1,5 +1,13 @@
 # Changelog
 
+## v8.24.0: `main.js` split begun, no behaviour change (2026-12-15)
+- **Safety net (roadmap item 5):** `tools/fingerprints.cjs` plays 14 seeded scenarios (Quick and Broadcast, bat and bowl first, a hard chase, a lefties match, two scripted-key runs, a DRS review, a sim, a series match, bat and bowl nets, a challenge) and compares with `tools/fingerprints.json`. `tools/balancecheck.cjs` compares seeds 3 and 11 (Medium, 30 matches) with `tools/balance-reference.json`. Both were recorded on the v8.23 build.
+- **`tick()` split in place** into 11 named phases (about 40 lines left in `tick`).
+- **Input action map (item 18):** `src/input.js`; the key handlers ask for actions. One side effect: the key name `"spacebar"` (old browsers only) now counts as confirm everywhere.
+- **HUD module:** `src/game/hud.js` (banner, timing line, lower thirds, ticker). `test/states.test.js` now scans `src/game/` for direct `state =` writes.
+- **Checked:** 581 tests, build, all 14 fingerprints identical, balance seeds 3 and 11 identical, determinism at Quick and Broadcast, smoke. **Not done:** `tools/shots.cjs` before and after; no hand-play. One Broadcast determinism run hung once with 0 ticks and did not repeat (it passed on the old and new build afterwards); cause unknown.
+- **Left for v8.25:** `renderScore` and cards, the key handlers into `src/game/keys.js`, camera and replay. `main.js` is 4,312 lines (the plan's 3,500 target is not met).
+
 ## v8.23.0: shot audit, harder short balls and costlier poor releases (2026-12-15)
 - **Lofted drives and slogs carry less** (`LOFT_CARRY` 0.83). The ball has no drag and a lofted drive timed 0.3 off still cleared the 62 m rope; now only a well-timed one is a six (a clean hit still carries about 115 m against pace, one timed 0.4 off about 57 m).
 - **A poor bowling release costs more**, on all difficulties: an "ok" release has 1.5 times the line and length error (was 1.25), a "poor" one 2.6 times (was 1.8); late releases are more likely to be no-balls (ok 1.0, poor 2.4, capped at 40%); an ok release adds 3% and a poor one 11% to the chance of a wide.
