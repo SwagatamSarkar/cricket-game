@@ -49,14 +49,8 @@ While it is still on screen, press **H**, then **Copy bug report**, paste the te
 - `ASSET_MANIFEST.md`: every shipped asset and its licence status
 - `LICENSE`: all rights reserved
 
-## Run it
-
-```
-npm install
-npm run dev      # open the printed URL (usually http://localhost:5173)
-npm test         # unit tests, no browser needed
-npm run build    # static build in dist/
-```
+## Run it from source
+You only need this to work on the code; to play, use the link at the top. Install and run commands are in [QUICKSTART.md](QUICKSTART.md).
 
 ## Controls
 

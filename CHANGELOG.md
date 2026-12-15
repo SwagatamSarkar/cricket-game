@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **Ground profile** of all 72 grounds: `docs/venue-profile-v8.29.md`.
+- **Volume slider** in Settings, 0 to 100% in steps of 5, saved in the browser. 100% is the old loudness; Sound Off and M still mute.
+- **Cards no longer overlap the timing bar** in Broadcast view (seen with the "New bowler" card at 1280x720): while you bat, the lower-left card sits higher.
+
 ## v8.29.0: players, landmarks and a living sky (2026-12-15)
 The first version number since v8.26.0: it also covers the v8.27 and v8.28 work below, which reached `main` without a bump.
 - **Batting stances:** each batter waits one of three ways (classic, bat raised, low crouch) and finishes his strokes a little bigger or tighter than others. Defensive shots are unchanged.
