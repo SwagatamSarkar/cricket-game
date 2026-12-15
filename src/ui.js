@@ -15,6 +15,7 @@ import { filterVenues, PITCH_FILTERS, PITCH_LABEL, TIME_FILTERS, TIME_LABEL, nor
 import { bannerModel, recentRows } from './matchday.js';
 import { CAMERAS, CAMERA_LABEL } from './broadcast.js';
 import { CROWD_DETAILS, CROWD_DETAIL_LABEL } from './crowd.js';
+import { guideRows, GUIDE_INTRO } from './shotguide.js';
 import { MARKER_SETTINGS, MARKER_LABEL, normalizeMarker } from './landing.js';
 
 // Team-select menu. Pure DOM; the game supplies callbacks.
@@ -202,6 +203,13 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
           <div class="srow"><div><b>Ground</b><small>Which of the stadiums you play in, or Random. Each city also suggests its own time of day.</small></div><select id="m-svenue" class="sel venue-sel" aria-label="Ground"></select></div>
           <div class="srow"><div><b>Graphics quality</b><small>Auto picks for your computer and steps down if frames get slow. L shows the frame-time overlay in a match.</small></div><div id="m-quality" class="seg"></div></div>
           <div class="srow"><div><b>Motion</b><small>Reduced halves camera shake and flashes.</small></div><div id="m-motion" class="seg"></div></div>
+          <div class="srow guide">
+            <details>
+              <summary><b>How to play each shot</b><small>Keys, footwork and the ball each shot suits.</small></summary>
+              <p class="gd-intro">${GUIDE_INTRO}</p>
+              <table class="gd-tab"><tr><th>Shot</th><th>Keys</th><th>Foot</th><th>Ball</th><th>Tip</th></tr>${guideRows().map((g) => `<tr><td><b>${g.label}</b></td><td>${g.keys}</td><td>${g.foot}</td><td>${g.ball}</td><td>${g.tip}</td></tr>`).join('')}</table>
+            </details>
+          </div>
           <div class="srow save">
             <div><b>Save code</b><small>Your series, win/loss record and challenge progress as text. Keep a copy, or paste it into another browser. Settings are not in it.</small></div>
             <textarea id="m-code" rows="3" spellcheck="false" aria-label="Save code" placeholder="Paste a save code here to load it"></textarea>

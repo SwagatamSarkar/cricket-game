@@ -36,7 +36,7 @@ test('a short ball at the body is pulled or hooked to the leg side, early in fro
 
 test('good-length balls are not cut or pulled; a wide one outside off is cut', () => {
   assert.equal(classifyShot({ pitchLen: 4.4, ballY: 0.64, ballX: 0.4 }), 'drive');
-  assert.equal(classifyShot({ pitchLen: 4.4, ballY: 0.64, ballX: 1.3 }), 'cut');
+  assert.equal(classifyShot({ pitchLen: 5.4, ballY: 0.64, ballX: 1.3 }), 'cut'); // v8.23: a fuller ball this wide is driven square (square drive)
   assert.equal(classifyShot({ pitchLen: 1.2, ballY: 0.31, ballX: 1.3 }), 'drive', 'a yorker is not cut');
   assert.ok(SHORT_PITCH > 5.2 && SHORT_PITCH < 6.8, 'short starts between the good and short length bands');
 });

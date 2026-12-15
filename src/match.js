@@ -307,11 +307,11 @@ export const stepChoice = (list, cur, dir) => list[clamp(list.indexOf(cur) + dir
 // Turn the user's chosen line/length into the delivery that is actually bowled. The bowler's rating
 // (via `profile`: { lineSpread, wideChance } from bowlerProfile) and the difficulty set the error.
 // Returns { line, length, wide } where line is x at the stumps and length is metres from the stumps.
-export function userDelivery({ profile, line = 'middle', length = 'good', difficulty = 'medium', errMul = 1, rnd = rand }) {
+export function userDelivery({ profile, line = 'middle', length = 'good', difficulty = 'medium', errMul = 1, wideAdd = 0, rnd = rand }) {
   const d = { ...difficultyOf(difficulty) };
   d.bowlError *= errMul; // v6: the release meter and pace choice scale the error
   const f = clamp((profile.lineSpread ?? 1) / 1.6, 0.3, 1);
-  if (rnd() < (profile.wideChance ?? 0) * 0.5 * d.bowlError) {
+  if (rnd() < (profile.wideChance ?? 0) * 0.5 * d.bowlError + wideAdd) { // v8.23: wideAdd is the release grade's extra risk
     const side = line === 'leg' ? -1 : line === 'off' ? 1 : (rnd() < 0.5 ? -1 : 1);
     return { line: side * (1.25 + 0.4 * rnd()), length: clamp(sampleLength(length, rnd), 0.7, 8.6), wide: true };
   }

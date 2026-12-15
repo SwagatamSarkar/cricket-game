@@ -14,8 +14,8 @@ test('the line picks the key and the length picks the shot', () => {
 test('a ball with no good attacking shot is defended, or left when wide', () => {
   assert.equal(text({ pitchLen: 1.2, ballY: 0.2, ballX: 0.5 }), 'Suited: defend (S)');
   assert.equal(text({ pitchLen: 4.8, ballY: 0.7, ballX: 0.5 }), 'Suited: defend (S)');
-  assert.equal(text({ pitchLen: 2.5, ballY: 0.6, ballX: 1.4 }), 'Suited: leave it alone');
-  assert.equal(text({ pitchLen: 4.8, ballY: 0.7, ballX: 1.4 }), 'Suited: square cut (D)');
+  assert.equal(text({ pitchLen: 2.5, ballY: 0.6, ballX: 1.4 }), 'Suited: square drive (D)'); // v8.23
+  assert.equal(text({ pitchLen: 5.4, ballY: 0.7, ballX: 1.4 }), 'Suited: square cut (D)');
 });
 test('spin offers stepping down to a full or good ball', () => {
   assert.equal(text({ pitchLen: 4.8, ballY: 0.6, ballX: 0.5, spin: true }), 'Suited: straight drive (no A/D) or step down (Shift)');

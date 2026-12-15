@@ -75,5 +75,5 @@ export const ballsLabel = (n, mode) => `${n} ball${n === 1 ? '' : 's'} ${mode ==
 
 // v6.6: the nets shot picker. 'auto' lets the game choose from your keys and the ball; any other value forces that shot
 // (direction and quality still come from timing), so every shot can be tried against any ball.
-export const FORCE_SHOTS = ['auto', 'drive', 'cover', 'onDrive', 'flick', 'cut', 'lateCut', 'upperCut', 'pull', 'hook', 'sweep', 'reverseSweep', 'lofted', 'slog', 'defence'];
+export const FORCE_SHOTS = ['auto', 'drive', 'cover', 'onDrive', 'flick', 'glance', 'squareDrive', 'punch', 'scoop', 'cut', 'lateCut', 'upperCut', 'pull', 'hook', 'sweep', 'reverseSweep', 'lofted', 'slog', 'defence'];
 export const normalizeForce = (v) => (FORCE_SHOTS.includes(v) ? v : 'auto');

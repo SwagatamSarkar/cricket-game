@@ -26,10 +26,14 @@ export function lengthBand(len) {
 
 // ---------------------------------------------------------------- footwork
 export const FEET = ['front', 'back', 'out'];
-const BACK_SHOTS = new Set(['cut', 'lateCut', 'upperCut', 'pull', 'hook']);
-export function footOf({ type, advance = false, band = null }) {
+const BACK_SHOTS = new Set(['cut', 'lateCut', 'upperCut', 'pull', 'hook', 'punch']);
+// v8.23: a leg-side shot at a back-of-a-length ball is played off the back foot. Off the front foot it ballooned to 2.3 to 2.7 m
+// toward the leg side, straight into a short leg (a flick to a back-of-a-length spinner was caught every time).
+const LEG_BACK_AT_LENGTH = new Set(['flick', 'glance', 'onDrive']);
+export function footOf({ type, advance = false, band = null, legacy = false }) {
   if (advance) return 'out';
   if (BACK_SHOTS.has(type)) return 'back';
+  if (!legacy && band === 'length' && LEG_BACK_AT_LENGTH.has(type)) return 'back';
   if ((type === 'defence' || type === 'edge') && (band === 'short' || band === 'length')) return 'back';
   return 'front';
 }
@@ -107,9 +111,18 @@ export const FIT_REF = 0.35;
 //   qMul / speedMul: shot quality and power; edgeMul: multiplier on the chance of an edge (a bad fit finds the edge more);
 //   mishitAt: |timing| beyond which the shot is a mishit; elevAdd: degrees added to a ground shot's elevation (a hurried
 //   shot balloons, a well-placed one stays down).
-export function battingFit({ type, advance = false, pitchLen = null, spin = false, strengths = null, defend = false, loft = false, setup = 0 } = {}) {
+// v8.23: a short ball is not a free hit. How threatening it is (0..1) grows with the bowler's pace and with how high the ball
+// rises at the bat; a short ball from a spinner or a slow bowler is not threatening. Only short and back-of-a-length balls count.
+export const MENACE_PACE_FROM = 22;   // m/s: below this a short ball is just short
+export function shortMenace({ band = null, ballSpeed = 0, ballY = 0 } = {}) {
+  if (band !== 'short' && band !== 'length') return 0;
+  const pace = clamp((ballSpeed - MENACE_PACE_FROM) / 9, 0, 1);
+  const rise = clamp((ballY - 0.85) / 0.6, 0, 1);
+  return clamp((0.65 * pace + 0.35 * rise) * pace ** 0.5, 0, 1) * (band === 'short' ? 1 : 0.4);
+}
+export function battingFit({ type, advance = false, pitchLen = null, spin = false, strengths = null, defend = false, loft = false, setup = 0, legacy = false, noMenace = false, ballSpeed = 0, ballY = 0 } = {}) {
   const band = lengthBand(pitchLen);
-  const foot = footOf({ type, advance, band });
+  const foot = footOf({ type, advance, band, legacy });
   const base = baseFit({ foot, band, type, spin });
   const skill = skillAgainst(strengths, { foot, spin, defend });
   // v8.1.1: a batter who has been set up (src/setup.js, `setup` is the fit points lost) is in the wrong place; one who has read the
@@ -122,13 +135,15 @@ export function battingFit({ type, advance = false, pitchLen = null, spin = fals
   const rel = band ? fit - FIT_REF : 0;
   const bad = Math.max(0, -rel);
   const eff = Math.min(0, rel) + 0.35 * Math.max(0, rel);   // a good fit helps a little, a bad one hurts in full
-  const edgeMul = clamp((1 - 0.1 * Math.max(0, rel) + 0.7 * bad) * (1 - 0.25 * cons), 0.5, 1.9);
-  const mishitAt = clamp(0.85 + 0.05 * eff + 0.04 * cons, 0.75, 0.97);
+  // v8.23: the menace of a short, quick, rising ball: harder to middle (a tighter mishit window, more edges, a little less power).
+  const m = legacy || noMenace ? 0 : shortMenace({ band, ballSpeed, ballY }) * (1 - 0.3 * Math.max(0, cons)) * (type === 'defence' ? 0.5 : 1);
+  const edgeMul = clamp((1 - 0.1 * Math.max(0, rel) + 0.7 * bad) * (1 - 0.25 * cons), 0.5, 1.9) * (1 + 1.2 * m);
+  const mishitAt = clamp(0.85 + 0.05 * eff + 0.04 * cons - 0.25 * m, 0.6, 0.97);
   // (the power strength is not applied here: the match already scales shot power by the batter's power rating)
   return {
-    foot, band, base, skill, fit,
-    qMul: 1 + 0.08 * eff,
-    speedMul: 1 + 0.06 * eff,
+    foot, band, base, skill, fit, menace: m,
+    qMul: (1 + 0.08 * eff) * (1 - 0.2 * m),
+    speedMul: (1 + 0.06 * eff) * (1 - 0.17 * m),
     edgeMul, mishitAt,
     elevAdd: loft ? 0 : 7 * bad,
   };

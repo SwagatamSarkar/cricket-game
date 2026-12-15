@@ -551,6 +551,16 @@
     .sr-foot { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 14px 0 8px; }
     .sr-foot .play { margin-left: 0; }
     .sr-note { opacity: 0.6; font-size: 12px; max-width: 760px; margin: 0 auto; line-height: 1.4; }
+    /* v8.23: shot guide in Settings */
+    .srow.guide { display: block; }
+    .srow.guide summary { cursor: pointer; list-style: none; }
+    .srow.guide summary::-webkit-details-marker { display: none; }
+    .srow.guide summary b::after { content: ' \25BE'; opacity: 0.6; }
+    .gd-intro { font-size: 12.5px; line-height: 1.5; opacity: 0.8; margin: 10px 0; }
+    .gd-tab { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.35; }
+    .gd-tab th { text-align: left; opacity: 0.6; font-weight: 600; padding: 4px 8px 4px 0; }
+    .gd-tab td { vertical-align: top; padding: 6px 8px 6px 0; border-top: 1px solid var(--line); }
+    .gd-tab td:nth-child(2) { white-space: nowrap; font-family: ui-monospace, monospace; }
     .srow.save { flex-direction: column; align-items: stretch; gap: 10px; }
     #m-code { width: 100%; box-sizing: border-box; resize: vertical; background: rgba(0,0,0,0.35); color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: 12px ui-monospace, monospace; }
     .sv-btns { display: flex; gap: 8px; flex-wrap: wrap; }
