@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.21.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.22.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -47,7 +47,7 @@
 | `src/framing.js` | **v5.2, pure.** `fovForAspect` (fixed 72 degree horizontal FOV), `homePosition` (play camera home, also the intro end point), `projectedHeightPx`. **v6.1:** `AIM_LOOK` (camera look point while you aim, so the target ring clears the bowling panel), `screenY` (ground point to screen fraction) |
 | `src/landing.js` | **v6.1, pure.** Aids: `predictBounce` (bounce point and time using the game's own stepper), `markerFade`, `timeToBounce`, `markerEnabled` (on unless switched off), `bowlSpread` (how far your delivery may stray), `aimPoint`, `pitchReport` (where it pitched against the aim) |
 | `src/connect.js` | **v6.1, pure.** Effect strengths: `connectTier`/`connectProfile` (edge, good, great, perfect), `releaseProfile` (poor, ok, good, perfect), `bounceProfile`, `wicketProfile`, `scaleProfile` (reduce motion, slow frames), `FxClock` (hit-stop, slow-mo, shake, punch, flash decay). All tunable tables are here |
-| `src/screens.js` | **v6.4, pure.** Menu screen flow (`nextScreen`, `menuKeyAction`), the splash timeline (`splashModel`), the pause rule (`canPause`, `togglePause`), home card data. `src/ui.js` renders the screens |
+| `src/screens.js` | **v6.4, pure.** Menu screen flow (`nextScreen`, `menuKeyAction`; v8.22: the `leagues` screen, which goes back to home or setup), the splash timeline (`splashModel`), the pause rule (`canPause`, `togglePause`), home card data. `src/ui.js` renders the screens |
 | `src/edges.js` | **v6.3, pure.** `edgeChance` (late timing, outside off, moving ball), `edgeVelocity` (late = off side toward the slips at catchable height, early = leg glance) |
 | `src/practice.js` | **v6.2, pure.** The nets: `MACHINE_OPTIONS`, `normalizeMachine`, `resolveMachine(m, rnd)` (Random to a concrete ball), `machineSpeed`, `machineVariation`, `MACHINE_ERR`, `ballsLabel`. `rnd` is injectable so v7.0 seeded matches can repeat the sequence |
 | `src/fxrender.js` | **v6.1.** Pooled rendering for those effects: sparks, dust and flash sprites, shockwave and bounce rings, ball trail ribbon and streak, `EllipseRing` (the spread ring). No game logic |
@@ -113,7 +113,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.20 | Prototype through match depth, venues, players, look pass and the two venue pilots | Shipped (hand-play still owed for parts) |
+| v1 to v8.22 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -128,7 +128,7 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items (approved by Sego, 2026-12-14)
 Focus: first a game Sego enjoys, then sharing it with friends and family (who play on phones too) for feedback. Within each stage the order is cheapest first, except where one item needs another, and touch controls, which Sego pulled forward to follow item 17. Cost is in working sessions (estimates). Ask scope questions before each item.
 
-**Releases (Sego, 2026-12-14):** v8.22 eyes, menu (International | Franchise), difficulty on the scoreboard and the balance tool fix (items 1 and 2 begun); v8.23 his batting and AI notes plus a costlier poor release; v8.24 items 5 and 14.
+**Releases (Sego, 2026-12-14):** v8.22 (shipped) eyes, menu (International | Franchise), difficulty on the scoreboard and the balance tool fix (items 1 and 2 begun); v8.23 his batting and AI notes plus a costlier poor release; v8.24 items 5 and 14.
 
 **Stage 1: enjoyable for Sego, then playable on phones**
 

@@ -6,9 +6,10 @@ The single current handoff. Keep it short and current: replace old state instead
 
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/prime-time-cricket` (local folder `prime-time-cricket`). Read a file before you overwrite it, and do not delete anything he has not asked about.
 
-## State (2026-12-14)
-- **`feature/v8.22` (no version bump yet; Sego raises and merges the PR).** Looks, menu and tools only, no gameplay change: smaller eyes with flat pupils (the round ones made players, the bowler most of all, seem to look away), **Main menu** instead of "Change teams", the difficulty beside the overs, International | Franchise with the leagues on their own screen (`leagues`), and `tools/balance.cjs` releasing at 0.72 for its tight plan, with a `METER` setting.
-- v8.21.0 (PR #21, merged by Sego; the deploy passed) renamed the game to **Prime Time Cricket**. `localStorage` keys, the `-----BEGIN CRICKET LOG` marker and `window.__cricket` keep their old names on purpose.
+## State (2026-12-15)
+- **v8.22.0 is merged to `main` (Sego asked Claude to open and merge it; branch `feature/v8.22`).** Looks, menu and tools only, no gameplay change: smaller eyes with flat pupils (the round ones made players, the bowler most of all, seem to look away), **Main menu** instead of "Change teams", the difficulty at the end of the overs line, International | Franchise with the six leagues as crest cards on their own screen (`leagues` in `src/screens.js` and `src/ui.js`), and `tools/balance.cjs` releasing at 0.72 for its tight plan, with a `METER` setting. Checked: tests, build, smoke, determinism at Quick and Broadcast. **Not hand-played by Sego:** the eyes (the keeper's squint under the grille still shows a sliver of white), whether the bowler now seems to look at the batter, the new menu, the difficulty label.
+- **Check first:** that "Deploy to GitHub Pages" succeeded for the v8.22 merge (`gh run list --limit 3`, about 12 minutes). If it failed, start a fresh run; never "Re-run jobs". The README menu picture shows v8.22.0.
+- v8.21.0 (PR #21) renamed the game to **Prime Time Cricket**. `localStorage` keys, the `-----BEGIN CRICKET LOG` marker and `window.__cricket` keep their old names on purpose.
 - **Bowling check (roadmap item 2), Medium, 30 matches on seeds 3 and 11, AI batting:** tight line and length gives about 18% boundaries against 23% for the bot's own choice. A poor early release scored about the same as a perfect one; random releases were worse with the bot's line and length only (no-balls from late presses are a guess, not checked). Seeds differ by up to 1.1 RR. **Sego: make a poor release cost more, in v8.23.**
 - v8.20 decisions: AI plays both sides in a sim (yours at your difficulty's AI level); a sim is started only by a logged input, and anything new that waits for the user in a match must also be answered while `simming` is set.
 - Series decisions: Sego picks the ground for each match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both.
@@ -21,10 +22,10 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - Saved in the browser (`localStorage` only): settings, record (`cricket-record-v5`), challenges (`cricket-challenges-v1`), series (`cricket-series-v1`), last match log, tutorial seen.
 
 ## Next: start here
-**v8.23, gameplay (Sego's notes, 2026-12-14):**
+**v8.23, gameplay (Sego's notes, all agreed for v8.23 on 2026-12-14; ask scope questions first as usual):**
 - AI shots look placed perfectly every time. `chooseAim` in `src/ai.js` favours open lines (`GAP_K`); measure with `dbg.noGapAI` first.
 - A lofted straight drive (W) is a six too often: in a node check, any timing within about 0.3 cleared the 62 m rope, pace and spin.
-- Leg-side shots with **A** against spin are caught "every time". Not reproduced; a rough node check only had a mistimed slog (W+A) catchable.
+- Leg-side shots with **A** alone (not W+A) against spin are caught "every time". Not reproduced; a rough node check only had a mistimed slog (W+A) catchable.
 - Late cut never seen: needs D, a short or very wide ball and timing past 0.35.
 - Add a fine leg glance (flick angle stops at -98). Proposed: A with a late swing to a ball on the pads.
 - A poor bowling release should cost more.

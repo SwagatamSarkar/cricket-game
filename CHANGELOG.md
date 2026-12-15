@@ -1,5 +1,14 @@
 # Changelog
 
+## v8.22.0: eyes, a Franchise menu and the difficulty on screen (2026-12-15)
+- **Eyes:** smaller, with flat pupils lying on the white. The round pupils stood 1.4 cm proud of it, so from a little to one side they slid across the eye and players, the bowler most of all, seemed to look away from the batter. Applies to everyone, including the slips and the keeper. Looks only.
+- **Franchise menu:** the home screen and the match setup offer **International | Franchise**. Franchise opens a screen with a card for each of the six T20 leagues, showing every team's crest; Esc or Back returns to where you were, and the button then reads "Franchise: Indian T20" or similar. Each league still remembers its last pair of teams while the menu is open. This leaves room for championship modes to get a screen of their own.
+- **Difficulty** now shows at the end of the overs line on the scoreboard.
+- **Main menu:** the button on the innings break and result cards was "Change teams" but went to the home screen; it now says so.
+- **`tools/balance.cjs`:** the "tight" plan released at meter position 0.0 (a poor release; the sweet spot is 0.72) and now releases at 0.72. New `METER` setting (`random` or 0 to 1) to vary the release apart from line and length.
+- **Bowling check (Medium, 30 matches on seeds 3 and 11, AI batting):** tight line and length gave about 18% boundaries against 23% for the bot's own choice; a poor early release scored about the same as a perfect one, and random releases were worse only with the bot's own line and length (no-balls from late presses are a guess). Sego asked for a poor release to cost more: v8.23.
+- No gameplay change. Checked: tests, build, smoke run, determinism at Quick and Broadcast. Not hand-played: the eyes, the delivery, the new menu.
+
 ## v8.21.0: now called Prime Time Cricket (2026-12-14)
 - **New name** on the splash, the menu, the browser tab, the stadium big screen and ticker, the bug report header, the docs and the package.
 - **Splash title** breaks only between words; on the big screen the name takes two lines.
