@@ -1,7 +1,7 @@
 # Project State: Prime Time Cricket
 
 **Current version:** v8.24.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
-**Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/ROADMAP_shipped_phases.md`.
+**Last updated:** 2026-12-14. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
@@ -119,7 +119,7 @@ v5 design decisions:
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.24 | Prototype through match depth, venues, players, look pass and the two venue pilots; v8.22: eyes, Franchise menu; v8.23: shot audit, lofted carry, short-ball menace, costlier poor release; v8.24: `main.js` split begun (fingerprints, `tick()` phases, input map, HUD module); v8.25 (branch, not merged): pitch map, score and cards, key handlers moved, split stopped | Shipped (hand-play still owed for parts) |
+| v1 to v8.25 | Prototype through match depth, venues, players, look pass, the shot audit and the first `main.js` split (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -134,8 +134,6 @@ The order below was built from several outside reviews on 2026-12-12 and confirm
 #### Next items (approved by Sego, 2026-12-14)
 Focus: first a game Sego enjoys, then sharing it with friends and family (who play on phones too) for feedback. Within each stage the order is cheapest first, except where one item needs another, and touch controls, which Sego pulled forward to follow item 17. Cost is in working sessions (estimates). Ask scope questions before each item.
 
-**Releases (Sego, 2026-12-14):** v8.22 (shipped) eyes, menu (International | Franchise), difficulty on the scoreboard and the balance tool fix (items 1 and 2 begun); v8.23 (built) his batting and AI notes plus a costlier poor release; v8.24 items 5 and 14.
-
 **Stage 1: enjoyable for Sego, then playable on phones**
 
 | # | Item | Cost | Needs | Done when |
@@ -144,7 +142,6 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 2 | Bowling check: fix `tools/balance.cjs`, then vary release apart from line and length. Its "tight" plan sends meter position 0.0, which grades as a poor release (the sweet spot is 0.72) | 0.25 | | Two seeds show what each contributes; Sego decides whether to retune |
 | 3 | Record Sego's boundary rate | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
 | 4 | Volume slider | 0.25 | | Level is saved; mute still works |
-| 5 | Seeded fingerprint set (**done v8.24**: `tools/fingerprints.cjs`, 14 scenarios) | 0.25 | | Several seeds, including simmed innings, give the same result twice |
 | 6 | Profile all 72 grounds with `tools/hitprof.cjs` | 0.25 | | Draw calls and triangles listed for each |
 | 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
 | 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
@@ -157,7 +154,6 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 15 | Highlights reel | 1.25 | 10 | Plays the key balls after a match |
 | 16 | Signature buildings for about 10 grounds | 1.25 | 13 | Sego recognises them |
 | 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
-| 18 | Input action map (**done v8.24 and v8.25**: `src/input.js`, handlers in `src/game/keys.js`) | 1 | 5 | Same fingerprints; all keys go through the map |
 | 19 | Touch controls for phones (the minimal part of v11) | 1.75 | 18 | A full match on a real phone in landscape; HUD and menus fit at 844 by 390 |
 | 20 | Hard balance | 2 | 2, 3, 14 | Better timing and bowling clearly pay |
 | 21 | Tournament (championship mode, below) | 2 | | A season finishes and is saved |
@@ -174,8 +170,6 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 27 | Share links | 0.5 | 26 | A link opens the same teams, ground and seed |
 
 **When wanted:** gamepad (1, after 18); key remapping (0.75, after 18; the help panel shows the chosen keys); bottom score strip (0.75; reopens "keep the current HUD"); online play (6 or more; needs a server).
-
-**Splitting `main.js` (decision 2026-12-15: stopped; see `docs/plans/v8.24-split-main.md` section 8):** v8.24 and v8.25 moved the cheap parts (`tick()` phases, input map, HUD, pitch map, score and cards, key handlers; `main.js` 4,312 to about 4,160 lines). The rest (camera and replay, screen flows, delivery, fielding and physics) is not scheduled and has no release of its own: move an area only when a feature must change it, inside that feature's release, with the fingerprint, balance, determinism and smoke gates. The 500-line goal is dropped. `test/split.test.js` keeps the ceiling on `main.js` and the one-way imports.
 
 **Dropped or merged:** pause on phones (done: the game pauses when the tab is hidden); crash reporting (the bug report covers it, and sending automatically would break "nothing is sent"); recorded commentary (no third-party file ships, and it needs recordings and licences); Quaternius models (Sego, 2026-12-14: found they added little).
 
