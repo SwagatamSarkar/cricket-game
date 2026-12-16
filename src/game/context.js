@@ -63,7 +63,7 @@ import { initMenu } from '../menu/ui.js';
 import { setHelp } from './flow/panels.js';
 import { importSave, startSeriesMatch } from './flow/results.js';
 import { makeSaveCode } from '../modes/savecode.js';
-import { setCamera } from '../main.js';
+import { setCamera } from './view/camera.js';
 import { canSim } from '../match/sim.js';
 import { TUTORIAL_KEY, parseSeen } from '../modes/tutorial.js';
 
