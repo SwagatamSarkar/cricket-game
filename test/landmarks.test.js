@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES } from '../src/venues.js';
-import { planSkyline, LANDMARK_IDS, LANDMARK_SCALE, PAIRED, hashSeed } from '../src/skyline.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { planSkyline, LANDMARK_IDS, LANDMARK_SCALE, PAIRED, hashSeed } from '../src/scenery/skyline.js';
 
 const kolkata = VENUES.find((v) => v.id === 'kolkata');
 
@@ -42,9 +42,9 @@ test('v8.28 landmarks: the new builders are registered with a scale and used by 
 
 test('v8.28 landmarks: every id a ground names has a builder in backdrop.js', async () => {
   const fs = await import('node:fs');
-  const src = fs.readFileSync(new URL('../src/backdrop.js', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../src/scenery/backdrop.js', import.meta.url), 'utf8');
   const table = src.slice(src.indexOf('const BUILD = {'), src.indexOf('for (let l of plan.landmarks)'));
-  const more = fs.readFileSync(new URL('../src/landmarks.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/terrain.js', import.meta.url), 'utf8');
+  const more = fs.readFileSync(new URL('../src/scenery/landmarks.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/scenery/terrain.js', import.meta.url), 'utf8');
   for (const id of LANDMARK_IDS) assert.ok(table.includes(id) || more.includes(`'${id}': (`) || more.includes(`  ${id}: (`), `no builder for ${id}`);
 });
 

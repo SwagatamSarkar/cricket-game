@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { boundaryLevel, wicketReaction, milestoneLevel, bowlerMilestoneLevel, noiseLevel, suspenseSeconds, AWAY_SCALE } from '../src/crowdaudio.js';
+import { boundaryLevel, wicketReaction, milestoneLevel, bowlerMilestoneLevel, noiseLevel, suspenseSeconds, AWAY_SCALE } from '../src/audio/crowdaudio.js';
 
 test('boundaries are bigger for the user side', () => {
   assert.equal(boundaryLevel(6, true), 1); assert.equal(boundaryLevel(4, true), 0.65);

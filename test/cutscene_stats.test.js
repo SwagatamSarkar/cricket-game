@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MatchStats, oversFromBalls, dismissalText } from '../src/stats.js';
-import { introCamera, outroCamera, introStage, INTRO_DURATION, OUTRO_KINDS } from '../src/cutscene.js';
-import { broadcastHome } from '../src/broadcast.js';
+import { MatchStats, oversFromBalls, dismissalText } from '../src/match/stats.js';
+import { introCamera, outroCamera, introStage, INTRO_DURATION, OUTRO_KINDS } from '../src/camera/cutscene.js';
+import { broadcastHome } from '../src/camera/broadcast.js';
 
 test('stats: runs, balls, boundaries, wides, wickets and run-outs', () => {
   const s = new MatchStats();

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CHALLENGES, challengeById, nextChallenge, challengeTarget, challengeState, goalText, loadProgress, recordAttempt, saveProgress, PROGRESS_KEY } from '../src/challenges.js';
-import { teamById, makeRoster } from '../src/teams.js';
-import { venueById } from '../src/venues.js';
-import { DIFFICULTY_IDS } from '../src/match.js';
-import { nextScreen, menuKeyAction } from '../src/screens.js';
+import { CHALLENGES, challengeById, nextChallenge, challengeTarget, challengeState, goalText, loadProgress, recordAttempt, saveProgress, PROGRESS_KEY } from '../src/modes/challenges.js';
+import { teamById, makeRoster } from '../src/players/teams.js';
+import { venueById } from '../src/stadium/venues.js';
+import { DIFFICULTY_IDS } from '../src/match/match.js';
+import { nextScreen, menuKeyAction } from '../src/menu/screens.js';
 
 const over = (o = {}) => ({ runs: 0, wickets: 0, legalBalls: 0, fours: 0, sixes: 0, dots: 0, yorkers: 0, ...o });
 const stub = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overEnd, newSim, simReached, canSim } from '../src/sim.js';
+import { overEnd, newSim, simReached, canSim } from '../src/match/sim.js';
 
 test('sim: an over ends at the next multiple of the over length', () => {
   assert.equal(overEnd(0, 6), 6);

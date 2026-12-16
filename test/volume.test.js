@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SoundFX, FULL_GAIN, normalizeVolume } from '../src/audio.js';
+import { SoundFX, FULL_GAIN, normalizeVolume } from '../src/audio/audio.js';
 
 test('volume: a missing or broken saved value is full volume; others are clamped', () => {
   for (const v of [undefined, null, '', 'loud', NaN]) assert.equal(normalizeVolume(v), 100);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splashPlacement, splashAlpha, SPLASH_END } from '../src/venuesplash.js';
-import { INTRO_DURATION } from '../src/cutscene.js';
+import { splashPlacement, splashAlpha, SPLASH_END } from '../src/stadium/venuesplash.js';
+import { INTRO_DURATION } from '../src/camera/cutscene.js';
 
 test('the venue splash lies on the outfield, inside the boundary and clear of the pitch', () => {
   for (const aspect of [16 / 9, 9 / 19]) {

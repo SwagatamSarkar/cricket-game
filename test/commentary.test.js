@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeCommentary, ballLine, overLine } from '../src/commentary.js';
+import { normalizeCommentary, ballLine, overLine } from '../src/audio/commentary.js';
 
 test('commentary setting defaults to on', () => {
   assert.equal(normalizeCommentary(undefined), 'on');

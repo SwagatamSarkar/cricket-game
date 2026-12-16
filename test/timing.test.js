@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSIST, assistOf, forgiveT, contactTiming, gradeTiming, missCall, heldRecently, cueLayout, contactMs, withMs } from '../src/timing.js';
+import { ASSIST, assistOf, forgiveT, contactTiming, gradeTiming, missCall, heldRecently, cueLayout, contactMs, withMs } from '../src/batting/timing.js';
 
 test('assist gets looser as difficulty gets easier', () => {
   assert.ok(ASSIST.easy.accept > ASSIST.medium.accept && ASSIST.medium.accept > ASSIST.hard.accept);
@@ -61,7 +61,7 @@ test('cueLayout is ordered and within 0..1', () => {
   assert.ok(cueLayout({ ballZ: 8, contactZ: 9, half: 1.2 }).dot > cueLayout({ ballZ: 2, contactZ: 9, half: 1.2 }).dot);
 });
 
-import { computeShot } from '../src/physics.js';
+import { computeShot } from '../src/ball/physics.js';
 test('computeShot edge parameters make edges rarer for the assisted human', () => {
   const edges = (opts) => { let n = 0; let s = 1; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
     for (let i = 0; i < 2000; i++) if (computeShot({ t: 0.6, rnd, ...opts }).edge) n++; return n; };

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lookFor, validateLook, SKINS, HAIRS, HAIR_STYLES, MOUTHS, HEADGEAR, stubbleColor } from '../src/looks.js';
-import { QUALITY } from '../src/quality.js';
-import { makeRoster, TEAMS } from '../src/teams.js';
+import { lookFor, validateLook, SKINS, HAIRS, HAIR_STYLES, MOUTHS, HEADGEAR, stubbleColor } from '../src/players/looks.js';
+import { QUALITY } from '../src/render/quality.js';
+import { makeRoster, TEAMS } from '../src/players/teams.js';
 
 test('lookFor is deterministic and keeps the v6 fields', () => {
   const a = lookFor('Ravi Chandak'), b = lookFor('Ravi Chandak');
@@ -60,7 +60,7 @@ test('Low tier drops fine face detail, Standard and High keep it', () => {
 });
 
 // ------------------------------------------------------------ v7.2
-import { shouldSetOff } from '../src/fielding.js';
+import { shouldSetOff } from '../src/fielding/fielding.js';
 test('v7.2 shouldSetOff: edges can be run, after a longer wait; sixes and close fielders still stop it', () => {
   assert.equal(shouldSetOff({ time: 0.6, nearest: 8 }), true);
   assert.equal(shouldSetOff({ time: 0.6, nearest: 8, edge: true }), false); // slip chance not settled yet

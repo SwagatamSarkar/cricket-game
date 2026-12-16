@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WEATHER, WEATHER_IDS, weatherLook, lerpHex, rainField, rainCount, rainStep, RAIN, FOG_FLOOR } from '../src/weather.js';
-import { FxClock, SLOW_RAMP, connectProfile } from '../src/connect.js';
+import { WEATHER, WEATHER_IDS, weatherLook, lerpHex, rainField, rainCount, rainStep, RAIN, FOG_FLOOR } from '../src/weather/weather.js';
+import { FxClock, SLOW_RAMP, connectProfile } from '../src/render/connect.js';
 
 const T = {
   day: { skyTop: 0x4a90d9, skyHorizon: 0xcfe8f8, fog: 0xcfe8f8, fogNear: 90, fogFar: 260, hemi: 0.85, sun: 1.4, stars: 0, clouds: 0.95, night: 0 },

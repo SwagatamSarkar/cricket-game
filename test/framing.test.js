@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fovForAspect, homePosition, projectedHeightPx, OLD_VFOV, FOV_MIN, FOV_MAX, HFOV } from '../src/framing.js';
-import { BAT_Z } from '../src/physics.js';
-import { HOME_POS } from '../src/cutscene.js';
+import { fovForAspect, homePosition, projectedHeightPx, OLD_VFOV, FOV_MIN, FOV_MAX, HFOV } from '../src/camera/framing.js';
+import { BAT_Z } from '../src/ball/physics.js';
+import { HOME_POS } from '../src/camera/cutscene.js';
 
 const RAD = Math.PI / 180;
 

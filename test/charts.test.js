@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classOf, chartRecord, wheelPoints, pitchPoints, sectorOf, wheelSummary, pitchSummary, lengthName, wheelSVG, pitchSVG, chartTiles, CHART_BAT_Z } from '../src/charts.js';
+import { classOf, chartRecord, wheelPoints, pitchPoints, sectorOf, wheelSummary, pitchSummary, lengthName, wheelSVG, pitchSVG, chartTiles, CHART_BAT_Z } from '../src/hud/charts.js';
 
 const rec = (o) => chartRecord({ bat: 0, bowl: 0, hit: true, x: 0, z: 0, px: 0, pz: 4, ...o });
 

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weatherReport, temperatureOf, tossAdvice } from '../src/weatherreport.js';
-import { VENUES } from '../src/venues.js';
-import { WEATHER_IDS, TIMES } from '../src/weather.js';
+import { weatherReport, temperatureOf, tossAdvice } from '../src/weather/weatherreport.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { WEATHER_IDS, TIMES } from '../src/weather/weather.js';
 
 test('a report exists for every ground, weather and time, with finite values', () => {
   for (const v of VENUES) for (const w of WEATHER_IDS) for (const t of TIMES) {

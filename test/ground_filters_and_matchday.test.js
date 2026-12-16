@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES } from '../src/venues.js';
-import { filterVenues, normalizePitch, normalizeTime } from '../src/venuefilter.js';
-import { bannerModel, recentRows, menuOrbit } from '../src/matchday.js';
-import { applyResult, emptyRecord } from '../src/match.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { filterVenues, normalizePitch, normalizeTime } from '../src/menu/venuefilter.js';
+import { bannerModel, recentRows, menuOrbit } from '../src/menu/matchday.js';
+import { applyResult, emptyRecord } from '../src/match/match.js';
 
 test('v8.8: filters narrow the grounds and combine', () => {
   assert.equal(filterVenues(VENUES).length, VENUES.length);

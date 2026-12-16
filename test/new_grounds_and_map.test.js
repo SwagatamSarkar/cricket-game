@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES, validateVenue, groupVenues, continentOf, CONTINENT_ORDER } from '../src/venues.js';
-import { shapeFor, FEATURE_IDS } from '../src/stadiumshape.js';
-import { LANDMARK_IDS } from '../src/skyline.js';
-import { mapView, mapStops, project, countryBox, COUNTRIES, MAP_SECONDS } from '../src/worldmap.js';
-import { matchesQuery } from '../src/venuecard.js';
-import { aiShotPlan } from '../src/match.js';
+import { VENUES, validateVenue, groupVenues, continentOf, CONTINENT_ORDER } from '../src/stadium/venues.js';
+import { shapeFor, FEATURE_IDS } from '../src/stadium/stadiumshape.js';
+import { LANDMARK_IDS } from '../src/scenery/skyline.js';
+import { mapView, mapStops, project, countryBox, COUNTRIES, MAP_SECONDS } from '../src/menu/worldmap.js';
+import { matchesQuery } from '../src/menu/venuecard.js';
+import { aiShotPlan } from '../src/match/match.js';
 
 test('v8.4: the sixteen new grounds exist and are complete', () => {
   for (const c of ['Johannesburg', 'Lahore', 'Perth', 'Brisbane', 'Leeds', "St John's", 'Birmingham', 'Nottingham', 'Ahmedabad', 'Karachi', 'Centurion', 'Chennai', 'Bangalore', 'Durban', 'Auckland', 'Dhaka']) assert.ok(VENUES.some((v) => v.city === c), c);

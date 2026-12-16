@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overrunSpot, chooseBackUp, OVER_DIST, chooseCover, coverSpot, coverSpeed, COVER_BACK, COVER_MAX_SPEED, COVER_MIN_SPEED } from '../src/cover.js';
-import { BAT_Z, BOWL_Z } from '../src/physics.js';
+import { overrunSpot, chooseBackUp, OVER_DIST, chooseCover, coverSpot, coverSpeed, COVER_BACK, COVER_MAX_SPEED, COVER_MIN_SPEED } from '../src/fielding/cover.js';
+import { BAT_Z, BOWL_Z } from '../src/ball/physics.js';
 
 const people = [{ x: 30, z: 0 }, { x: 2, z: BAT_Z + 8 }, { x: 0, z: BAT_Z + 9, keeper: true }];
 

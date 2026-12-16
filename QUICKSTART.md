@@ -1,7 +1,7 @@
 # Prime Time Cricket: Quick Start
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-cricket/
-Two-tier grounds: London and Kolkata by hand (`PROFILES`), other large and huge roofed grounds derived (`derivedProfile`), both in `src/groundprofile.js`; shots with `VENUE=kolkata TIMES=day,night node tools/lookshots.cjs <outdir>` (needs `npx vite preview --port 5199`).
+Two-tier grounds: London and Kolkata by hand (`PROFILES`), other large and huge roofed grounds derived (`derivedProfile`), both in `src/stadium/groundprofile.js`; shots with `VENUE=kolkata TIMES=day,night node tools/lookshots.cjs <outdir>` (needs `npx vite preview --port 5199`).
 
 Requires Node 20.19+ or 22.12+ (tested on Node 22) and a modern browser (Chrome/Edge recommended).
 
@@ -37,7 +37,7 @@ Other commands:
 **Save code** is at the bottom of **Settings**: **Copy my save code**, or paste one and **Load the pasted code**. Clearing site data removes the series and record, so keep a copy.
 
 ## One-over challenges
-**Challenges** on the home screen lists ten one-over goals. Pick one; after it, **Space** retries from the same setup, **N** goes to the next one if you passed, **Esc** returns to the list. The list and pass rules are in `src/challenges.js`.
+**Challenges** on the home screen lists ten one-over goals. Pick one; after it, **Space** retries from the same setup, **N** goes to the next one if you passed, **Esc** returns to the list. The list and pass rules are in `src/modes/challenges.js`.
 
 ## Debugging in the browser console
 `window.__cricket` exposes `innings`, `ball`, `stadium`, `sound`, `fielders`, `menu`, `state`, `cfg`,

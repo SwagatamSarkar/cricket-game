@@ -30,7 +30,7 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 
 The split replaces the 2026-12-15 decision to stop it: the outside review puts it first, and the aim is maintainability. Browser checks run once, after all the code has moved. Untangling the shared state comes later.
 
-**Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler (on Medium and Hard: does it feel fair, is the "Bowler has noticed" strip right, are the counters too harsh or too rare). Then retune from his notes (`COUNTER` in `src/learn.js`, the `1.1` factor and 75% cap in `learnUse`, `HALF_LIFE`). Open from him: **he says he has never won a DRS appeal.** Ask which review (lbw or caught-behind, batting or bowling). In `src/drs.js` a review wins only if the umpire's call was wrong, `UMPIRE_LEAN` 0.1 favours "out" calls, umpire's call keeps the decision, and `offerReview` offers a review only for in-line pad balls within 0.45 m or a real nick; DRS was judged fine on 2026-12-11, so do not change `UMPIRE_LEAN` / `UMPIRE_SIGMA` without his word. If nothing is wrong, the likely answer is that the reviews on offer are mostly right.
+**Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler (on Medium and Hard: does it feel fair, is the "Bowler has noticed" strip right, are the counters too harsh or too rare). Then retune from his notes (`COUNTER` in `src/ai/learn.js`, the `1.1` factor and 75% cap in `learnUse`, `HALF_LIFE`). Open from him: **he says he has never won a DRS appeal.** Ask which review (lbw or caught-behind, batting or bowling). In `src/umpiring/drs.js` a review wins only if the umpire's call was wrong, `UMPIRE_LEAN` 0.1 favours "out" calls, umpire's call keeps the decision, and `offerReview` offers a review only for in-line pad balls within 0.45 m or a real nick; DRS was judged fine on 2026-12-11, so do not change `UMPIRE_LEAN` / `UMPIRE_SIGMA` without his word. If nothing is wrong, the likely answer is that the reviews on offer are mostly right.
 
 **Roadmap order after that** (`PROJECT_STATE.md`, ask scope questions first): 3 record his boundary rate, 4 volume slider, 6 profile the 72 grounds, 7 to 10 replay wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles; 11 richer crowd audio; 12 nets drills; 13 dress single-ring grounds; 15 highlights reel; 19 touch controls (before sharing with friends and family); 20 hard balance (needs 2, 3, 14).
 
@@ -42,7 +42,7 @@ Offered, not yet answered:
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
 - One feature branch per release, handoff edits included. Commit and push it; he raises and merges the PR. Never push or merge `main` unless he asks.
-- Version bump and docs pass when he asks: `src/version.js`, `package.json`, the first two `"version"` lines of `package-lock.json`, `CHANGELOG.md`, `README.md`, `QUICKSTART.md`, `PROJECT_STATE.md`, this file.
+- Version bump and docs pass when he asks: `src/core/version.js`, `package.json`, the first two `"version"` lines of `package-lock.json`, `CHANGELOG.md`, `README.md`, `QUICKSTART.md`, `PROJECT_STATE.md`, this file.
 - Gates for code moves and sim changes: `node tools/fingerprints.cjs` (14 must match; `WRITE=1` only for an intended change; `V8OFF=x` runs them with a switch off to prove it restores the reference) and `node tools/balancecheck.cjs` (seeds 3 and 11), both after `npm run build && npx vite preview --port 5199`; never rebuild `dist` while they run.
 - Per release: `npm test`, `npm run build`, determinism at Quick and Broadcast, `node tools/smoke.cjs` (through the intro, fails on console errors). Say plainly what was not verified.
 - Sim changes run on sim time, keep replays matching, pass determinism, get a `V8OFF=` switch and are re-measured with `tools/balance.cjs` on two seeds. Visual randomness (`Math.random`) never uses the sim's `rand`.
@@ -86,7 +86,7 @@ Offered, not yet answered:
 - The ball mesh is drawn in the bowler's hand during the run-up (v8.2, `IN_HAND_SCALE`) and blends onto the sim path at release; the sim's release point is fixed at (0.2, 2.1, -9.5) and must not move.
 - When replacing a block of PROJECT_STATE or any doc by `index()` ranges, check what sits inside the range: a v8.2 edit once deleted the v8.5 checklist.
 - Short balls reach the bat at only about 0.75 m, so use the pitching point (`pitchLen`), not height at the bat, to tell lengths apart.
-- The home camera is 7 m behind the stumps, so anything behind the batter is off-screen; `hitCameraTarget` in `src/framing.js` handles the hit camera.
+- The home camera is 7 m behind the stumps, so anything behind the batter is off-screen; `hitCameraTarget` in `src/camera/framing.js` handles the hit camera.
 - Effects (hit-stop, slow-mo, shake) are off in headless autoplay; `dbg.fx = true` forces them for screenshots. A rendered screenshot run needs `dbg.skipIntro = true`. Test the intro path of bowl-first matches with `skipIntro` off (v7.7.5 froze there).
 - A landmark id must be in `LANDMARK_IDS` and the `BUILD` table in `backdrop.js` or it is silently skipped; surfaces closer than about 10 cm at 300 m z-fight.
 - Wall-clock timers in play must use `simAfter` / `simNow()`.
@@ -95,7 +95,7 @@ Offered, not yet answered:
 - During the flyover any key or tap is consumed (`press` only jumps to the play view), so a script needs two presses to skip the intro. A Playwright click on a toss button that is disappearing waits 30 s unless given a short timeout.
 - Challenges are one innings with no toss; one with a target gets a made-up first innings, so code that reads `match.innings[].log` must allow for it.
 - A new way to open, close or pause something during play must be logged (`logInput`), or bug-report replays drift. A new setting that survives from one match to the next and changes the sim goes in `env.carry` (`beginRun`).
-- Change `state` only with `setState`; a new transition needs a line in `src/states.js`, or the smoke run fails.
+- Change `state` only with `setState`; a new transition needs a line in `src/core/states.js`, or the smoke run fails.
 - Never set `rotation.y` alone on a node a replay may have restored (use `squareUp`).
 - `deliveriesBowled` is already 1 when `endIntro` runs: test "first ball" with `<= 1`.
 - Check `git ls-files test/` before adding a test file, so none is overwritten.

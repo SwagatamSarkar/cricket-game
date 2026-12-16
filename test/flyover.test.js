@@ -1,13 +1,13 @@
 // v8.31: the opening flyover.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { flyoverCamera, playView, landmarkTarget, FLY_SECONDS, SPLASH_START } from '../src/flyover.js';
-import { broadcastHome, lensFov } from '../src/broadcast.js';
-import { screenY } from '../src/framing.js';
-import { BOUNDARY } from '../src/physics.js';
-import { VENUES } from '../src/venues.js';
-import { planSkyline, hashSeed } from '../src/skyline.js';
-import { splashPlacement } from '../src/venuesplash.js';
+import { flyoverCamera, playView, landmarkTarget, FLY_SECONDS, SPLASH_START } from '../src/camera/flyover.js';
+import { broadcastHome, lensFov } from '../src/camera/broadcast.js';
+import { screenY } from '../src/camera/framing.js';
+import { BOUNDARY } from '../src/ball/physics.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { planSkyline, hashSeed } from '../src/scenery/skyline.js';
+import { splashPlacement } from '../src/stadium/venuesplash.js';
 
 const ASPECTS = [16 / 9, 4 / 3, 9 / 19.5];
 const targetFor = (v) => landmarkTarget(planSkyline(v.skyline, hashSeed(v.id)));

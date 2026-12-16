@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { powerplayOvers, inPowerplay, powerplayLeft, enforceCircle, CIRCLE_R, PP_OUTSIDE } from '../src/powerplay.js';
-import { fieldSetting, autoPreset } from '../src/fielding.js';
-import { BAT_Z } from '../src/physics.js';
+import { powerplayOvers, inPowerplay, powerplayLeft, enforceCircle, CIRCLE_R, PP_OUTSIDE } from '../src/match/powerplay.js';
+import { fieldSetting, autoPreset } from '../src/fielding/fielding.js';
+import { BAT_Z } from '../src/ball/physics.js';
 
 const dist = (f) => Math.hypot(f[0], f[1] - BAT_Z);
 
@@ -34,7 +34,7 @@ test('v8.3 powerplay: the auto field attacks for the powerplay overs of the matc
   assert.equal(autoPreset({ legalBalls: 12, maxBalls: 30, perOver: 6 }), 'balanced');
 });
 
-import { Partnership, settleOf, settleWindow, partnershipLine } from '../src/partnership.js';
+import { Partnership, settleOf, settleWindow, partnershipLine } from '../src/match/partnership.js';
 test('v8.3 partnership: runs and legal balls between wickets, extras count, a wicket ends the stand', () => {
   const p = new Partnership();
   p.ball({ runs: 4, pair: ['A', 'B'] }); p.ball({ runs: 1, legal: false }); p.ball({ runs: 0 });
@@ -61,7 +61,7 @@ test('v8.3 partnership: the window effect is small, grows with the stand and is 
   assert.equal(partnershipLine({ runs: 0, balls: 0 }), ''); assert.equal(partnershipLine({ runs: 31, balls: 22 }), 'Stand 31 (22)');
 });
 
-import { resolveRunning, runTime, turnBackChance } from '../src/fielding.js';
+import { resolveRunning, runTime, turnBackChance } from '../src/fielding/fielding.js';
 test('v8.3 turn back: not when the run would be nearly level, more when clearly late, scaled by awareness', () => {
   assert.equal(turnBackChance(0.1, 1), 0); assert.equal(turnBackChance(0.2, 1), 0);
   assert.ok(turnBackChance(0.9, 1) > turnBackChance(0.6, 1));

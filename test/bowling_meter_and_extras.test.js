@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {
   PACES, PACE, paceOf, stepPace, METER, SWEET, meterPos, releaseGrade, noBallChance, aiNoBallChance,
   resolveRelease, meterLayout,
-} from '../src/bowlmeter.js';
-import { maxOversPer, bowlerOptions, aiPickBowler, canPick } from '../src/bowlers.js';
-import { isFreeHit, settleDelivery, byeOutcome, legByeOutcome, extraText } from '../src/extras.js';
-import { Innings } from '../src/rules.js';
-import { MatchStats } from '../src/stats.js';
-import { Match, resultText, userDelivery, SUPER_OVERS, SUPER_WICKETS } from '../src/match.js';
+} from '../src/bowling/bowlmeter.js';
+import { maxOversPer, bowlerOptions, aiPickBowler, canPick } from '../src/match/bowlers.js';
+import { isFreeHit, settleDelivery, byeOutcome, legByeOutcome, extraText } from '../src/match/extras.js';
+import { Innings } from '../src/match/rules.js';
+import { MatchStats } from '../src/match/stats.js';
+import { Match, resultText, userDelivery, SUPER_OVERS, SUPER_WICKETS } from '../src/match/match.js';
 
 const seeded = (seed) => () => {
   seed |= 0; seed = (seed + 0x6d2b79f5) | 0;

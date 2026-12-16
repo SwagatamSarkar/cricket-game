@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TUTORIAL, parseSeen, tutorialDue, stepAfter, normalizeRole } from '../src/tutorial.js';
+import { TUTORIAL, parseSeen, tutorialDue, stepAfter, normalizeRole } from '../src/modes/tutorial.js';
 
 test('tutorial: both roles have a handful of complete steps', () => {
   for (const r of ['bat', 'bowl']) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEAMS, makeRoster, flagSvg, flagDataURL, bowlerProfile, kitFor } from '../src/teams.js';
-import { computeShot } from '../src/physics.js';
+import { TEAMS, makeRoster, flagSvg, flagDataURL, bowlerProfile, kitFor } from '../src/players/teams.js';
+import { computeShot } from '../src/ball/physics.js';
 
 test('ten major international teams with distinct ids and names', () => {
   assert.equal(TEAMS.length, 10);

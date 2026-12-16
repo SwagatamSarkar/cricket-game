@@ -6,20 +6,18 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const SRC = new URL('../src/', import.meta.url);
 const GAME = new URL('../src/game/', import.meta.url);
-const jsIn = (dir) => readdirSync(dir).filter((f) => f.endsWith('.js'));
+const jsIn = (dir) => readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => f.replaceAll('\\', '/')); // every subfolder, as 'folder/file.js'
 const code = (text) => text.split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/.*$/, '')).join('\n'); // drop whole-line and trailing comments
 
 test('no module imports main.js', () => {
-  for (const [dir, files] of [[SRC, jsIn(SRC)], [GAME, jsIn(GAME)]]) {
-    for (const f of files) {
-      const src = readFileSync(new URL(f, dir), 'utf8');
-      assert.doesNotMatch(src, /from\s+['"](\.\.?\/)+main\.js['"]/, `${f} imports main.js`);
-    }
+  for (const f of jsIn(SRC)) {
+    const src = readFileSync(new URL(f, SRC), 'utf8');
+    assert.doesNotMatch(src, /from\s+['"](\.\.?\/)+main\.js['"]/, `${f} imports main.js`);
   }
 });
 
 // The page-touching files in src/game: the HUD, the score and cards, and the key handlers. Add a file here only if it must read or write the page.
-const VIEW_FILES = new Set(['hud.js', 'hudscore.js', 'keys.js', 'introfill.js']);
+const VIEW_FILES = new Set(['hud/hud.js', 'hud/hudscore.js', 'input/keys.js', 'hud/introfill.js']);
 test('files in src/game that are not view or input code never touch the page', () => {
   for (const f of jsIn(GAME).filter((x) => !VIEW_FILES.has(x))) {
     const body = code(readFileSync(new URL(f, GAME), 'utf8'));

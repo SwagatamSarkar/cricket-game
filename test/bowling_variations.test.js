@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bowlerGifts, paceRisk, userPaceVariation, paceBallName, pickVariation, PACE_KINDS, GIFTS } from '../src/bowling.js';
-import { deliveryRating, ratingOf, batterHint } from '../src/bowlfeedback.js';
-import { mulberry32 } from '../src/rng.js';
+import { bowlerGifts, paceRisk, userPaceVariation, paceBallName, pickVariation, PACE_KINDS, GIFTS } from '../src/bowling/bowling.js';
+import { deliveryRating, ratingOf, batterHint } from '../src/bowling/bowlfeedback.js';
+import { mulberry32 } from '../src/core/rng.js';
 
 const names = Array.from({ length: 400 }, (_, i) => `Pacer ${i}`);
 const pacer = (name, bowl = 75) => ({ name, type: 'pace', bowl });

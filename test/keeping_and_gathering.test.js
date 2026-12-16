@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { throwAccuracy, overthrowChance, resolveRunning, runTime } from '../src/fielding.js';
+import { throwAccuracy, overthrowChance, resolveRunning, runTime } from '../src/fielding/fielding.js';
 
 test('v8.2: accuracy falls with distance, a dive and a low rating; skill 0.8 at 20 m is about 0.6', () => {
   assert.ok(Math.abs(throwAccuracy({ skill: 0.8, dist: 20 }) - 0.6) < 0.03);
@@ -23,10 +23,10 @@ test('v8.2: overthrows only after a miss with a batter short, and add a run', ()
   assert.ok(overthrowChance(40) > overthrowChance(10));
 });
 
-import { keeperStance, keeperZ, pullInSlip, stumpFactor, byeFactor, KEEPER_UP_Z } from '../src/keeping.js';
-import { stumpingDecision } from '../src/umpire.js';
-import { byeOutcome } from '../src/extras.js';
-import { BAT_Z } from '../src/physics.js';
+import { keeperStance, keeperZ, pullInSlip, stumpFactor, byeFactor, KEEPER_UP_Z } from '../src/fielding/keeping.js';
+import { stumpingDecision } from '../src/umpiring/umpire.js';
+import { byeOutcome } from '../src/match/extras.js';
+import { BAT_Z } from '../src/ball/physics.js';
 
 test('v8.2: keeper stands up to spin and medium pace, back to the quicks and in the last overs', () => {
   assert.equal(keeperStance({ kind: 'spin', speed: 17, preset: 'death' }), 'up');
@@ -46,8 +46,8 @@ test('v8.2: standing back halves stumpings; standing up costs more byes', () => 
   assert.ok(byeOutcome({ cx: 1, rnd: () => 0.99, factor: byeFactor('up') }).p > byeOutcome({ cx: 1, rnd: () => 0.99, factor: byeFactor('back') }).p);
 });
 
-import { gatherStyle, stopRadius, misfieldChance, gatherTime, catchMoveAdj } from '../src/gather.js';
-import { catchChance } from '../src/fielding.js';
+import { gatherStyle, stopRadius, misfieldChance, gatherTime, catchMoveAdj } from '../src/fielding/gather.js';
+import { catchChance } from '../src/fielding/fielding.js';
 
 test('v8.2: gather style, stop reach, misfields and move adjustment', () => {
   assert.equal(gatherStyle({ dived: true, arrivalSpeed: 8 }), 'dive');
@@ -67,8 +67,8 @@ test('v8.2: gather style, stop reach, misfields and move adjustment', () => {
   assert.ok(catchChance({ dist: 0.3, speed: 15, skill: 0.8, move: 0.05 }) > catchChance({ dist: 0.3, speed: 15, skill: 0.8 }));
 });
 
-import { cheerVariant, fielderBoundaryMode, groanKind, reactDelay, batterBoundaryReaction, walkStyle, bowlerWicketStyle } from '../src/reactions.js';
-import { mulberry32 } from '../src/rng.js';
+import { cheerVariant, fielderBoundaryMode, groanKind, reactDelay, batterBoundaryReaction, walkStyle, bowlerWicketStyle } from '../src/players/reactions.js';
+import { mulberry32 } from '../src/core/rng.js';
 
 test('v8.2: reactions vary: cheers, boundary reactions, walks, bowler styles', () => {
   const rnd = mulberry32(4);
@@ -88,7 +88,7 @@ test('v8.2: reactions vary: cheers, boundary reactions, walks, bowler styles', (
   assert.ok(bs.filter((x) => x === 'roar').length < bs.filter((x) => x === 'sky').length);
 });
 
-import { ritualTime, momentExtra, jitterOf, resultTime } from '../src/pacing.js';
+import { ritualTime, momentExtra, jitterOf, resultTime } from '../src/match/pacing.js';
 test('v8.2: pacing: ritual and result extras', () => {
   assert.equal(ritualTime('quick', { newOver: true }), 0);
   assert.ok(ritualTime('normal') > 1 && ritualTime('broadcast') > ritualTime('relaxed') && ritualTime('relaxed') > ritualTime('normal'));
@@ -102,7 +102,7 @@ test('v8.2: pacing: ritual and result extras', () => {
   assert.ok(resultTime('normal') >= 3.5);
 });
 
-import { flawFor, flawPose, FLAW_KINDS } from '../src/mistime.js';
+import { flawFor, flawPose, FLAW_KINDS } from '../src/batting/mistime.js';
 test('v8.2: mistimed shots: flaws are chosen by timing, mishit and miss and each has its own pose', () => {
   assert.equal(flawFor({ t: 0.1 }), null);
   assert.equal(flawFor({ t: -0.25 }), null);
@@ -127,12 +127,12 @@ test('v8.2: mistimed shots: flaws are chosen by timing, mishit and miss and each
   assert.ok(flawPose({ kind: 'toe end', sev: 1 }).sting > 0 && flawPose({ kind: 'top edge', sev: 1 }).up > 0 && flawPose({ kind: 'miss-late', sev: 1 }).look > 0);
 });
 
-import { groundReport, squadReport, OPTION_HELP, weatherHelp, TIPS, tipAt } from '../src/menuinfo.js';
-import { makeRoster } from '../src/teams.js';
-import { DIFFICULTY_IDS } from '../src/match.js';
-import { PACES } from '../src/pacing.js';
-import { WEATHER_IDS } from '../src/weather.js';
-import { VENUES } from '../src/venues.js';
+import { groundReport, squadReport, OPTION_HELP, weatherHelp, TIPS, tipAt } from '../src/menu/menuinfo.js';
+import { makeRoster } from '../src/players/teams.js';
+import { DIFFICULTY_IDS } from '../src/match/match.js';
+import { PACES } from '../src/match/pacing.js';
+import { WEATHER_IDS } from '../src/weather/weather.js';
+import { VENUES } from '../src/stadium/venues.js';
 
 test('v8.2: menu info: ground report, squad report, option text and tips', () => {
   assert.equal(groundReport('random').random, true);

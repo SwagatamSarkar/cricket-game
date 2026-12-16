@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import {
   batterStyle, batterProfile, STYLES, NEUTRAL_PROFILE, gapValues, aimPrior, chooseAim, matchIntentAdjust, runRisk, runChoice,
   AiCaptain, AWARENESS, awarenessOf, GAP_K,
-} from '../src/ai.js';
-import { aiShotPlan, aiIntent, aiRunRisk } from '../src/match.js';
-import { resolveRunning, fieldSetting } from '../src/fielding.js';
-import { PressureTracker } from '../src/pressure.js';
-import { mulberry32 } from '../src/rng.js';
-import { TEAMS, makeRoster } from '../src/teams.js';
+} from '../src/ai/ai.js';
+import { aiShotPlan, aiIntent, aiRunRisk } from '../src/match/match.js';
+import { resolveRunning, fieldSetting } from '../src/fielding/fielding.js';
+import { PressureTracker } from '../src/match/pressure.js';
+import { mulberry32 } from '../src/core/rng.js';
+import { TEAMS, makeRoster } from '../src/players/teams.js';
 
 const sit = (o = {}) => ({ chasing: false, target: null, runs: 40, wickets: 2, legalBalls: 30, maxBalls: 120, maxWickets: 10, ballsPerOver: 6, ...o });
 const DIFFS = ['easy', 'medium', 'hard'];

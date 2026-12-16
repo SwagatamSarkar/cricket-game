@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wearRate, wearLevel, applyWear, jitterOf, wearWord, wearTag, turnGainPct, normalizeWear, WEAR_TURN, TURN_CEIL } from '../src/wear.js';
-import { conditionMuls, NEUTRAL } from '../src/conditions.js';
-import { VENUES } from '../src/venues.js';
-import { WEATHER_IDS } from '../src/weather.js';
+import { wearRate, wearLevel, applyWear, jitterOf, wearWord, wearTag, turnGainPct, normalizeWear, WEAR_TURN, TURN_CEIL } from '../src/ball/wear.js';
+import { conditionMuls, NEUTRAL } from '../src/ball/conditions.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { WEATHER_IDS } from '../src/weather/weather.js';
 
 test('v8.6 wear: nothing at the start, growing and capped, eased in', () => {
   assert.equal(wearLevel(0, 120, 1), 0);

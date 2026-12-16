@@ -1,11 +1,11 @@
 // v7.9.1 movement edges: swing, seam and turn beating the bat, without needing poor timing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moveEdgeChance, edgeRoll, edgeVelocity, MOVE_EDGE, AI_MOVE_EDGE } from '../src/edges.js';
-import { computeShot } from '../src/physics.js';
-import { ASSIST } from '../src/timing.js';
-import { applyIntent } from '../src/intent.js';
-import { mulberry32 } from '../src/rng.js';
+import { moveEdgeChance, edgeRoll, edgeVelocity, MOVE_EDGE, AI_MOVE_EDGE } from '../src/ball/edges.js';
+import { computeShot } from '../src/ball/physics.js';
+import { ASSIST } from '../src/batting/timing.js';
+import { applyIntent } from '../src/batting/intent.js';
+import { mulberry32 } from '../src/core/rng.js';
 
 test('moveEdgeChance: needs movement and a strength, grows with movement, is capped', () => {
   assert.equal(moveEdgeChance({ move: 0, ballX: 0.8, k: 0.2 }), 0);

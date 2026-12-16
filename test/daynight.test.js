@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fadeAt, blendTimes, mixHex, canFade, normalizeFade } from '../src/daynight.js';
-import { TIMES } from '../src/stadium.js';
+import { fadeAt, blendTimes, mixHex, canFade, normalizeFade } from '../src/weather/daynight.js';
+import { TIMES } from '../src/stadium/stadium.js';
 
 test('only 20 overs that do not start at night can fade', () => {
   assert.equal(canFade(20, 'day'), true); assert.equal(canFade(20, 'dusk'), true);

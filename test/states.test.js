@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { STATES, TRANSITIONS, canChange } from '../src/states.js';
+import { STATES, TRANSITIONS, canChange } from '../src/core/states.js';
 
 test('every target in the table is a known state', () => {
   for (const [from, tos] of Object.entries(TRANSITIONS)) for (const to of tos) assert.ok(STATES.includes(to), `${from} -> ${to}`);
@@ -36,7 +36,7 @@ test('when you bat there is no picking or aiming', () => {
 
 test('main.js and every file under src/game changes state only through setState', () => {
   const dir = new URL('../src/game/', import.meta.url);
-  const files = [new URL('../src/main.js', import.meta.url), ...readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => new URL(f, dir))];
+  const files = [new URL('../src/main.js', import.meta.url), ...readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => new URL(f, dir))];
   for (const f of files) {
     const src = readFileSync(f, 'utf8');
     const direct = src.split('\n').filter((l) => /(^|[^\w.'])state = [^=]/.test(l) && !/^let state = |state = to;|state=' \+/.test(l.trim()));

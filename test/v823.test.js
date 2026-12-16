@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyShot, SHOT_LABEL, LATE_CUT_AT } from '../src/shots.js';
-import { computeShot, CONTACT_Z, LOFT_CARRY } from '../src/physics.js';
-import { SHOT_POSES } from '../src/animation.js';
-import { FORCE_SHOTS } from '../src/practice.js';
-import { releaseGrade, noBallChance, resolveRelease } from '../src/bowlmeter.js';
-import { userDelivery } from '../src/match.js';
+import { classifyShot, SHOT_LABEL, LATE_CUT_AT } from '../src/batting/shots.js';
+import { computeShot, CONTACT_Z, LOFT_CARRY } from '../src/ball/physics.js';
+import { SHOT_POSES } from '../src/players/animation.js';
+import { FORCE_SHOTS } from '../src/modes/practice.js';
+import { releaseGrade, noBallChance, resolveRelease } from '../src/bowling/bowlmeter.js';
+import { userDelivery } from '../src/match/match.js';
 
 const carry = (shot) => {
   const [vx, vy, vz] = shot.vel; const b = { x: 0, y: 1, z: CONTACT_Z, vx, vy, vz }; const dt = 0.005;
@@ -73,7 +73,7 @@ test('AI placement error spreads shots and V8OFF=placement removes it', () => {
 });
 
 test('the settings guide covers every shot the keys can play', async () => {
-  const { SHOT_GUIDE, guideRows } = await import('../src/shotguide.js');
+  const { SHOT_GUIDE, guideRows } = await import('../src/batting/shotguide.js');
   const types = SHOT_GUIDE.map((g) => g.type);
   for (const t of Object.keys(SHOT_LABEL)) if (t !== 'edge') assert.ok(types.includes(t), `guide missing ${t}`);
   assert.equal(new Set(types).size, types.length);
@@ -81,7 +81,7 @@ test('the settings guide covers every shot the keys can play', async () => {
 });
 
 test('a leg-side shot at a back-of-a-length spinner is a back-foot shot that stays down', async () => {
-  const { footOf } = await import('../src/batting.js');
+  const { footOf } = await import('../src/batting/batting.js');
   for (const t of ['flick', 'glance', 'onDrive']) { assert.equal(footOf({ type: t, band: 'length' }), 'back', t); assert.equal(footOf({ type: t, band: 'full' }), 'front', t); }
   assert.equal(footOf({ type: 'flick', band: 'length', legacy: true }), 'front');
   const args = { aim: -1, ballSpeed: 18, pitchLen: 5.5, ballX: 0, ballY: 1.0, spin: true };
@@ -92,7 +92,7 @@ test('a leg-side shot at a back-of-a-length spinner is a back-foot shot that sta
 });
 
 test('a short, quick, rising ball is harder to hit than a slow or full one; V8OFF=menace removes it', async () => {
-  const { shortMenace, battingFit } = await import('../src/batting.js');
+  const { shortMenace, battingFit } = await import('../src/batting/batting.js');
   assert.equal(shortMenace({ band: 'full', ballSpeed: 33, ballY: 1.3 }), 0);
   assert.equal(shortMenace({ band: 'short', ballSpeed: 17, ballY: 1.3 }), 0, 'a short ball from a spinner is not a threat');
   assert.ok(shortMenace({ band: 'short', ballSpeed: 31, ballY: 1.2 }) > 0.6);

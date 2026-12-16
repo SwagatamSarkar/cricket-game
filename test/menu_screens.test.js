@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SCREENS, nextScreen, menuKeyAction, SPLASH, splashModel, PAUSABLE_STATES, canPause, togglePause, setupSummary, MODE_CARDS,
-} from '../src/screens.js';
+} from '../src/menu/screens.js';
 
 test('screen flow: splash to home, home to setup or settings and back', () => {
   assert.equal(nextScreen('splash', 'continue'), 'home');

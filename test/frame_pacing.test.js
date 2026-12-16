@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { paceWall } from '../src/framepace.js';
+import { paceWall } from '../src/render/framepace.js';
 
 const STEP = 1000 / 60;
 // how many sim steps each frame gets from an accumulator, with and without snapping

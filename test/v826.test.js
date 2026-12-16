@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ShotMemory, counterBall, learnUse, shotValue, HALF_LIFE, COUNTER } from '../src/learn.js';
-import { SHOT_LABEL } from '../src/shots.js';
-import { DIFFICULTIES } from '../src/match.js';
+import { ShotMemory, counterBall, learnUse, shotValue, HALF_LIFE, COUNTER } from '../src/ai/learn.js';
+import { SHOT_LABEL } from '../src/batting/shots.js';
+import { DIFFICULTIES } from '../src/match/match.js';
 
 test('every counter is a labelled shot with a sane length and line', () => {
   for (const [type, c] of Object.entries(COUNTER)) {

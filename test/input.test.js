@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_KEYS, actionOf, slotOf, heldKeyOf, lineStep } from '../src/input.js';
+import { DEFAULT_KEYS, actionOf, slotOf, heldKeyOf, lineStep } from '../src/core/input.js';
 
 test('letters and arrows are the same action; case does not matter', () => {
   for (const [a, b, act] of [['w', 'ArrowUp', 'up'], ['s', 'ArrowDown', 'down'], ['a', 'ArrowLeft', 'left'], ['d', 'ArrowRight', 'right']]) {
@@ -42,8 +42,8 @@ test('the table is frozen and every action name is a word', () => {
   for (const v of Object.values(DEFAULT_KEYS)) assert.match(v, /^[a-zA-Z0-9]+$/);
 });
 
-test('the key handlers (src/game/keys.js) read keys only through the map (no raw key letters)', () => {
-  const src = readFileSync(new URL('../src/game/keys.js', import.meta.url), 'utf8');
+test('the key handlers (src/game/input/keys.js) read keys only through the map (no raw key letters)', () => {
+  const src = readFileSync(new URL('../src/game/input/keys.js', import.meta.url), 'utf8');
   const i = src.indexOf("window.addEventListener('keydown'");
   assert.ok(i > 0 && src.indexOf("window.addEventListener('keyup'") > i, 'key handlers not found');
   const raw = src.slice(i).split('\n').filter((l) => /\bk === '|\bk >= '|\bk <= '/.test(l));

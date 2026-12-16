@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES } from '../src/venues.js';
-import { shapeFor } from '../src/stadiumshape.js';
-import { profileFor, PROFILES } from '../src/groundprofile.js';
-import { picnicSeats, clearAt, bankHeight, BANK_DEPTH } from '../src/rural.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { shapeFor } from '../src/stadium/stadiumshape.js';
+import { profileFor, PROFILES } from '../src/stadium/groundprofile.js';
+import { picnicSeats, clearAt, bankHeight, BANK_DEPTH } from '../src/scenery/rural.js';
 
 test('the eleven country grounds are small, open and have no upgraded bowl', () => {
   const rural = VENUES.filter((v) => shapeFor(v.stadium).rural);

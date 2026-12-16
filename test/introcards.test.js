@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES } from '../src/venues.js';
-import { LANDMARK_IDS } from '../src/skyline.js';
-import { makeRoster } from '../src/teams.js';
-import { venueFlash, lineupCard, LANDMARK_NAMES } from '../src/introcards.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { LANDMARK_IDS } from '../src/scenery/skyline.js';
+import { makeRoster } from '../src/players/teams.js';
+import { venueFlash, lineupCard, LANDMARK_NAMES } from '../src/hud/introcards.js';
 
 test('v8.28 intro cards: every landmark id has a name for the venue card', () => {
   for (const id of LANDMARK_IDS) assert.ok(LANDMARK_NAMES[id], id);
@@ -34,7 +34,7 @@ test('v8.28 intro cards: a line-up lists the eleven in batting order with tags a
 });
 
 test('v8.28 intro cards: the html escapes names and renders every row', async () => {
-  const { lineupHtml, venueHtml } = await import('../src/game/introview.js');
+  const { lineupHtml, venueHtml } = await import('../src/game/hud/introview.js');
   const card = { role: 'BATTING', rows: [{ n: 1, name: 'A <b>', tag: 'BAT', left: true, star: true }] };
   const h = lineupHtml(card, { name: 'X & Y' }, 'data:x', '★★★☆☆');
   assert.ok(h.includes('A &lt;b>') && h.includes('X &amp; Y') && h.includes('<u>LH</u>') && h.includes('class="star"'));

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyShot, poseOf, SHOT_LABEL, SHORT_PITCH } from '../src/shots.js';
-import { computeShot, stepBall, BAT_Z, makeDelivery } from '../src/physics.js';
-import { edgeChance, edgeVelocity } from '../src/edges.js';
-import { interceptPoint, fieldSetting, catchChance } from '../src/fielding.js';
-import { LENGTH_RANGE, LINE_X } from '../src/match.js';
+import { classifyShot, poseOf, SHOT_LABEL, SHORT_PITCH } from '../src/batting/shots.js';
+import { computeShot, stepBall, BAT_Z, makeDelivery } from '../src/ball/physics.js';
+import { edgeChance, edgeVelocity } from '../src/ball/edges.js';
+import { interceptPoint, fieldSetting, catchChance } from '../src/fielding/fielding.js';
+import { LENGTH_RANGE, LINE_X } from '../src/match/match.js';
 
 const seq = (vals) => { let i = 0; return () => vals[i++ % vals.length]; };
 const lcg = (seed = 1) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -141,7 +141,7 @@ test('the pace field has a gully and still nine fielders plus a keeper', () => {
   assert.ok(f.fielders.some(([x, z]) => x > 5 && z > BAT_Z + 3));
 });
 
-import { hitCameraTarget } from '../src/framing.js';
+import { hitCameraTarget } from '../src/camera/framing.js';
 test('the hit camera pulls back behind the stumps for edges and shots behind square', () => {
   const front = hitCameraTarget({ ballX: 10, ballZ: -20, behind: false });
   const back = hitCameraTarget({ ballX: 10, ballZ: 14, behind: true });

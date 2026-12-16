@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newSeries, addMatch, seriesState, normalizeSeries, scoreLine, loadSeries, saveSeries, SERIES_KEY } from '../src/series.js';
+import { newSeries, addMatch, seriesState, normalizeSeries, scoreLine, loadSeries, saveSeries, SERIES_KEY } from '../src/modes/series.js';
 
 const start = (length = 3) => newSeries({ user: 'IND', opp: 'AUS', length, id: 'a' });
 const play = (s, ...outcomes) => outcomes.reduce((acc, outcome) => addMatch(acc, { outcome, userRuns: 50, oppRuns: 40 }), s);

@@ -61,7 +61,7 @@ const CFG = { user: 'IND', opp: 'AUS', overs: +process.env.OVERS || 2, time: 'da
     while (Date.now() - t0 < 120000 && !c.replayDone) await new Promise((r) => setTimeout(r, 200));
     return { r, done: c.replayDone ? { fp: c.replayDone.fingerprint, balls: c.replayDone.balls, ticks: c.replayDone.ticks } : null, log: c.replayDone ? c.replayDone.log : (c.lastLog), bad: c.badChanges };
   }, rec.log);
-  const fpMod = await import('' + require('path').resolve(__dirname, '..') + '/src/eventlog.js');
+  const fpMod = await import('' + require('path').resolve(__dirname, '..') + '/src/core/eventlog.js');
   console.log('original fp', fpMod.fingerprint(rec.log), 'ticks', rec.log.ticks);
   console.log('replay', JSON.stringify(rep.done), rep.r);
   const a=rec.log.balls,b=rep.log.balls;let d=-1;for(let i=0;i<Math.max(a.length,b.length);i++){if(JSON.stringify(a[i])!==JSON.stringify(b[i])){d=i;break;}}

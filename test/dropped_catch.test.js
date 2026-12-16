@@ -1,8 +1,8 @@
 // v7.10.1: a dropped catch spills instead of flying on to the rope.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spillBall, SPILL_KEEP } from '../src/fielding.js';
-import { stepBall, BOUNDARY } from '../src/physics.js';
+import { spillBall, SPILL_KEEP } from '../src/fielding/fielding.js';
+import { stepBall, BOUNDARY } from '../src/ball/physics.js';
 
 const lofted = () => ({ x: 0, y: 1.4, z: -58, vx: 0, vy: -4, vz: -20, bounces: 0, onPitch: false, ax: 0, turn: 0 });
 const reachesRope = (b) => {

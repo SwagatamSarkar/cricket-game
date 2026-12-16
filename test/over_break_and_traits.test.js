@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lastOverEntries, overSummary, overBreakDue, breakLeft } from '../src/overbreak.js';
+import { lastOverEntries, overSummary, overBreakDue, breakLeft } from '../src/hud/overbreak.js';
 
 const e = (label, runs, o = {}) => ({ label, runs, legal: o.legal !== false, wicket: !!o.wicket, extra: o.extra || null });
 test('lastOverEntries collects six legal balls and any wides inside them', () => {
@@ -32,7 +32,7 @@ test('breakLeft runs 1 to 0', () => {
   assert.equal(breakLeft(9), 0);
 });
 
-import { traitsFor, setBoldTraits, STANCES, CELEBRATIONS, HABITS, NEUTRAL_TRAITS } from '../src/traits.js';
+import { traitsFor, setBoldTraits, STANCES, CELEBRATIONS, HABITS, NEUTRAL_TRAITS } from '../src/players/traits.js';
 test('v8.29 stances all appear, and can be switched off', () => {
   const many = Array.from({ length: 300 }, (_, i) => 'Player ' + i);
   assert.deepEqual(new Set(many.map((n) => traitsFor(n).stance)), new Set(STANCES));
@@ -61,8 +61,8 @@ test('neutral traits have every key a real set has', () => {
   assert.deepEqual(Object.keys(NEUTRAL_TRAITS).sort(), Object.keys(traitsFor('a')).sort());
 });
 
-import { normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, CUT_DELAY } from '../src/broadcast.js';
-import { BAT_Z, BOWL_Z } from '../src/physics.js';
+import { normalizeCamera, nextCamera, mirrorsKeys, windowFor, broadcastHome, broadcastShot, wideShot, CUT_DELAY } from '../src/camera/broadcast.js';
+import { BAT_Z, BOWL_Z } from '../src/ball/physics.js';
 test('camera setting normalises and toggles', () => {
   assert.equal(normalizeCamera('zzz'), 'classic');
   assert.equal(nextCamera('classic'), 'broadcast');
@@ -97,7 +97,7 @@ test('wide shot is on the far side of the ball and inside the stadium', () => {
   assert.ok(s.pos[2] > BAT_Z);
 });
 
-import { phaseFor, broadcastHfov } from '../src/broadcast.js';
+import { phaseFor, broadcastHfov } from '../src/camera/broadcast.js';
 test('broadcast frames the run-up wide, then the batter tight', () => {
   assert.equal(phaseFor('runup'), 'run');
   assert.equal(phaseFor('bowling'), 'ball');

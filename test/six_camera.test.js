@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sixShot, wideShot, SIX_HFOV, WIDE_HFOV } from '../src/broadcast.js';
+import { sixShot, wideShot, SIX_HFOV, WIDE_HFOV } from '../src/camera/broadcast.js';
 
 test('sixShot is higher than the plain wide shot and looks ahead of the ball', () => {
   const a = { ballX: 20, ballY: 15, ballZ: -30, landX: 50, landZ: -50 };
