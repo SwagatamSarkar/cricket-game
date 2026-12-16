@@ -65,6 +65,7 @@ A match for a script: `__cricket.start({...})`, then wait until `__cricket.match
 `__cricket.dbg.paused=true` freezes the loop so you can pose rigs and call `__cricket.render()`.
 
 ## Tools (need `npm run build && npx vite preview --port 5199`)
+- The intro opens with a flyover of the ground's landmark (any tap or key skips it; none under Reduced motion). `V8OFF=flyover` turns it off, `V8OFF=introhold` removes the 2 s pause before the first run-up.
 - Look switches (add to the address): `?oldplayers` (players before v8.29), `?toon` (outline trial), `?flat` and `?plain` (plainer scenery, no moving life).
 - Player sheet: `node tools/playercompare.cjs <dir>` (each figure at real Broadcast size, with and without the outline).
 - Ground cost: `FRAMES=8 PORT=5199 node tools/groundprof.cjs out.json` (slow on software GL).
