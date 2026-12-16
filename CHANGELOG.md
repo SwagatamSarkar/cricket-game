@@ -1,5 +1,12 @@
 # Changelog
 
+## v8.32.0: tech debt, no gameplay changes (2026-12-16)
+- `src/` is grouped into folders by what you would be working on; `src/README.md` is the map.
+- `main.js` is split: 4,155 lines to about 300. The rest is in `src/game/` (`flow/`, `play/`, `view/`, `context.js`).
+- The changeable variables it shared are now properties of one object, `S` (`src/game/state.js`).
+- The balance reference was re-recorded from v8.31 (the v8.24 numbers were stale).
+- **Checked:** 625 tests, build, all 14 fingerprints, smoke (four runs), determinism at Quick and Broadcast, balance on seeds 3 and 11 identical to v8.31, two screenshots. **Not checked:** hand-play; `tools/replay-report.cjs`.
+
 ## v8.31.0: opening flyover, ground landmarks and city skylines (2026-12-16)
 It also covers v8.30 and the work that was listed as unreleased.
 

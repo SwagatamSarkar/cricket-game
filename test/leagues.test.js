@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEAMS, LEAGUES, LEAGUE_LABEL, teamsOf, leagueOf, teamById, homeGroundOf, makeRoster, flagSvg, sponsorFor, SPONSORS, currentTeamId, AUS_T20_TEAMS, ENG_T20_TEAMS, CAR_T20_TEAMS, SAF_T20_TEAMS, NZL_T20_TEAMS } from '../src/teams.js';
-import { VENUES } from '../src/venues.js';
+import { TEAMS, LEAGUES, LEAGUE_LABEL, teamsOf, leagueOf, teamById, homeGroundOf, makeRoster, flagSvg, sponsorFor, SPONSORS, currentTeamId, AUS_T20_TEAMS, ENG_T20_TEAMS, CAR_T20_TEAMS, SAF_T20_TEAMS, NZL_T20_TEAMS } from '../src/players/teams.js';
+import { VENUES } from '../src/stadium/venues.js';
 
 const all = LEAGUES.flatMap((l) => teamsOf(l));
 

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeDelivery, stepBall, computeShot, BAT_Z, CREASE_Z } from '../src/physics.js';
-import { pickVariation, bowlerStyle } from '../src/bowling.js';
-import { classifyShot } from '../src/shots.js';
-import { lbwDecision, stumpingDecision, hitsPad } from '../src/umpire.js';
-import { catchChance, resolveRunning, runTime, fieldSetting } from '../src/fielding.js';
-import { Innings, BattingOrder } from '../src/rules.js';
+import { makeDelivery, stepBall, computeShot, BAT_Z, CREASE_Z } from '../src/ball/physics.js';
+import { pickVariation, bowlerStyle } from '../src/bowling/bowling.js';
+import { classifyShot } from '../src/batting/shots.js';
+import { lbwDecision, stumpingDecision, hitsPad } from '../src/umpiring/umpire.js';
+import { catchChance, resolveRunning, runTime, fieldSetting } from '../src/fielding/fielding.js';
+import { Innings, BattingOrder } from '../src/match/rules.js';
 
 function fly(d) {
   const [x, y, z] = d.pos, [vx, vy, vz] = d.vel;

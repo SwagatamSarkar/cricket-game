@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEAMS, SPONSORS, sponsorFor } from '../src/teams.js';
-import { IPL_TEAMS, teamsOf, leagueOf, teamById as tById, makeRoster as mkRoster, flagSvg as fSvg, homeGroundOf, normalizeLeague } from '../src/teams.js';
-import { lookFor, validateLook, BEARD_STYLES, HAIR_STYLES } from '../src/looks.js';
+import { TEAMS, SPONSORS, sponsorFor } from '../src/players/teams.js';
+import { IPL_TEAMS, teamsOf, leagueOf, teamById as tById, makeRoster as mkRoster, flagSvg as fSvg, homeGroundOf, normalizeLeague } from '../src/players/teams.js';
+import { lookFor, validateLook, BEARD_STYLES, HAIR_STYLES } from '../src/players/looks.js';
 
 const names = Array.from({ length: 400 }, (_, i) => `Player${i} Surname${(i * 7) % 97}`);
 
@@ -35,7 +35,7 @@ test('v8.6 every team has its own invented sponsor name', () => {
 });
 
 // ---- IPL mode (v8.6)
-import { VENUES as VS } from '../src/venues.js';
+import { VENUES as VS } from '../src/stadium/venues.js';
 test('v8.6 IPL: ten complete invented franchises, each with a crest, sponsor, roster and a real home ground', () => {
   assert.equal(IPL_TEAMS.length, 10);
   assert.equal(new Set(IPL_TEAMS.map((t) => t.id)).size, 10);
@@ -53,7 +53,7 @@ test('v8.6 IPL: ten complete invented franchises, each with a crest, sponsor, ro
   assert.equal(new Set(IPL_TEAMS.map((t) => sponsorFor(t.id))).size, 10);
 });
 
-import { patternFor, KIT_PATTERNS } from '../src/teams.js';
+import { patternFor, KIT_PATTERNS } from '../src/players/teams.js';
 test('v8.7: a side always has the same shirt pattern, and it is one of the known ones', () => {
   for (const id of ['IND', 'AUS', 'ENG', 'MUM', 'xyz', '']) { assert.ok(KIT_PATTERNS.includes(patternFor(id))); assert.equal(patternFor(id), patternFor(id)); }
 });

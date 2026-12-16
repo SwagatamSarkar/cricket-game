@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shapeFor, FEATURE_IDS } from '../src/stadiumshape.js';
-import { VENUES } from '../src/venues.js';
+import { shapeFor, FEATURE_IDS } from '../src/stadium/stadiumshape.js';
+import { VENUES } from '../src/stadium/venues.js';
 
 test('every venue produces a valid stadium shape', () => {
   for (const v of VENUES) {

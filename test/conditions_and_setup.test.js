@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES } from '../src/venues.js';
-import { WEATHER, WEATHER_IDS } from '../src/weather.js';
-import { conditionMuls, bounceFactors, applyConditions, conditionTags, conditionNote, conditionLine, CAP, NEUTRAL } from '../src/conditions.js';
-import { makeDelivery, stepBall } from '../src/physics.js';
-import { predictBounce } from '../src/landing.js';
-import { battingFit } from '../src/batting.js';
-import { SetupHistory, ballRecord, setupScore, setupFit, setupMeter, setupSaid, candidates, aiSetupPlan } from '../src/setup.js';
-import { deliveryRating } from '../src/bowlfeedback.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { WEATHER, WEATHER_IDS } from '../src/weather/weather.js';
+import { conditionMuls, bounceFactors, applyConditions, conditionTags, conditionNote, conditionLine, CAP, NEUTRAL } from '../src/ball/conditions.js';
+import { makeDelivery, stepBall } from '../src/ball/physics.js';
+import { predictBounce } from '../src/ball/landing.js';
+import { battingFit } from '../src/batting/batting.js';
+import { SetupHistory, ballRecord, setupScore, setupFit, setupMeter, setupSaid, candidates, aiSetupPlan } from '../src/ai/setup.js';
+import { deliveryRating } from '../src/bowling/bowlfeedback.js';
 
 test('v8.1.1: no venue and weather together move anything by more than 20%', () => {
   for (const v of VENUES) for (const w of WEATHER_IDS) {

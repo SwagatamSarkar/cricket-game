@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TREE_KINDS, cityLayers, hazeBand, rimStrength, standShadow, roofTint, PLAIN_ROOF, ROOF_TINTS, underRoofShade } from '../src/depth.js';
-import { VENUES, venueById } from '../src/venues.js';
-import { planSkyline } from '../src/skyline.js';
+import { TREE_KINDS, cityLayers, hazeBand, rimStrength, standShadow, roofTint, PLAIN_ROOF, ROOF_TINTS, underRoofShade } from '../src/render/depth.js';
+import { VENUES, venueById } from '../src/stadium/venues.js';
+import { planSkyline } from '../src/scenery/skyline.js';
 
 test('every ground names a tree kind, and it reaches the skyline plan', () => {
   for (const v of VENUES) {

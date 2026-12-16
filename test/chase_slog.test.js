@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aiShotPlan, aiIntent, chaseNeed } from '../src/match.js';
-import { mulberry32 } from '../src/rng.js';
+import { aiShotPlan, aiIntent, chaseNeed } from '../src/match/match.js';
+import { mulberry32 } from '../src/core/rng.js';
 
 const ball = { x: 0.1, y: 0.7, speed: 30, len: 4.5 };
 const batter = { bat: 70, power: 70 };

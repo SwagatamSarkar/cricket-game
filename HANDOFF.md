@@ -7,7 +7,7 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/prime-time-cricket` (local folder `prime-time-cricket`). Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-16)
-- **v8.31.0 is merged to `main`** (`feature/venue-flyover`, which includes `feature/landmarks-cities`; merged by Claude at Sego's request): the opening flyover, the portrait title fix, a 2 s hold before the first run-up, and the v8.30 landmarks, rural grounds and city skylines. Detail in `CHANGELOG.md`. **First thing: check its Pages deploy** (`gh run list --workflow=pages.yml --limit 1`, about 12 minutes).
+- **v8.31.0 is merged to `main`** (PR #35, b642551, 2026-12-16): the opening flyover, the portrait title fix, a 2 s hold before the first run-up, and the v8.30 landmarks, rural grounds and city skylines. Detail in `CHANGELOG.md`. The Pages deploy succeeded.
 - **Earlier:** v8.29.0 and the volume slider, card fix and ground profile (PR #34) are merged and deployed. The slider has not been heard by ear or hand-played.
 - **Repo:** older merged branches `feature/players` and `feature/volume-and-card` are still on the remote.
 - **iOS (Sego, 2026-12-15):** item 19 (playable in iPhone Safari) is enough for now.
@@ -16,7 +16,7 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Ball ring (Sego, 2026-12-16):** "less time to see the ball ring after the intro cards". The ring's timing in code is the same as on any ball (`MARKER_LEAD`); the run-up was starting under the fade, so v8.31 holds it 2 s. He then checked v8.31 locally and said the changes look good.
 - **Not checked:** the flyover on a real phone or by hand, and a replay of a match with it skipped; landmarks, terrain and city skylines at most grounds; M2 frame times and draw calls with v8.30 scenery, moving life and new players; aircraft, aviation lights, camera sway, bunting, flag, road cars; follow-throughs, running and wristbands in close-up; most new landmarks.
 - **Not yet checked by Sego:** the overthrow; the save code; a series played through; byes; the keeper's wide step and dive; challenge targets; franchise leagues; newer grounds; commentary ticker and crowd audio.
-- **`tools/balancecheck.cjs` fails on both seeds, on `main` too (2026-12-16):** v8.31 gives the same output as the old `main` (003b2c8), so `tools/balance-reference.json` (from v8.24) is stale, probably since the v8.26 learning bowler (not confirmed). Ask Sego before rewriting the reference. Fingerprints are identical.
+- *(Fixed in v8.32: the reference was re-recorded.)* **`tools/balancecheck.cjs` failed on both seeds, on `main` too (2026-12-16):** v8.31 gives the same output as the old `main` (003b2c8), so `tools/balance-reference.json` (from v8.24) is stale, probably since the v8.26 learning bowler (not confirmed). Ask Sego before rewriting the reference. Fingerprints are identical.
 - **A Broadcast determinism run has failed once in a while and passed on rerun** (twice "browser closed"; once on the players work "the recorded match did not finish (state menu)", then three passes). Cause unknown. Run browser tools one at a time.
 - **Balance target:** Sego's own boundary rate (not yet recorded) replaces 15 to 20%; Medium feels about right to him.
 - Known gaps: a swing that misses and hits the pad shows the LBW call only, with no timing; one in about nine forced overthrows is not thrown back before the next ball; one local `tools/balance.cjs` run hung (run it with a time limit). The replay fix covers the first ball of an innings; if a later ball sticks, ask which.
@@ -26,13 +26,31 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Later 'broadcast' release** (not scheduled; Sego picked all four): delivery speed readout, replay package (roadmap 7, 9, 10), between-overs graphics (8), cable-cam on sixes (the camera is sim-affecting, so check what is logged).
 
 ## Next: start here
-**Sego checked v8.31.0 locally (2026-12-16): all the changes look good.** Ask which is next (nothing is scheduled): (a) more player work, body only (build, posture, movement, kit); (b) the `?toon` outline decision. Scope questions first.
+**Next release: tournaments** (World Cup style and T20 franchise leagues). Sego chose it on 2026-12-16; nothing is built. Ask the scope questions below before building. Branch from `main` after `feature/split-main` (v8.32.0) is merged, then check the Pages deploy.
 
-**The `main.js` split is stopped (Sego, 2026-12-15).** Camera, replay, screen flows, delivery and fielding are not scheduled and the 500-line goal is dropped (`docs/plans/v8.24-split-main.md` section 8). Back to the cheap rule: move an area into `src/game/` only when a feature has to change it, inside that feature's release (same gates; the narrow `ctx` pattern in `hudscore.js` and `keys.js`: getters read at the moment of use, never copies, setters only where the code assigns). Do not offer a refactor release.
+Scope questions (my suggested answer in brackets):
+1. Which first: the international cup, one franchise league, or all leagues from one format? [one format engine; international cup and Indian T20 first]
+2. Format: groups then knockouts, or a single league table then playoffs? How many matches does the user play? [short: a group, semi-finals, final]
+3. Other teams' matches: instant results from team ratings, or watchable? [instant]
+4. How many tournaments saved at once, and can one run beside a series? [one of each]
+5. Overs and difficulty: fixed for the tournament, or per match as in a series? Who picks grounds? [per match overs fixed; grounds by fixture]
+6. Does it need awards or player stats across matches (top scorer, most wickets)? [later]
+7. Names of the competitions. Invented only, like the teams and players.
 
-**Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler (on Medium and Hard: does it feel fair, is the "Bowler has noticed" strip right, are the counters too harsh or too rare). Then retune from his notes (`COUNTER` in `src/learn.js`, the `1.1` factor and 75% cap in `learnUse`, `HALF_LIFE`). Open from him: **he says he has never won a DRS appeal.** Ask which review (lbw or caught-behind, batting or bowling). In `src/drs.js` a review wins only if the umpire's call was wrong, `UMPIRE_LEAN` 0.1 favours "out" calls, umpire's call keeps the decision, and `offerReview` offers a review only for in-line pad balls within 0.45 m or a real nick; DRS was judged fine on 2026-12-11, so do not change `UMPIRE_LEAN` / `UMPIRE_SIGMA` without his word. If nothing is wrong, the likely answer is that the reviews on offer are mostly right.
+What exists to build on:
+- `src/modes/series.js` (pure) is the model: save key, `normalizeSeries` that never throws, a match added only when finished.
+- Series glue: `startSeriesMatch` and the recording of a result in `src/game/flow/results.js`; `onSeries*` callbacks, `S.series` and `inSeries` in `src/game/context.js`; screen in `src/menu/ui.js`.
+- Teams and leagues: `src/players/teams.js` (`teamsOf`, `leagueOf`, `LEAGUE_LABEL`; the Indian league's id is `ipl`); home grounds via `homeGroundOf`.
+- `src/modes/savecode.js`: add the tournament to the code and `saveSummary`, and keep old codes readable.
+- **There is no instant match result.** `src/match/sim.js` plays ball by ball through the game, so other teams' fixtures need a new pure resolver. Give it its own seeded stream (`forkRng`), never the match's `rand`.
 
-**Roadmap order after that** (`PROJECT_STATE.md`, ask scope questions first): 3 record his boundary rate, 4 volume slider, 6 profile the 72 grounds, 7 to 10 replay wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles; 11 richer crowd audio; 12 nets drills; 13 dress single-ring grounds; 15 highlights reel; 19 touch controls (before sharing with friends and family); 20 hard balance (needs 2, 3, 14).
+Where new code goes: rules in `src/modes/tournament.js` (pure, tested); glue in a new `src/game/flow/tournament.js`, functions only (anything that runs at load goes in `context.js`; add page-touching files to `VIEW_FILES` in `test/split.test.js`). Shared state is `S`; new states need a line in `src/core/states.js`; a setting that carries between matches and changes the sim goes in `env.carry`. Add a tournament scenario to `tools/fingerprints.cjs` (the other 14 must not change).
+
+**v8.32.0 status:** tech debt only (folders, shared state in `S`, `main.js` split to about 300 lines). All gates passed, balance identical to v8.31, Sego's hand-play fine (menu, short match, replay, DRS, nets). **A series carrying over to its second match and the save code screen were not reported:** check before changing series code. File map: `src/README.md`, `PROJECT_STATE.md` (untangling phases are there too, not scheduled).
+
+**Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler (on Medium and Hard: does it feel fair, is the "Bowler has noticed" strip right, are the counters too harsh or too rare). Then retune from his notes (`COUNTER` in `src/ai/learn.js`, the `1.1` factor and 75% cap in `learnUse`, `HALF_LIFE`). Open from him: **he says he has never won a DRS appeal.** Ask which review (lbw or caught-behind, batting or bowling). In `src/umpiring/drs.js` a review wins only if the umpire's call was wrong, `UMPIRE_LEAN` 0.1 favours "out" calls, umpire's call keeps the decision, and `offerReview` offers a review only for in-line pad balls within 0.45 m or a real nick; DRS was judged fine on 2026-12-11, so do not change `UMPIRE_LEAN` / `UMPIRE_SIGMA` without his word. If nothing is wrong, the likely answer is that the reviews on offer are mostly right.
+
+**Roadmap order after tournaments** (`PROJECT_STATE.md`, ask scope questions first): 3 record his boundary rate, 4 volume slider, 6 profile the 72 grounds, 7 to 10 replay wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles; 11 richer crowd audio; 12 nets drills; 13 dress single-ring grounds; 15 highlights reel; 19 touch controls (before sharing with friends and family); 20 hard balance (needs 2, 3, 14).
 
 Offered, not yet answered:
 - Lighter checks per release (looks: tests, build, pictures; gameplay: tests, build, determinism, balance on two seeds with 20 matches). Sego asked to skip some; he has not confirmed this rule.
@@ -42,7 +60,7 @@ Offered, not yet answered:
 ## Working rules (from Sego)
 - **Ask scope questions before building**, and ask for his hand-play notes before retuning anything.
 - One feature branch per release, handoff edits included. Commit and push it; he raises and merges the PR. Never push or merge `main` unless he asks.
-- Version bump and docs pass when he asks: `src/version.js`, `package.json`, the first two `"version"` lines of `package-lock.json`, `CHANGELOG.md`, `README.md`, `QUICKSTART.md`, `PROJECT_STATE.md`, this file.
+- Version bump and docs pass when he asks: `src/core/version.js`, `package.json`, the first two `"version"` lines of `package-lock.json`, `CHANGELOG.md`, `README.md`, `QUICKSTART.md`, `PROJECT_STATE.md`, this file.
 - Gates for code moves and sim changes: `node tools/fingerprints.cjs` (14 must match; `WRITE=1` only for an intended change; `V8OFF=x` runs them with a switch off to prove it restores the reference) and `node tools/balancecheck.cjs` (seeds 3 and 11), both after `npm run build && npx vite preview --port 5199`; never rebuild `dist` while they run.
 - Per release: `npm test`, `npm run build`, determinism at Quick and Broadcast, `node tools/smoke.cjs` (through the intro, fails on console errors). Say plainly what was not verified.
 - Sim changes run on sim time, keep replays matching, pass determinism, get a `V8OFF=` switch and are re-measured with `tools/balance.cjs` on two seeds. Visual randomness (`Math.random`) never uses the sim's `rand`.
@@ -86,7 +104,7 @@ Offered, not yet answered:
 - The ball mesh is drawn in the bowler's hand during the run-up (v8.2, `IN_HAND_SCALE`) and blends onto the sim path at release; the sim's release point is fixed at (0.2, 2.1, -9.5) and must not move.
 - When replacing a block of PROJECT_STATE or any doc by `index()` ranges, check what sits inside the range: a v8.2 edit once deleted the v8.5 checklist.
 - Short balls reach the bat at only about 0.75 m, so use the pitching point (`pitchLen`), not height at the bat, to tell lengths apart.
-- The home camera is 7 m behind the stumps, so anything behind the batter is off-screen; `hitCameraTarget` in `src/framing.js` handles the hit camera.
+- The home camera is 7 m behind the stumps, so anything behind the batter is off-screen; `hitCameraTarget` in `src/camera/framing.js` handles the hit camera.
 - Effects (hit-stop, slow-mo, shake) are off in headless autoplay; `dbg.fx = true` forces them for screenshots. A rendered screenshot run needs `dbg.skipIntro = true`. Test the intro path of bowl-first matches with `skipIntro` off (v7.7.5 froze there).
 - A landmark id must be in `LANDMARK_IDS` and the `BUILD` table in `backdrop.js` or it is silently skipped; surfaces closer than about 10 cm at 300 m z-fight.
 - Wall-clock timers in play must use `simAfter` / `simNow()`.
@@ -95,7 +113,7 @@ Offered, not yet answered:
 - During the flyover any key or tap is consumed (`press` only jumps to the play view), so a script needs two presses to skip the intro. A Playwright click on a toss button that is disappearing waits 30 s unless given a short timeout.
 - Challenges are one innings with no toss; one with a target gets a made-up first innings, so code that reads `match.innings[].log` must allow for it.
 - A new way to open, close or pause something during play must be logged (`logInput`), or bug-report replays drift. A new setting that survives from one match to the next and changes the sim goes in `env.carry` (`beginRun`).
-- Change `state` only with `setState`; a new transition needs a line in `src/states.js`, or the smoke run fails.
+- Change `state` only with `setState`; a new transition needs a line in `src/core/states.js`, or the smoke run fails.
 - Never set `rotation.y` alone on a node a replay may have restored (use `squareUp`).
 - `deliveriesBowled` is already 1 when `endIntro` runs: test "first ball" with `<= 1`.
 - Check `git ls-files test/` before adding a test file, so none is overwritten.

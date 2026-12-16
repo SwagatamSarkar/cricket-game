@@ -2,7 +2,7 @@
 // 0.6 s after each hit against the median frame. JS time only (tick + render submission); software GL is slow, so read the
 // SPIKES relative to the median, not the absolute numbers. Needs `npm run build && npx vite preview --port 5199`.
 // Also draw calls and triangles per drawn frame (every pass: shadows, scene, post), for comparing grounds.
-// Usage: node tools/hitprof.cjs [hits=12] ; env PORT, FX=1 (force effects), SEED, VENUE=id (see src/venues.js), QUALITY=standard
+// Usage: node tools/hitprof.cjs [hits=12] ; env PORT, FX=1 (force effects), SEED, VENUE=id (see src/stadium/venues.js), QUALITY=standard
 const { chromium } = require('playwright');
 const HITS = +process.argv[2] || 12;
 (async () => {

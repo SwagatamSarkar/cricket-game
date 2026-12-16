@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeSaveCode, readSaveCode, saveSummary } from '../src/savecode.js';
-import { emptyRecord, applyResult } from '../src/match.js';
-import { newSeries, addMatch } from '../src/series.js';
-import { CHALLENGES } from '../src/challenges.js';
+import { makeSaveCode, readSaveCode, saveSummary } from '../src/modes/savecode.js';
+import { emptyRecord, applyResult } from '../src/match/match.js';
+import { newSeries, addMatch } from '../src/modes/series.js';
+import { CHALLENGES } from '../src/modes/challenges.js';
 
 const full = () => {
   let record = emptyRecord();

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lengthBand, footOf, baseFit, battingFit, strengthsFor, timingEffect, mishitShape, explainShot, bestFoot, STRENGTHS } from '../src/batting.js';
-import { computeShot } from '../src/physics.js';
-import { aiShotPlan } from '../src/match.js';
+import { lengthBand, footOf, baseFit, battingFit, strengthsFor, timingEffect, mishitShape, explainShot, bestFoot, STRENGTHS } from '../src/batting/batting.js';
+import { computeShot } from '../src/ball/physics.js';
+import { aiShotPlan } from '../src/match/match.js';
 
 const rng = (seed = 1) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
@@ -131,7 +131,7 @@ test('v8.0: the AI steps out to a full spinner, rarely to a short one, and a con
 });
 
 test('v8.0.1: batter behaviour spreads wider with difficulty, around the same average', async () => {
-  const { batterProfile, SPREAD } = await import('../src/ai.js');
+  const { batterProfile, SPREAD } = await import('../src/ai/ai.js');
   const sd = (xs) => { const m = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length); };
   const ps = Array.from({ length: 300 }, (_, i) => ({ name: `B${i}`, bat: 30 + (i % 60), power: 30 + ((i * 7) % 60), role: 'bat' }));
   const spread = (d) => sd(ps.map((p) => batterProfile(p, d).loft));

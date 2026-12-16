@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeDelivery, stepBall, BAT_Z, computeShot } from '../src/physics.js';
-import { bowlerProfile } from '../src/teams.js';
-import { userDelivery, LINES, LENGTHS, LINE_X, LENGTH_RANGE } from '../src/match.js';
-import { PACES, releaseGrade, paceOf, resolveRelease } from '../src/bowlmeter.js';
-import { gradeTiming } from '../src/timing.js';
+import { makeDelivery, stepBall, BAT_Z, computeShot } from '../src/ball/physics.js';
+import { bowlerProfile } from '../src/players/teams.js';
+import { userDelivery, LINES, LENGTHS, LINE_X, LENGTH_RANGE } from '../src/match/match.js';
+import { PACES, releaseGrade, paceOf, resolveRelease } from '../src/bowling/bowlmeter.js';
+import { gradeTiming } from '../src/batting/timing.js';
 import {
   MARKER_LEAD, markerEnabled, normalizeMarker, predictBounce, markerFade, timeToBounce, bowlSpread, aimPoint, pitchReport,
-} from '../src/landing.js';
+} from '../src/ball/landing.js';
 import {
   TIERS, TIER_T, LIMITS, connectTier, connectProfile, RELEASE_TIERS, releaseProfile, bounceProfile, wicketProfile,
   scaleProfile, framesSlow, FxClock,
-} from '../src/connect.js';
+} from '../src/render/connect.js';
 
 const seeded = (seed) => () => {
   seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -355,7 +355,7 @@ test('FxClock: bad or huge time steps are clamped, reset clears everything', () 
 });
 
 // ---------------------------------------------------------------- aim camera
-import { AIM_LOOK, PANEL_TOP_FRAC, screenY, fovForAspect, homePosition } from '../src/framing.js';
+import { AIM_LOOK, PANEL_TOP_FRAC, screenY, fovForAspect, homePosition } from '../src/camera/framing.js';
 
 test('screenY projects ground points sensibly', () => {
   const pos = homePosition(), vfov = fovForAspect(16 / 9);

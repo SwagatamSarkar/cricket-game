@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finite, headLookAngles, stepHead, approach } from '../src/safe.js';
+import { finite, headLookAngles, stepHead, approach } from '../src/core/safe.js';
 
 test('finite falls back for NaN and Infinity', () => {
   assert.equal(finite(3), 3);

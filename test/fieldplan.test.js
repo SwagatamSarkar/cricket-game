@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tuneField } from '../src/fieldplan.js';
-import { fieldSetting } from '../src/fielding.js';
-import { NEUTRAL_STRENGTHS } from '../src/batting.js';
+import { tuneField } from '../src/fielding/fieldplan.js';
+import { fieldSetting } from '../src/fielding/fielding.js';
+import { NEUTRAL_STRENGTHS } from '../src/batting/batting.js';
 
 const S = (o) => ({ ...NEUTRAL_STRENGTHS, ...o });
 

@@ -1,9 +1,9 @@
 // v6.6: direction keys pick the shot; straight drive reachable; flick spreads; nets shot picker.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyShot, SHOT_LABEL } from '../src/shots.js';
-import { computeShot } from '../src/physics.js';
-import { FORCE_SHOTS, normalizeForce } from '../src/practice.js';
+import { classifyShot, SHOT_LABEL } from '../src/batting/shots.js';
+import { computeShot } from '../src/ball/physics.js';
+import { FORCE_SHOTS, normalizeForce } from '../src/modes/practice.js';
 
 const deg = (v) => (Math.atan2(v[0], -v[2]) * 180) / Math.PI;
 const full = { pitchLen: 3.5, ballY: 0.7, ballX: 0.4 };
@@ -58,8 +58,8 @@ test('every shot type can be forced and goes the way its name says', () => {
   assert.equal(normalizeForce('cut'), 'cut');
 });
 
-import { chooseInterceptor, fieldSetting } from '../src/fielding.js';
-import { BAT_Z } from '../src/physics.js';
+import { chooseInterceptor, fieldSetting } from '../src/fielding/fielding.js';
+import { BAT_Z } from '../src/ball/physics.js';
 
 test('the fielder who can reach the ball first chases it, and flicks reach more than one fielder', () => {
   const f = fieldSetting('pace').fielders.filter(([, z]) => z < BAT_Z - 3);

@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { mulberry32, toSeed, forkRng, rand, seedRandom, unseedRandom, getSeed, drawCount, randomSeed } from '../src/rng.js';
-import { EventLog, parseLog, Replayer, fingerprint, saveLog, loadLog, describeLog, LOG_VERSION, MAX_INPUTS } from '../src/eventlog.js';
-import { TIERS, QUALITY, normalizeQuality, normalizeTier, pixelRatioFor, autoPick, autoStep, newAutoState, AUTO } from '../src/quality.js';
-import { FrameStats, LatencyTracker, overlayLines, holds60 } from '../src/perf.js';
-import { VENUES, VENUE_IDS, venueById, validateVenue, normalizeVenue, resolveVenue, DEFAULT_VENUE } from '../src/venues.js';
-import { WEATHER, WEATHER_IDS, normalizeWeather } from '../src/weather.js';
+import { mulberry32, toSeed, forkRng, rand, seedRandom, unseedRandom, getSeed, drawCount, randomSeed } from '../src/core/rng.js';
+import { EventLog, parseLog, Replayer, fingerprint, saveLog, loadLog, describeLog, LOG_VERSION, MAX_INPUTS } from '../src/core/eventlog.js';
+import { TIERS, QUALITY, normalizeQuality, normalizeTier, pixelRatioFor, autoPick, autoStep, newAutoState, AUTO } from '../src/render/quality.js';
+import { FrameStats, LatencyTracker, overlayLines, holds60 } from '../src/render/perf.js';
+import { VENUES, VENUE_IDS, venueById, validateVenue, normalizeVenue, resolveVenue, DEFAULT_VENUE } from '../src/stadium/venues.js';
+import { WEATHER, WEATHER_IDS, normalizeWeather } from '../src/weather/weather.js';
 
 // ------------------------------------------------------------ rng
 test('mulberry32: same seed, same sequence; different seed, different', () => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionFor, roundTheWicket, reactionFor, ACTIONS, MAX_RELEASE_SHIFT } from '../src/bowlstyle.js';
-import { BOWL_ACTIONS } from '../src/animation.js';
+import { actionFor, roundTheWicket, reactionFor, ACTIONS, MAX_RELEASE_SHIFT } from '../src/bowling/bowlstyle.js';
+import { BOWL_ACTIONS } from '../src/players/animation.js';
 
 const names = Array.from({ length: 400 }, (_, i) => `Bowler ${i}`);
 

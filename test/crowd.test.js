@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CROWD_DETAILS, DETAIL, normalizeDetail, homeTeamFor, splitFor, sideOf, pressureOf, noiseBase, idleAmount, CrowdMood } from '../src/crowd.js';
-import { VENUES } from '../src/venues.js';
-import { TEAMS } from '../src/teams.js';
+import { CROWD_DETAILS, DETAIL, normalizeDetail, homeTeamFor, splitFor, sideOf, pressureOf, noiseBase, idleAmount, CrowdMood } from '../src/stadium/crowd.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { TEAMS } from '../src/players/teams.js';
 
 test('detail settings normalise and cover every level', () => {
   assert.equal(normalizeDetail('bogus'), 'normal');

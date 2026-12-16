@@ -1,11 +1,11 @@
 // v6.6.2: Easy balance, catching, pacing, batting intent, field radar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSIST, assistOf, contactTiming, SWING_CONTACT } from '../src/timing.js';
-import { catchChance, MIN_CATCH_CHANCE, chooseInterceptor, interceptTimes } from '../src/fielding.js';
-import { PACES, resultTime, runupScale, normalizePace } from '../src/pacing.js';
-import { INTENTS, applyIntent, stepIntent, normalizeIntent } from '../src/intent.js';
-import { gapReport, bearing, radarPoint, AIM_DEG } from '../src/fieldmap.js';
+import { ASSIST, assistOf, contactTiming, SWING_CONTACT } from '../src/batting/timing.js';
+import { catchChance, MIN_CATCH_CHANCE, chooseInterceptor, interceptTimes } from '../src/fielding/fielding.js';
+import { PACES, resultTime, runupScale, normalizePace } from '../src/match/pacing.js';
+import { INTENTS, applyIntent, stepIntent, normalizeIntent } from '../src/batting/intent.js';
+import { gapReport, bearing, radarPoint, AIM_DEG } from '../src/fielding/fieldmap.js';
 
 const lcg = (seed) => { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
 

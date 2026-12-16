@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { suitedShots, suitedText } from '../src/suited.js';
+import { suitedShots, suitedText } from '../src/batting/suited.js';
 
 const text = (o, hand) => suitedText(suitedShots(o), hand);
 

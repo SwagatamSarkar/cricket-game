@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeGfx, batMilestone, bowlMilestone, HatTrick, strikeRate, economy, projectedScore, wicketCard, batMilestoneCard, bowlMilestoneCard, hatTrickCard, batterIntroCard, bowlerIntroCard } from '../src/gfx.js';
+import { normalizeGfx, batMilestone, bowlMilestone, HatTrick, strikeRate, economy, projectedScore, wicketCard, batMilestoneCard, bowlMilestoneCard, hatTrickCard, batterIntroCard, bowlerIntroCard } from '../src/hud/gfx.js';
 
 test('normalizeGfx defaults to on', () => {
   assert.equal(normalizeGfx(undefined), 'on'); assert.equal(normalizeGfx('off'), 'off'); assert.equal(normalizeGfx('x'), 'on');

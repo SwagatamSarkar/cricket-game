@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.31.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.32.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-16. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -8,93 +8,98 @@
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`; skip `docs/archive/` unless you need history.
 2. `npm install && npm test` (all pass).
-3. Skim `src/main.js` (state machine and match flow), `src/match.js` (pure match logic) and the module you will change.
+3. Read `src/README.md` (folder map), skim `src/main.js` (loop and wiring) and `src/game/`, `src/match/match.js` (pure match logic) and the module you will change.
 4. Ask Sego scope questions, then take the next item from "Next items" below. Keep pure logic separate from rendering and add unit tests for it.
 
 ## Architecture
 | File | Responsibility |
 | --- | --- |
-| `src/input.js` | **v8.24, pure.** `DEFAULT_KEYS` (key to action), `actionOf`, `slotOf`, `heldKeyOf` (Broadcast swaps left and right), `lineStep`. The key handlers (`src/game/keys.js`) ask for actions, not letters. Menu, tutorial and the review prompt keep their own key tables. |
-| `src/game/hud.js` | **v8.24.** The element table `hud`, `$`, colour helpers, and `createHudControl`: banner, timing line, lower-third strips, commentary ticker. Score, cards and the chase line moved to `hudscore.js` in v8.25. |
-| `src/game/hudscore.js` | **v8.25.** `createHudScore(ctx)`: `renderScore`, `renderCards`, `chaseLine`, `renderDrsInfo` and the score bump (`resetScoreBump`). Reads 19 shared variables from `main.js` through getters at the moment of use. |
-| `src/game/pitchmap.js` | **v8.25.** `createPitchMap(scene)`: the target ring, landing dot and line shown after your delivery. Needs only the scene. |
-| `src/game/keys.js` | **v8.25.** `createKeys(ctx)`: the `keydown` and `keyup` handlers (they ask `src/input.js` for actions). `ctx` is read live, and assigns back only `liveCharts`, `stance` and `radarOn`. `ignoreKu` lives here. |
-| `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
-| `src/learn.js` | **v8.26, pure.** The AI bowler learns your scoring shots: `ShotMemory` (scoring shots by type, half-life 10 balls, reset each innings), `COUNTER` (the line and length that answers each shot), `learnUse` (chance of the counter ball: `fieldAdapt` of the difficulty times how sure he is, capped at 75%), `recentShots` (the field follows only recent shots). Glue in `main.js` (`shotMem`, `learnOn`, `prepareDelivery`, `applySetting`); `V8OFF=learn` restores v8.25 exactly. |
-| `src/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
-| `src/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/main.js`; the screen is in `src/ui.js`. |
-| `src/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. |
-| `src/sim.js`, `src/cover.js` | **v8.20, pure.** `sim.js`: when a sim of the over or innings may start and when it stops; the AI takes both sides in `src/main.js` (`simming`, `requestSim`, `stepSim`), started only by a logged input so replays follow. `cover.js`: who takes a throw at the stumps (visual only; `startCover`, `stepCover`). |
-| `src/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/main.js`. |
-| `src/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
-| `src/physics.js` | (v8.23: `LOFT_CARRY` caps lofted drives and slogs; `placeSd` is the AI's placement error.) Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
-| `src/bowling.js` | Bowler style and arm (v7.7) from the name hash; `pickVariation` (the AI bowler's mix, tilted by his specialty); `userSpinVariation` (v7.7: your Stock / Arm ball / Wrong'un, spin amount and flight); **v8.1:** `userPaceVariation` (Stock / Away / In / Cutter / Slower and an amount), `paceRisk` (line error and length fit), `bowlerGifts` (one specialty and a steadiness per bowler); left-arm orthodox and chinaman; `displayKmh`. Pure. |
-| `src/bowlfeedback.js` | **v8.1, pure.** `deliveryRating` (the verdict and reasons after each ball you bowl), `ratingOf`, `batterHint` (the weakness or strength shown under the meter). |
-| `src/batting.js` | **v8.0, pure.** Length bands, `footOf`, `battingFit` (footwork against the ball's length), `strengthsFor` (front foot, back foot, pace, spin, power, defence, consistency), `timingEffect`, `mishitShape`, `explainShot`. v8.23: `shortMenace` (a short, quick, rising ball is harder to middle), and flick, glance and on drive to a back-of-a-length ball are back-foot shots. |
-| `src/ai.js` | **v7.9, pure.** Gap reading (`gapValues`, `chooseAim`), batter styles and `batterProfile` (v8.0.1 spreads them by difficulty), `matchIntentAdjust`, `runRisk`, `runChoice`, `AiCaptain`. |
-| `src/conditions.js` | **v8.1.1, pure.** `conditionMuls` (venue `conditions` and weather `effects` as multipliers capped at 20%), `bounceFactors`, `applyConditions`, `conditionTags`, `conditionNote`, `conditionLine`. |
-| `src/setup.js` | **v8.1.1, pure.** `SetupHistory` (the last six balls one batter faced), `setupScore` (length, line, pace and kind changes, probing a weakness, repetition), `setupFit`, `setupMeter`, `aiSetupPlan`. |
-| `src/pressure.js` | **v7.8, pure.** `ballQuality`, `PressureTracker`, `winProbability`, `momentumText`. |
-| `src/bowlstyle.js` | **v7.12, pure.** Bowling actions from the name (`actionFor`), `roundTheWicket`, `reactionFor`. |
-| `src/reactions.js` | **v8.0.3, pure, visual only.** Who reacts how after a dismissal: `batterMood`, `walkStyle`, `fielderWicketMode`, `bowlerWicketStyle`, `groanCrew`. |
-| `src/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; `main.js` changes `state` only through `setState`. |
-| `src/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
-| `src/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
-| `src/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
-| `src/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence; v8.23: glance, squareDrive, punch, scoop, late cut from timing 0.22; `legacy` restores the old choices). Pure. |
-| `src/shotguide.js` | **v8.23, pure, display only.** `SHOT_GUIDE`: keys, footwork, ball and tip for each shot, shown in Settings under "How to play each shot"; a test checks that every labelled shot has an entry. |
-| `src/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
-| `src/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
-| `src/replay.js` | **v7.7, pure.** Last-ball replay recorder: `FrameRing` (pooled ring buffer), `BallRecorder` (current and last ball), playback clock (`replayStart`, `rateAt`, `advance`), `bracket`/`blend` interpolation, `worthReplaying`. Visual only. `src/replayrig.js` captures and applies node transforms (three.js). |
-| `src/teams.js` | Ten international sides and six franchise leagues (Indian, Australian, English, Caribbean, South African, New Zealand), flags and crests, sponsors, seeded fictional rosters, `bowlerProfile`, `kitFor`. Pure. |
-| `src/timing.js` | **v5.1, pure.** Batting assist per difficulty (`ASSIST`), `contactTiming`, `gradeTiming`, `missCall`, `heldRecently` (key buffering), `cueLayout` (timing bar) |
-| `src/bowlmeter.js` | **v6, pure.** (v8.23: ok and poor releases cost more error, no-balls and wides; `wideAdd`, `legacy`.) Pace table, release meter (`meterPos`, `releaseGrade`, `meterLayout`), `resolveRelease` (error multiplier, speed multiplier, no-ball roll), `aiNoBallChance` |
-| `src/bowlers.js` | **v6, pure.** `bowlerOptions` (over limit ceil(overs/5), no consecutive overs, relaxes if stuck), `aiPickBowler` |
-| `src/extras.js` | **v6, pure.** `settleDelivery` (no-ball and free-hit rules), `byeOutcome`, `legByeOutcome`, `isFreeHit`, `extraText` |
-| `src/framing.js` | **v5.2, pure.** `fovForAspect` (fixed 72 degree horizontal FOV), `homePosition` (play camera home, also the intro end point), `projectedHeightPx`. **v6.1:** `AIM_LOOK` (camera look point while you aim, so the target ring clears the bowling panel), `screenY` (ground point to screen fraction) |
-| `src/landing.js` | **v6.1, pure.** Aids: `predictBounce` (bounce point and time using the game's own stepper), `markerFade`, `timeToBounce`, `markerEnabled` (on unless switched off), `bowlSpread` (how far your delivery may stray), `aimPoint`, `pitchReport` (where it pitched against the aim) |
-| `src/connect.js` | **v6.1, pure.** Effect strengths: `connectTier`/`connectProfile` (edge, good, great, perfect), `releaseProfile` (poor, ok, good, perfect), `bounceProfile`, `wicketProfile`, `scaleProfile` (reduce motion, slow frames), `FxClock` (hit-stop, slow-mo, shake, punch, flash decay). All tunable tables are here |
-| `src/screens.js` | **v6.4, pure.** Menu screen flow (`nextScreen`, `menuKeyAction`; v8.22: the `leagues` screen, which goes back to home or setup), the splash timeline (`splashModel`), the pause rule (`canPause`, `togglePause`), home card data. `src/ui.js` renders the screens |
-| `src/edges.js` | **v6.3, pure.** `edgeChance` (late timing, outside off, moving ball), `edgeVelocity` (late = off side toward the slips at catchable height, early = leg glance) |
-| `src/practice.js` | **v6.2, pure.** The nets: `MACHINE_OPTIONS`, `normalizeMachine`, `resolveMachine(m, rnd)` (Random to a concrete ball), `machineSpeed`, `machineVariation`, `MACHINE_ERR`, `ballsLabel`. `rnd` is injectable so v7.0 seeded matches can repeat the sequence |
-| `src/fxrender.js` | **v6.1.** Pooled rendering for those effects: sparks, dust and flash sprites, shockwave and bounce rings, ball trail ribbon and streak, `EllipseRing` (the spread ring). No game logic |
-| `src/safe.js` | **v5.1, pure.** `finite`, `headLookAngles`, `stepHead`, `approach`: guards that keep NaN out of the rig |
-| `src/audio.js` | `SoundFX`: synthesized SFX and crowd bed |
-| `src/stadium.js` | Stadium, GPU-animated crowd, floodlights, big screen (score, ticker, chase line), effects, time presets |
-| `src/humanoid.js` | Two-bone IK rig (`setKit`, gloves, umpire hat, smoothed head look) |
-| `src/animation.js` | `createBatter` (a pose per shot; modes stance, run, rest, salute, milestone, out; front, back and out footwork; dismissal moods), `createBowler` (five actions, left-arm, reactions), `createFielder` (ready, run, pick, dive, throw, crouch, keeperTake, bails, appeal, cheer, pump, clap, groan, dejected, umpire signals) |
-| `src/keeping.js` | **v8.2, pure.** `keeperStance` (up for spin and pace at or under 24 m/s, back for quicks and the death and defensive fields), `keeperZ`, `pullInSlip`, `stumpFactor`, `byeFactor`. |
-| `src/gather.js` | **v8.2, pure.** Stop, collect or catch: dive, scoop or two hands set; stop reach and misfield odds from the fielding rating; small catch adjustment. |
-| `src/mistime.js` | **v8.2, pure, visual only.** `flawFor`: early, late, leading edge, inside edge, top edge, toe end, outside edge or beaten, each with its own body language (`setFlaw` on the batter). |
-| `src/pacing.js` | **v8.2, pure.** `ritualTime` (pre-ball ritual), `momentExtra` (longer holds after a wicket, milestone, four or six), `jitterOf`; Broadcast pace. Deterministic by ball number. |
-| `src/menuinfo.js` | **v8.2, pure.** Ground report, squad report ("Who to watch"), option help text and tips for the three-tab match setup. |
-| `src/fieldplan.js` | **v8.2, pure.** `tuneField`: the AI captain moves up to two fielders to a batter's weakness (leg slip, short cover, silly point) in the balanced and attacking presets. |
-| `src/drs.js`, `src/drsview.js` | **v8.5, DRS.** `drs.js` (pure): `trackLbw`, `umpireLbw` (the fallible on-field call), `trackEdge`, `umpireEdge`, `reviewResult`, `offerReview`, `aiReviews`, `edgeTrace`. `drsview.js`: the canvas panel (call, prompt, tracking or edge trace, verdict). The review flow (`beginReview`, `stepReview`, the `review` state) is in `src/main.js`. |
-| `src/worldmap.js`, `src/mapzoom.js` | **v8.5.** Map outlines and the zoom camera (pure), and the canvas overlay that flies from the country to the city when a ground is picked. |
-| `src/powerplay.js` | **v8.3, pure.** `powerplayOvers` (30% of the overs, min 1, none for one over), `inPowerplay`, `powerplayLeft`, `enforceCircle` (at most two fielders outside the 27.4 m circle; the rest come in to 26 m). |
-| `src/partnership.js` | **v8.3, pure.** `Partnership` (runs and legal balls between wickets, best stand, milestones at 50/100/150/200), `settleWindow` (0.96 to 1.04 on the hitting window), `partnershipLine`. |
-| `src/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
-| `src/cutscene.js` | `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`, `INTRO_DURATION` (the cards' timing). `introCamera` (the old intro sweep) is no longer used by the game. Pure. |
-| `src/flyover.js` | **v8.31, pure.** `flyoverCamera` (4.5 s past the landmark into the play view, always well inside the rope), `playView`, `landmarkTarget`, `INTRO_HOLD`, `SPLASH_START`. Glue in `main.js` (`beginIntro`, `stepCamera`, `press`) and `src/game/keys.js` (any key skips). |
-| `src/venuesplash.js` | The venue name painted on the outfield during the intro. |
-| `src/landmarks.js`, `src/terrain.js`, `src/rural.js`, `src/cities.js` | **v8.30, visual only.** A signature landmark per ground, height-field scenery, country grounds, and five kinds of city skyline; used by `src/backdrop.js` and `src/stadium.js`. |
-| `src/game/introfill.js` | **v8.31.** `fillIntroCards`: writes the intro's title, weather, openers, line-ups and venue card. |
-| `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config, the challenge list |
-| `src/rng.js`, `src/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
-| `src/quality.js`, `src/perf.js`, `src/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
-| `src/venues.js`, `src/weather.js` | Pure registries: the 72 grounds and the weather types. |
-| `src/stadiumshape.js`, `src/groundprofile.js`, `src/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. **Derived profiles (v8.15, varied in v8.27):** `derivedProfile` gives 40 roofed medium, large and huge grounds a two-tier bowl; stands (medium 6 to 8, large 8 to 10, huge 11 to 12), gap width, tier split, overhang, concourse height, ring offset and roof ribs come from a hash of the venue id inside the ranges in `DERIVED_RANGES`; trim, wall, step and sight-frame colours are tinted from the venue's bowl, roof (`roofTint`) and accent colours; a pavilion (brick tinted from the bowl, `sigColor`) at manchester, centurion, nottingham, cardiff, glasgow and portofspain, a clock tower at birmingham. The 10 `low`-bowl medium grounds (5 rows) keep the single ring. `tools/groundprof.cjs` measures draw calls and triangles per ground  |
-| `src/skyline.js`, `src/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
-| `src/depth.js` | **v8.14, pure.** City layers by tower kind, haze bands, tower rim light, stand shadow, roof tints and the shade under a roof. Look only. |
-| `src/turf.js`, `src/stripes.js`, `src/daynight.js`, `src/post.js` | Grass and pitch textures, mowing patterns, the changing light in 20-over matches, bloom and grade. Look only. |
-| `src/broadcast.js`, `src/fieldmap.js`, `src/intent.js` | Pure. Camera modes; the field radar; batting stance (Q/E). |
-| `src/hand.js`, `src/looks.js`, `src/traits.js` | Pure. Batting hand and mirroring; a player's look (build, sleeves, wristbands) and movement habits (stance, follow-through, gait, arm pump) from the name. |
-| `src/lifeplan.js`, `src/skylife.js` | Birds, aircraft or blimp, boats, ring-road cars and aviation lights: the plan (pure) and its meshes. Visual only. |
-| `src/introcards.js`, `src/game/introview.js`, `src/game/sway.js` | The venue flash card (pure), the intro line-ups and the small Broadcast camera sway. |
-| `src/charts.js`, `src/chartpanel.js`, `src/gfx.js`, `src/commentary.js`, `src/overbreak.js` | Wagon wheel and pitch map (and their panel), broadcast cards, the text ticker, the over-break card. |
-| `src/crowd.js`, `src/crowdaudio.js` | Pure models of how the crowd looks and sounds at a moment. |
-| `src/wear.js`, `src/weatherreport.js`, `src/nethints.js`, `src/tutorial.js` | Pure. Pitch wear; the intro weather report; the nets coach; first-run cards. |
-| `src/venuecard.js`, `src/venuefilter.js`, `src/matchday.js` | Pure. Ground picker cards and filters; home banner, recent matches, menu orbit. |
+| `src/core/input.js` | **v8.24, pure.** `DEFAULT_KEYS` (key to action), `actionOf`, `slotOf`, `heldKeyOf` (Broadcast swaps left and right), `lineStep`. The key handlers (`src/game/input/keys.js`) ask for actions, not letters. Menu, tutorial and the review prompt keep their own key tables. |
+| `src/game/hud/hud.js` | **v8.24.** The element table `hud`, `$`, colour helpers, and `createHudControl`: banner, timing line, lower-third strips, commentary ticker. Score, cards and the chase line moved to `hudscore.js` in v8.25. |
+| `src/game/hud/hudscore.js` | **v8.25.** `createHudScore(ctx)`: `renderScore`, `renderCards`, `chaseLine`, `renderDrsInfo` and the score bump (`resetScoreBump`). Reads 19 shared variables through getters at the moment of use. |
+| `src/game/view/pitchmap.js` | **v8.25.** `createPitchMap(scene)`: the target ring, landing dot and line shown after your delivery. Needs only the scene. |
+| `src/game/input/keys.js` | **v8.25.** `createKeys(ctx)`: the `keydown` and `keyup` handlers (they ask `src/core/input.js` for actions). `ctx` is read live, and assigns back only `liveCharts`, `stance` and `radarOn`. `ignoreKu` lives here. |
+| `src/main.js` | **v8.32.** The game loop (`tick`, `frame`), start-up, pointer and button wiring, and the debug hook `window.__cricket`. About 300 lines; `test/split.test.js` stops it growing. Nothing imports it. |
+| `src/game/context.js`, `src/game/view/ground.js` | **v8.32.** Everything that runs at load, in order: renderer, lights, players, ball, page wiring, starting values. `ground.js` (scene, ground, pitch, rope) depends only on libraries. |
+| `src/game/state.js` | **v8.32.** `S`, the changeable state shared by the files under `src/game/`, including the game state (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`). Find where a field starts by searching for `S.name =`. |
+| `src/game/flow/` | **v8.32.** `matchflow` (menu, toss, intro, over break), `matchsetup`, `session` (`setState`, run log, input log), `results`, `practice` (nets, challenges), `panels` (tutorial, help, report, pause), `controls`. |
+| `src/game/play/` | **v8.32.** `delivery` (bowler pick, aim, release), `batting` (AI batter, swing), `ballplay` (physics, finishing a delivery), `fieldingstep` (the hit, fielding, running), `review` (DRS), `sim`. |
+| `src/game/view/` | **v8.32.** `camera`, `frame` (per-frame steps), `environment` (quality, light, crowd), `replaycontrol`. These feature files hold functions only: nothing may run at load. |
+| `src/ai/learn.js` | **v8.26, pure.** The AI bowler learns your scoring shots: `ShotMemory` (scoring shots by type, half-life 10 balls, reset each innings), `COUNTER` (the line and length that answers each shot), `learnUse` (chance of the counter ball: `fieldAdapt` of the difficulty times how sure he is, capped at 75%), `recentShots` (the field follows only recent shots). Glue in `src/game/` (`shotMem`, `learnOn`, `prepareDelivery`, `applySetting`); `V8OFF=learn` restores v8.25 exactly. |
+| `src/match/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
+| `src/modes/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/game/flow/results.js`; the screen is in `src/menu/ui.js`. |
+| `src/modes/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. |
+| `src/match/sim.js`, `src/fielding/cover.js` | **v8.20, pure.** `sim.js`: when a sim of the over or innings may start and when it stops; the AI takes both sides in `src/game/play/sim.js` (`simming`, `requestSim`, `stepSim`), started only by a logged input so replays follow. `cover.js`: who takes a throw at the stumps (visual only; `startCover`, `stepCover`). |
+| `src/modes/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/game/flow/practice.js`. |
+| `src/match/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
+| `src/ball/physics.js` | (v8.23: `LOFT_CARRY` caps lofted drives and slogs; `placeSd` is the AI's placement error.) Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
+| `src/bowling/bowling.js` | Bowler style and arm (v7.7) from the name hash; `pickVariation` (the AI bowler's mix, tilted by his specialty); `userSpinVariation` (v7.7: your Stock / Arm ball / Wrong'un, spin amount and flight); **v8.1:** `userPaceVariation` (Stock / Away / In / Cutter / Slower and an amount), `paceRisk` (line error and length fit), `bowlerGifts` (one specialty and a steadiness per bowler); left-arm orthodox and chinaman; `displayKmh`. Pure. |
+| `src/bowling/bowlfeedback.js` | **v8.1, pure.** `deliveryRating` (the verdict and reasons after each ball you bowl), `ratingOf`, `batterHint` (the weakness or strength shown under the meter). |
+| `src/batting/batting.js` | **v8.0, pure.** Length bands, `footOf`, `battingFit` (footwork against the ball's length), `strengthsFor` (front foot, back foot, pace, spin, power, defence, consistency), `timingEffect`, `mishitShape`, `explainShot`. v8.23: `shortMenace` (a short, quick, rising ball is harder to middle), and flick, glance and on drive to a back-of-a-length ball are back-foot shots. |
+| `src/ai/ai.js` | **v7.9, pure.** Gap reading (`gapValues`, `chooseAim`), batter styles and `batterProfile` (v8.0.1 spreads them by difficulty), `matchIntentAdjust`, `runRisk`, `runChoice`, `AiCaptain`. |
+| `src/ball/conditions.js` | **v8.1.1, pure.** `conditionMuls` (venue `conditions` and weather `effects` as multipliers capped at 20%), `bounceFactors`, `applyConditions`, `conditionTags`, `conditionNote`, `conditionLine`. |
+| `src/ai/setup.js` | **v8.1.1, pure.** `SetupHistory` (the last six balls one batter faced), `setupScore` (length, line, pace and kind changes, probing a weakness, repetition), `setupFit`, `setupMeter`, `aiSetupPlan`. |
+| `src/match/pressure.js` | **v7.8, pure.** `ballQuality`, `PressureTracker`, `winProbability`, `momentumText`. |
+| `src/bowling/bowlstyle.js` | **v7.12, pure.** Bowling actions from the name (`actionFor`), `roundTheWicket`, `reactionFor`. |
+| `src/players/reactions.js` | **v8.0.3, pure, visual only.** Who reacts how after a dismissal: `batterMood`, `walkStyle`, `fielderWicketMode`, `bowlerWicketStyle`, `groanCrew`. |
+| `src/core/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; code changes `S.state` only through `setState` (`src/game/flow/session.js`). |
+| `src/core/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
+| `src/render/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
+| `src/batting/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
+| `src/batting/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence; v8.23: glance, squareDrive, punch, scoop, late cut from timing 0.22; `legacy` restores the old choices). Pure. |
+| `src/batting/shotguide.js` | **v8.23, pure, display only.** `SHOT_GUIDE`: keys, footwork, ball and tip for each shot, shown in Settings under "How to play each shot"; a test checks that every labelled shot has an entry. |
+| `src/umpiring/umpire.js` | `hitsPad`, `lbwDecision`, `stumpingDecision`. Pure. |
+| `src/fielding/fielding.js` | `catchChance`, `resolveRunning` (run times, run-out), `fieldSetting(kind, preset)` and `autoPreset` (v7.7 field presets Attack/Balanced/Defend/Death/Auto); v8.2: `throwAccuracy`, `overthrowChance` and the overthrow rule in `resolveRunning`; v8.3: `turnBackChance` and the `turnBack` option. Pure. |
+| `src/camera/replay.js` | **v7.7, pure.** Last-ball replay recorder: `FrameRing` (pooled ring buffer), `BallRecorder` (current and last ball), playback clock (`replayStart`, `rateAt`, `advance`), `bracket`/`blend` interpolation, `worthReplaying`. Visual only. `src/camera/replayrig.js` captures and applies node transforms (three.js). |
+| `src/players/teams.js` | Ten international sides and six franchise leagues (Indian, Australian, English, Caribbean, South African, New Zealand), flags and crests, sponsors, seeded fictional rosters, `bowlerProfile`, `kitFor`. Pure. |
+| `src/batting/timing.js` | **v5.1, pure.** Batting assist per difficulty (`ASSIST`), `contactTiming`, `gradeTiming`, `missCall`, `heldRecently` (key buffering), `cueLayout` (timing bar) |
+| `src/bowling/bowlmeter.js` | **v6, pure.** (v8.23: ok and poor releases cost more error, no-balls and wides; `wideAdd`, `legacy`.) Pace table, release meter (`meterPos`, `releaseGrade`, `meterLayout`), `resolveRelease` (error multiplier, speed multiplier, no-ball roll), `aiNoBallChance` |
+| `src/match/bowlers.js` | **v6, pure.** `bowlerOptions` (over limit ceil(overs/5), no consecutive overs, relaxes if stuck), `aiPickBowler` |
+| `src/match/extras.js` | **v6, pure.** `settleDelivery` (no-ball and free-hit rules), `byeOutcome`, `legByeOutcome`, `isFreeHit`, `extraText` |
+| `src/camera/framing.js` | **v5.2, pure.** `fovForAspect` (fixed 72 degree horizontal FOV), `homePosition` (play camera home, also the intro end point), `projectedHeightPx`. **v6.1:** `AIM_LOOK` (camera look point while you aim, so the target ring clears the bowling panel), `screenY` (ground point to screen fraction) |
+| `src/ball/landing.js` | **v6.1, pure.** Aids: `predictBounce` (bounce point and time using the game's own stepper), `markerFade`, `timeToBounce`, `markerEnabled` (on unless switched off), `bowlSpread` (how far your delivery may stray), `aimPoint`, `pitchReport` (where it pitched against the aim) |
+| `src/render/connect.js` | **v6.1, pure.** Effect strengths: `connectTier`/`connectProfile` (edge, good, great, perfect), `releaseProfile` (poor, ok, good, perfect), `bounceProfile`, `wicketProfile`, `scaleProfile` (reduce motion, slow frames), `FxClock` (hit-stop, slow-mo, shake, punch, flash decay). All tunable tables are here |
+| `src/menu/screens.js` | **v6.4, pure.** Menu screen flow (`nextScreen`, `menuKeyAction`; v8.22: the `leagues` screen, which goes back to home or setup), the splash timeline (`splashModel`), the pause rule (`canPause`, `togglePause`), home card data. `src/menu/ui.js` renders the screens |
+| `src/ball/edges.js` | **v6.3, pure.** `edgeChance` (late timing, outside off, moving ball), `edgeVelocity` (late = off side toward the slips at catchable height, early = leg glance) |
+| `src/modes/practice.js` | **v6.2, pure.** The nets: `MACHINE_OPTIONS`, `normalizeMachine`, `resolveMachine(m, rnd)` (Random to a concrete ball), `machineSpeed`, `machineVariation`, `MACHINE_ERR`, `ballsLabel`. `rnd` is injectable so v7.0 seeded matches can repeat the sequence |
+| `src/render/fxrender.js` | **v6.1.** Pooled rendering for those effects: sparks, dust and flash sprites, shockwave and bounce rings, ball trail ribbon and streak, `EllipseRing` (the spread ring). No game logic |
+| `src/core/safe.js` | **v5.1, pure.** `finite`, `headLookAngles`, `stepHead`, `approach`: guards that keep NaN out of the rig |
+| `src/audio/audio.js` | `SoundFX`: synthesized SFX and crowd bed |
+| `src/stadium/stadium.js` | Stadium, GPU-animated crowd, floodlights, big screen (score, ticker, chase line), effects, time presets |
+| `src/players/humanoid.js` | Two-bone IK rig (`setKit`, gloves, umpire hat, smoothed head look) |
+| `src/players/animation.js` | `createBatter` (a pose per shot; modes stance, run, rest, salute, milestone, out; front, back and out footwork; dismissal moods), `createBowler` (five actions, left-arm, reactions), `createFielder` (ready, run, pick, dive, throw, crouch, keeperTake, bails, appeal, cheer, pump, clap, groan, dejected, umpire signals) |
+| `src/fielding/keeping.js` | **v8.2, pure.** `keeperStance` (up for spin and pace at or under 24 m/s, back for quicks and the death and defensive fields), `keeperZ`, `pullInSlip`, `stumpFactor`, `byeFactor`. |
+| `src/fielding/gather.js` | **v8.2, pure.** Stop, collect or catch: dive, scoop or two hands set; stop reach and misfield odds from the fielding rating; small catch adjustment. |
+| `src/batting/mistime.js` | **v8.2, pure, visual only.** `flawFor`: early, late, leading edge, inside edge, top edge, toe end, outside edge or beaten, each with its own body language (`setFlaw` on the batter). |
+| `src/match/pacing.js` | **v8.2, pure.** `ritualTime` (pre-ball ritual), `momentExtra` (longer holds after a wicket, milestone, four or six), `jitterOf`; Broadcast pace. Deterministic by ball number. |
+| `src/menu/menuinfo.js` | **v8.2, pure.** Ground report, squad report ("Who to watch"), option help text and tips for the three-tab match setup. |
+| `src/fielding/fieldplan.js` | **v8.2, pure.** `tuneField`: the AI captain moves up to two fielders to a batter's weakness (leg slip, short cover, silly point) in the balanced and attacking presets. |
+| `src/umpiring/drs.js`, `src/umpiring/drsview.js` | **v8.5, DRS.** `drs.js` (pure): `trackLbw`, `umpireLbw` (the fallible on-field call), `trackEdge`, `umpireEdge`, `reviewResult`, `offerReview`, `aiReviews`, `edgeTrace`. `drsview.js`: the canvas panel (call, prompt, tracking or edge trace, verdict). The review flow (`beginReview`, `stepReview`, the `review` state) is in `src/game/play/review.js`. |
+| `src/menu/worldmap.js`, `src/menu/mapzoom.js` | **v8.5.** Map outlines and the zoom camera (pure), and the canvas overlay that flies from the country to the city when a ground is picked. |
+| `src/match/powerplay.js` | **v8.3, pure.** `powerplayOvers` (30% of the overs, min 1, none for one over), `inPowerplay`, `powerplayLeft`, `enforceCircle` (at most two fielders outside the 27.4 m circle; the rest come in to 26 m). |
+| `src/match/partnership.js` | **v8.3, pure.** `Partnership` (runs and legal balls between wickets, best stand, milestones at 50/100/150/200), `settleWindow` (0.96 to 1.04 on the hitting window), `partnershipLine`. |
+| `src/match/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
+| `src/camera/cutscene.js` | `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`, `INTRO_DURATION` (the cards' timing). `introCamera` (the old intro sweep) is no longer used by the game. Pure. |
+| `src/camera/flyover.js` | **v8.31, pure.** `flyoverCamera` (4.5 s past the landmark into the play view, always well inside the rope), `playView`, `landmarkTarget`, `INTRO_HOLD`, `SPLASH_START`. Glue in `src/game/` (`beginIntro`, `stepCamera`, `press`) and `src/game/input/keys.js` (any key skips). |
+| `src/stadium/venuesplash.js` | The venue name painted on the outfield during the intro. |
+| `src/scenery/landmarks.js`, `src/scenery/terrain.js`, `src/scenery/rural.js`, `src/scenery/cities.js` | **v8.30, visual only.** A signature landmark per ground, height-field scenery, country grounds, and five kinds of city skyline; used by `src/scenery/backdrop.js` and `src/stadium/stadium.js`. |
+| `src/game/hud/introfill.js` | **v8.31.** `fillIntroCards`: writes the intro's title, weather, openers, line-ups and venue card. |
+| `src/menu/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config, the challenge list |
+| `src/core/rng.js`, `src/core/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
+| `src/render/quality.js`, `src/render/perf.js`, `src/render/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
+| `src/stadium/venues.js`, `src/weather/weather.js` | Pure registries: the 72 grounds and the weather types. |
+| `src/stadium/stadiumshape.js`, `src/stadium/groundprofile.js`, `src/stadium/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. **Derived profiles (v8.15, varied in v8.27):** `derivedProfile` gives 40 roofed medium, large and huge grounds a two-tier bowl; stands (medium 6 to 8, large 8 to 10, huge 11 to 12), gap width, tier split, overhang, concourse height, ring offset and roof ribs come from a hash of the venue id inside the ranges in `DERIVED_RANGES`; trim, wall, step and sight-frame colours are tinted from the venue's bowl, roof (`roofTint`) and accent colours; a pavilion (brick tinted from the bowl, `sigColor`) at manchester, centurion, nottingham, cardiff, glasgow and portofspain, a clock tower at birmingham. The 10 `low`-bowl medium grounds (5 rows) keep the single ring. `tools/groundprof.cjs` measures draw calls and triangles per ground  |
+| `src/scenery/skyline.js`, `src/scenery/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
+| `src/render/depth.js` | **v8.14, pure.** City layers by tower kind, haze bands, tower rim light, stand shadow, roof tints and the shade under a roof. Look only. |
+| `src/stadium/turf.js`, `src/stadium/stripes.js`, `src/weather/daynight.js`, `src/render/post.js` | Grass and pitch textures, mowing patterns, the changing light in 20-over matches, bloom and grade. Look only. |
+| `src/camera/broadcast.js`, `src/fielding/fieldmap.js`, `src/batting/intent.js` | Pure. Camera modes; the field radar; batting stance (Q/E). |
+| `src/players/hand.js`, `src/players/looks.js`, `src/players/traits.js` | Pure. Batting hand and mirroring; a player's look (build, sleeves, wristbands) and movement habits (stance, follow-through, gait, arm pump) from the name. |
+| `src/scenery/lifeplan.js`, `src/scenery/skylife.js` | Birds, aircraft or blimp, boats, ring-road cars and aviation lights: the plan (pure) and its meshes. Visual only. |
+| `src/hud/introcards.js`, `src/game/hud/introview.js`, `src/game/view/sway.js` | The venue flash card (pure), the intro line-ups and the small Broadcast camera sway. |
+| `src/hud/charts.js`, `src/hud/chartpanel.js`, `src/hud/gfx.js`, `src/audio/commentary.js`, `src/hud/overbreak.js` | Wagon wheel and pitch map (and their panel), broadcast cards, the text ticker, the over-break card. |
+| `src/stadium/crowd.js`, `src/audio/crowdaudio.js` | Pure models of how the crowd looks and sounds at a moment. |
+| `src/ball/wear.js`, `src/weather/weatherreport.js`, `src/modes/nethints.js`, `src/modes/tutorial.js` | Pure. Pitch wear; the intro weather report; the nets coach; first-run cards. |
+| `src/menu/venuecard.js`, `src/menu/venuefilter.js`, `src/menu/matchday.js` | Pure. Ground picker cards and filters; home banner, recent matches, menu orbit. |
 | `test/*.test.js` | `node:test`, no browser needed |
 
 Key design decisions:
@@ -137,6 +142,13 @@ v5 design decisions:
 
 #### Where the plan comes from
 The order below was built from several outside reviews on 2026-12-12 and confirmed by Sego. Every suggestion, what was checked in the code, and where each one went: `docs/reviews/2026-12-12-outside-reviews.md`. Read the matching part when you start an item.
+
+#### Untangling after the v8.32 split (not scheduled)
+Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
+1. Make variables that only one file uses (about 35 of 183) private to it.
+2. Group related fields by area (`S.replay`, `S.intro`, `S.camera`), one area at a time.
+3. Give each two-file variable one owner and a function for the other.
+4. Core match state (`state`, `match`, `cfg`) and the import cycles between files: only when a feature needs it.
 
 #### Next items (approved by Sego, 2026-12-14)
 **iOS scope (Sego, 2026-12-15):** playable in iPhone Safari (item 19) is enough for now; the Home Screen web app (v12) and native app (v13) are not wanted yet.
@@ -209,10 +221,10 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 - [ ] Scope comes from Sego's hand-play of v8.5 and v8.6 (DRS, charts, cards, players, nets hints, intro cards, franchise leagues, grounds); leftovers: turn-back that shows, best stand on the result card, Hard balance.
 
 #### v9.9 High quality tier (planned; the heavy item, last)
-- [ ] `src/quality.js` still has High identical to Standard. Bloom, grade and sky reflections already ship at Standard (v8.10.0). Planned: ambient occlusion, fuller image-based lighting, higher-resolution textures and models, an automatic pick between Standard and High. About 2 to 4 sessions, paced by M2 frame-rate readings. The players are stylised code-made figures: no code-only work makes them look like a licensed TV game.
+- [ ] `src/render/quality.js` still has High identical to Standard. Bloom, grade and sky reflections already ship at Standard (v8.10.0). Planned: ambient occlusion, fuller image-based lighting, higher-resolution textures and models, an automatic pick between Standard and High. About 2 to 4 sessions, paced by M2 frame-rate readings. The players are stylised code-made figures: no code-only work makes them look like a licensed TV game.
 
 #### Leftovers from shipped phases and the 2026-12-11 outside review (unscheduled)
-- [ ] Hand tuning of Easy, Medium and Hard (`DIFFICULTIES` in `src/match.js`)
+- [ ] Hand tuning of Easy, Medium and Hard (`DIFFICULTIES` in `src/match/match.js`)
 - [ ] Bowler animation checked from the Broadcast bowling camera (hand-play)
 - [ ] Turn-back running that shows (batters misjudge the set-off; re-measure); best stand on the result card
 - [ ] AI field tweaks made the batter slightly better off (not retuned)
@@ -264,7 +276,7 @@ Selling (parked), the iOS web and native apps (v12, v13), large animation asset 
 
 #### v11: Touch and mobile foundations
 **Goal:** the whole game is playable by touch in any mobile browser, with a sensible frame rate. **Done when:** on a real phone you can start a match, win the toss, bat, bowl and see the result without a keyboard, at 30 fps or better on a mid-range phone.
-- [ ] Input layer (`src/input.js`): maps keyboard, pointer/touch and later gamepad to actions; the mapping and gesture logic are pure and unit-tested (e.g. drag direction to aim, drag distance to loft)
+- [ ] Input layer (`src/core/input.js`): maps keyboard, pointer/touch and later gamepad to actions; the mapping and gesture logic are pure and unit-tested (e.g. drag direction to aim, drag distance to loft)
 - [ ] Touch batting: tap to swing; hold buttons or drag for loft, aim leg/off, defend and step out
 - [ ] Touch bowling and toss: the existing buttons already work; add swipe on the pitch to move the target marker
 - [ ] Responsive HUD and menus for short landscape screens (the v5 bowling panel and result card need compact layouts), `viewport-fit=cover` and safe-area insets so nothing hides under the notch or home bar
@@ -305,5 +317,5 @@ Selling (parked), the iOS web and native apps (v12, v13), large animation asset 
 - Content that will grow (venues, cities, skylines, weather) lives in pure registries with a validation test; add entries, not code branches.
 - Keep pure logic in `rules.js`/`physics.js`/`teams.js`/`match.js`-style modules with tests; keep rendering out of them.
 - Name new test files by feature. Remove a `V8OFF` switch once Sego has confirmed the feature by hand. Do not type test counts into docs.
-- At a version bump (when Sego asks): update `src/version.js`, `package.json` and `package-lock.json` versions, `CHANGELOG.md`, `HANDOFF.md`, this file, `QUICKSTART.md` and the README, and tick the roadmap boxes that shipped.
+- At a version bump (when Sego asks): update `src/core/version.js`, `package.json` and `package-lock.json` versions, `CHANGELOG.md`, `HANDOFF.md`, this file, `QUICKSTART.md` and the README, and tick the roadmap boxes that shipped.
 - No zips unless Sego asks. If he does: `zip -r prime-time-cricket-vN.zip prime-time-cricket -x "prime-time-cricket/node_modules/*" "prime-time-cricket/dist/*"`.

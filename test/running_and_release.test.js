@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { legByeRuns, legByeDeflection, byeDeflection } from '../src/extras.js';
-import { shouldSetOff } from '../src/fielding.js';
-import { INTRO_DURATION, introCamera } from '../src/cutscene.js';
-import { VERSION } from '../src/version.js';
+import { legByeRuns, legByeDeflection, byeDeflection } from '../src/match/extras.js';
+import { shouldSetOff } from '../src/fielding/fielding.js';
+import { INTRO_DURATION, introCamera } from '../src/camera/cutscene.js';
+import { VERSION } from '../src/core/version.js';
 
 const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 

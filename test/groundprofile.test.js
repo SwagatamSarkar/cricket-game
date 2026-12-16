@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROFILES, profileFor, derivedProfile, bowlLayout, standSpans, inGap, roofedSpans, STAND_BAND, DERIVED_RANGES, MIN_ROWS, mixHex } from '../src/groundprofile.js';
-import { shapeFor } from '../src/stadiumshape.js';
-import { VENUES, venueById } from '../src/venues.js';
+import { PROFILES, profileFor, derivedProfile, bowlLayout, standSpans, inGap, roofedSpans, STAND_BAND, DERIVED_RANGES, MIN_ROWS, mixHex } from '../src/stadium/groundprofile.js';
+import { shapeFor } from '../src/stadium/stadiumshape.js';
+import { VENUES, venueById } from '../src/stadium/venues.js';
 
 const derived = VENUES.filter((v) => !PROFILES[v.id] && profileFor(v.id));
 test('roofed medium, large and huge grounds with room for two tiers have a profile; the others do not', () => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Innings } from '../src/rules.js';
+import { Innings } from '../src/match/rules.js';
 
 test('runs, overs and wickets accumulate', () => {
   const inn = new Innings({ overs: 2, wickets: 2 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatReport, parseReport, noteError, END, MAX_ERRORS } from '../src/bugreport.js';
-import { EventLog } from '../src/eventlog.js';
+import { formatReport, parseReport, noteError, END, MAX_ERRORS } from '../src/core/bugreport.js';
+import { EventLog } from '../src/core/eventlog.js';
 
 const info = { version: 'v9.9.9', build: 'abc1234', when: '2026-12-12T00:00:00Z', browser: 'Test', screen: '800x600 @2', graphics: 'auto (standard)', query: '', state: 'bowling', tick: 420, camera: 'broadcast', errors: [] };
 const makeLog = (n = 400) => {

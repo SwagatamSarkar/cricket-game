@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assignHands, handOf, isLeft, sideSign, mirrorX, shotName, sideLabel, mirrorField, LEFT_PER_TEAM } from '../src/hand.js';
-import { makeRoster, TEAMS, IPL_TEAMS } from '../src/teams.js';
+import { assignHands, handOf, isLeft, sideSign, mirrorX, shotName, sideLabel, mirrorField, LEFT_PER_TEAM } from '../src/players/hand.js';
+import { makeRoster, TEAMS, IPL_TEAMS } from '../src/players/teams.js';
 
 test('every squad has exactly 3 left-handers, never a specialist bowler', () => {
   for (const t of [...TEAMS, ...IPL_TEAMS]) {
@@ -43,9 +43,9 @@ test('mirrorField mirrors x for a left-hander and never mutates the preset', () 
   assert.deepEqual(f.fielders[0], [2, 8]);
 });
 
-import { handOfBalls, wheelSVG, pitchSVG, chartRecord } from '../src/charts.js';
-import { batterIntroCard } from '../src/gfx.js';
-import { squadReport } from '../src/menuinfo.js';
+import { handOfBalls, wheelSVG, pitchSVG, chartRecord } from '../src/hud/charts.js';
+import { batterIntroCard } from '../src/hud/gfx.js';
+import { squadReport } from '../src/menu/menuinfo.js';
 
 test('charts label off and leg only when the shown balls share one hand', () => {
   const balls = [chartRecord({ bat: 0, hand: 'L' }), chartRecord({ bat: 1, hand: 'R' }), chartRecord({ bat: 0, hand: 'L' })];

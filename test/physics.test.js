@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   makeDelivery, stepBall, computeShot, predictLanding,
   BAT_Z, BALL_R, BOUNDARY, runsForFielding,
-} from '../src/physics.js';
+} from '../src/ball/physics.js';
 
 function fly(delivery) {
   const [x, y, z] = delivery.pos;

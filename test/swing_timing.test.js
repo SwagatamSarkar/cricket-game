@@ -1,8 +1,8 @@
 // v6.5 feel fixes: grounded rolling balls, and symmetric swing-contact timing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stepBall, CONTACT_Z, CONTACT_HALF } from '../src/physics.js';
-import { contactTiming, assistOf, SWING_CONTACT } from '../src/timing.js';
+import { stepBall, CONTACT_Z, CONTACT_HALF } from '../src/ball/physics.js';
+import { contactTiming, assistOf, SWING_CONTACT } from '../src/batting/timing.js';
 
 function lcg(seed) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 

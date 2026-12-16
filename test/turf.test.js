@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { heightToNormal, lcg } from '../src/turf.js';
+import { heightToNormal, lcg } from '../src/stadium/turf.js';
 
 test('a flat height field gives straight-up normals', () => {
   const n = heightToNormal(new Float32Array(16), 4);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ballQuality, PressureTracker, winProbability, momentumText, pressureOf } from '../src/pressure.js';
-import { aiShotPlan, aiIntent, DIFFICULTIES } from '../src/match.js';
+import { ballQuality, PressureTracker, winProbability, momentumText, pressureOf } from '../src/match/pressure.js';
+import { aiShotPlan, aiIntent, DIFFICULTIES } from '../src/match/match.js';
 
 const seq = (arr) => { let i = 0; return () => arr[i++ % arr.length]; };
 const sit = { chasing: false, runs: 20, wickets: 1, legalBalls: 12, maxBalls: 30, maxWickets: 10 };

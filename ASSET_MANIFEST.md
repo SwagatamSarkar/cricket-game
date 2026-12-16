@@ -14,7 +14,7 @@ Three.js (MIT) is bundled into the JavaScript. The build writes its notice to `d
 
 ## Not assets (generated at runtime, nothing to license)
 
-Stadium, crowd, sky, pitch, kit, flags (`flagDataURL`), all sounds (`src/audio.js` synthesises them), splash and UI are
+Stadium, crowd, sky, pitch, kit, flags (`flagDataURL`), all sounds (`src/audio/audio.js` synthesises them), splash and UI are
 produced by code in `src/`.
 
 ## Candidate dropped (never shipped)

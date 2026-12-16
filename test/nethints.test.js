@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NetCoach, hintsEnabled } from '../src/nethints.js';
+import { NetCoach, hintsEnabled } from '../src/modes/nethints.js';
 
 test('nets coach: early and late swings get a timing tip, good timing none', () => {
   const c = new NetCoach();

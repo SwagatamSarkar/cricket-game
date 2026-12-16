@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { swayAt, applySway, SWAY_POS, SWAY_ROT } from '../src/game/sway.js';
+import { swayAt, applySway, SWAY_POS, SWAY_ROT } from '../src/game/view/sway.js';
 
 test('v8.28 sway: zero when off, tiny when on, a pure function of time', () => {
   assert.deepEqual(swayAt(12.3, false), { x: 0, y: 0, z: 0, roll: 0 });

@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  const { VENUES } = await import('../src/venues.js');
+  const { VENUES } = await import('../src/stadium/venues.js');
   const ids = process.env.IDS ? process.env.IDS.split(',') : VENUES.map((v) => v.id);
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   const rows = [];

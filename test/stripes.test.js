@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stripePlan, bandAt, STRIPE_KINDS } from '../src/stripes.js';
-import { VENUES } from '../src/venues.js';
+import { stripePlan, bandAt, STRIPE_KINDS } from '../src/stadium/stripes.js';
+import { VENUES } from '../src/stadium/venues.js';
 
 test('a ground always gets the same plan', () => { assert.deepEqual(stripePlan('london'), stripePlan('london')); });
 test('plans are valid and grounds differ', () => {

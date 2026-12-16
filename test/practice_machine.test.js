@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeDelivery, BAT_Z } from '../src/physics.js';
-import { bowlerProfile } from '../src/teams.js';
-import { userDelivery, LINES, LENGTHS, LINE_X, LENGTH_RANGE } from '../src/match.js';
-import { PACES } from '../src/bowlmeter.js';
-import { predictBounce } from '../src/landing.js';
+import { makeDelivery, BAT_Z } from '../src/ball/physics.js';
+import { bowlerProfile } from '../src/players/teams.js';
+import { userDelivery, LINES, LENGTHS, LINE_X, LENGTH_RANGE } from '../src/match/match.js';
+import { PACES } from '../src/bowling/bowlmeter.js';
+import { predictBounce } from '../src/ball/landing.js';
 import {
   MACHINE_OPTIONS, MACHINE_LABELS, MACHINE_TYPES, DEFAULT_MACHINE, MACHINE_ERR, normalizeMachine, resolveMachine,
   machineSpeed, machineVariation, machineBowlerType, ballsLabel,
-} from '../src/practice.js';
+} from '../src/modes/practice.js';
 
 const seeded = (seed) => () => {
   seed |= 0; seed = (seed + 0x6d2b79f5) | 0;

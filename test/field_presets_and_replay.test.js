@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldSetting, autoPreset, FIELD_PRESETS } from '../src/fielding.js';
-import { BAT_Z } from '../src/physics.js';
-import { userSpinVariation, bowlerArm, spinChoiceName, SPIN_KINDS, stepList } from '../src/bowling.js';
-import { broadcastHome, broadcastHfov } from '../src/broadcast.js';
+import { fieldSetting, autoPreset, FIELD_PRESETS } from '../src/fielding/fielding.js';
+import { BAT_Z } from '../src/ball/physics.js';
+import { userSpinVariation, bowlerArm, spinChoiceName, SPIN_KINDS, stepList } from '../src/bowling/bowling.js';
+import { broadcastHome, broadcastHfov } from '../src/camera/broadcast.js';
 
 const closeCatchers = (s) => s.fielders.filter(([, z]) => z > BAT_Z - 1).length;
 
@@ -63,7 +63,7 @@ test('v7.7 Broadcast bowling view is pulled back and no wider than before', () =
   assert.ok(broadcastHfov('bowl') < 52);
 });
 
-import { FrameRing, BallRecorder, FLOATS, FLAG_RELEASE, FLAG_HIT, replayStart, rateAt, advance, bracket, blend, worthReplaying, SLOW_RATE, NORMAL_RATE, LEAD_IN } from '../src/replay.js';
+import { FrameRing, BallRecorder, FLOATS, FLAG_RELEASE, FLAG_HIT, replayStart, rateAt, advance, bracket, blend, worthReplaying, SLOW_RATE, NORMAL_RATE, LEAD_IN } from '../src/camera/replay.js';
 
 test('FrameRing keeps the newest frames when full and returns them in order', () => {
   const r = new FrameRing(4, FLOATS);
@@ -134,8 +134,8 @@ test('automatic replay: wickets, fours and sixes only', () => {
   assert.equal(worthReplaying(null), false);
 });
 
-import { sceneSvg, venueTags, matchesQuery, terrainOf } from '../src/venuecard.js';
-import { VENUES } from '../src/venues.js';
+import { sceneSvg, venueTags, matchesQuery, terrainOf } from '../src/menu/venuecard.js';
+import { VENUES } from '../src/stadium/venues.js';
 
 test('ground picker: every venue paints a scene, has tags, and is found by search', () => {
   for (const v of VENUES) {

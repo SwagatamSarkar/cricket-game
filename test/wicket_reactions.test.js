@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { batterMood, walkStyle, fielderWicketMode, bowlerWicketStyle, groanCrew, BATTER_MOODS } from '../src/reactions.js';
-import { outroCamera, outroShowFor, OUTRO_KINDS } from '../src/cutscene.js';
-import { mulberry32 } from '../src/rng.js';
+import { batterMood, walkStyle, fielderWicketMode, bowlerWicketStyle, groanCrew, BATTER_MOODS } from '../src/players/reactions.js';
+import { outroCamera, outroShowFor, OUTRO_KINDS } from '../src/camera/cutscene.js';
+import { mulberry32 } from '../src/core/rng.js';
 
 const tally = (n, f) => { const m = {}; for (let i = 0; i < n; i++) { const k = f(i); m[k] = (m[k] || 0) + 1; } return m; };
 

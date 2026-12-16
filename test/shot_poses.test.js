@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SHOT_LABEL, poseOf } from '../src/shots.js';
-import { SHOT_POSES, BATTER_MODES, OUT_HOLD, WALK_SPEED } from '../src/animation.js';
+import { SHOT_LABEL, poseOf } from '../src/batting/shots.js';
+import { SHOT_POSES, BATTER_MODES, OUT_HOLD, WALK_SPEED } from '../src/players/animation.js';
 
 const KEYS = ['gx', 'gy', 'gz', 'phi', 'psi', 'yaw', 'lean', 'stride', 'hipsY', 'pitch', 'hx'];
 const same = (a, b) => KEYS.every((k) => a[k] === b[k]);

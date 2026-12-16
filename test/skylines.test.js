@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES, validateVenue } from '../src/venues.js';
-import { shapeFor, FEATURE_IDS } from '../src/stadiumshape.js';
-import { planSkyline, hashSeed, LANDMARK_IDS, PALETTES, WIDE, TOWER_KINDS, HEIGHT_SCALE, TOWER_R } from '../src/skyline.js';
+import { VENUES, validateVenue } from '../src/stadium/venues.js';
+import { shapeFor, FEATURE_IDS } from '../src/stadium/stadiumshape.js';
+import { planSkyline, hashSeed, LANDMARK_IDS, PALETTES, WIDE, TOWER_KINDS, HEIGHT_SCALE, TOWER_R } from '../src/scenery/skyline.js';
 
 test('every landmark, palette and tower kind a venue names is known', () => {
   for (const v of VENUES) {

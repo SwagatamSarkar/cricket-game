@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CITY_STYLES, cityLayout } from '../src/cities.js';
-import { VENUES } from '../src/venues.js';
+import { CITY_STYLES, cityLayout } from '../src/scenery/cities.js';
+import { VENUES } from '../src/stadium/venues.js';
 
 test('every large or huge ground has a city style, and no other ground does', () => {
   for (const v of VENUES) {

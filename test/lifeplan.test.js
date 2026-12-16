@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VENUES } from '../src/venues.js';
-import { planSkyline, hashSeed } from '../src/skyline.js';
-import { planLife } from '../src/lifeplan.js';
+import { VENUES } from '../src/stadium/venues.js';
+import { planSkyline, hashSeed } from '../src/scenery/skyline.js';
+import { planLife } from '../src/scenery/lifeplan.js';
 
 const plans = VENUES.map((v) => { const plan = planSkyline(v.skyline, hashSeed(v.id)); return { v, plan, life: planLife(plan, v.id) }; });
 

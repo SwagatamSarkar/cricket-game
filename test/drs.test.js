@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { trackLbw, umpireLbw, trackEdge, umpireEdge, reviewResult, offerReview, aiReviews, edgeTrace, freshReviews, verdictText, normalizeDrs, PITCH_LEG_LIMIT } from '../src/drs.js';
-import { STUMP_HALF_WIDTH, STUMP_HEIGHT, BALL_R } from '../src/physics.js';
+import { trackLbw, umpireLbw, trackEdge, umpireEdge, reviewResult, offerReview, aiReviews, edgeTrace, freshReviews, verdictText, normalizeDrs, PITCH_LEG_LIMIT } from '../src/umpiring/drs.js';
+import { STUMP_HALF_WIDTH, STUMP_HEIGHT, BALL_R } from '../src/ball/physics.js';
 
 const seeded = (seed) => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 

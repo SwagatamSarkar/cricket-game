@@ -5,7 +5,7 @@ import {
   chaseStatus, chaseText, Match, resultText, aiIntent, aiRunRisk, aiShotPlan,
   LINES, LENGTHS, LINE_X, LENGTH_RANGE, stepChoice, userDelivery, adaptField,
   emptyRecord, normalizeRecord, applyResult, winPercent, loadRecord, saveRecord, RECORD_KEY,
-} from '../src/match.js';
+} from '../src/match/match.js';
 
 // small seeded generator so tests are deterministic
 const seeded = (seed) => () => {
