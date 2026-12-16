@@ -3,7 +3,7 @@ import { menu, sound } from '../context.js';
 import { updateButtons } from './session.js';
 import { S } from '../state.js';
 import { applyTime } from '../view/environment.js';
-import { haltSim } from '../../main.js';
+import { haltSim } from '../play/sim.js';
 import { drsPress } from '../play/review.js';
 import { goReady, skipIntro, tossAct } from './matchflow.js';
 import { confirmPick, launchDelivery, nextDelivery } from '../play/delivery.js';
