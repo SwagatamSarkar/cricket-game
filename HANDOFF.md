@@ -7,7 +7,7 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/prime-time-cricket` (local folder `prime-time-cricket`). Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-16)
-- **v8.31.0 is merged to `main`** (`feature/venue-flyover`, which includes `feature/landmarks-cities`; merged by Claude at Sego's request): the opening flyover, the portrait title fix, a 2 s hold before the first run-up, and the v8.30 landmarks, rural grounds and city skylines. Detail in `CHANGELOG.md`. **First thing: check its Pages deploy** (`gh run list --workflow=pages.yml --limit 1`, about 12 minutes).
+- **v8.31.0 is merged to `main`** (PR #35, b642551, 2026-12-16): the opening flyover, the portrait title fix, a 2 s hold before the first run-up, and the v8.30 landmarks, rural grounds and city skylines. Detail in `CHANGELOG.md`.
 - **Earlier:** v8.29.0 and the volume slider, card fix and ground profile (PR #34) are merged and deployed. The slider has not been heard by ear or hand-played.
 - **Repo:** older merged branches `feature/players` and `feature/volume-and-card` are still on the remote.
 - **iOS (Sego, 2026-12-15):** item 19 (playable in iPhone Safari) is enough for now.
@@ -26,9 +26,9 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Later 'broadcast' release** (not scheduled; Sego picked all four): delivery speed readout, replay package (roadmap 7, 9, 10), between-overs graphics (8), cable-cam on sixes (the camera is sim-affecting, so check what is logged).
 
 ## Next: start here
-**Sego checked v8.31.0 locally (2026-12-16): all the changes look good.** Ask which is next (nothing is scheduled): (a) more player work, body only (build, posture, movement, kit); (b) the `?toon` outline decision. Scope questions first.
+**v8.32 is tech debt only (Sego, 2026-12-16):** folders, then the `main.js` split, on branch `feature/split-main`. Plan: `docs/plans/v8.32-split-main.md`; no code has moved yet. Start at step 1 of its Steps. Later, nothing scheduled: (a) more player work, body only; (b) the `?toon` outline decision.
 
-**The `main.js` split is stopped (Sego, 2026-12-15).** Camera, replay, screen flows, delivery and fielding are not scheduled and the 500-line goal is dropped (`docs/plans/v8.24-split-main.md` section 8). Back to the cheap rule: move an area into `src/game/` only when a feature has to change it, inside that feature's release (same gates; the narrow `ctx` pattern in `hudscore.js` and `keys.js`: getters read at the moment of use, never copies, setters only where the code assigns). Do not offer a refactor release.
+The split replaces the 2026-12-15 decision to stop it: the outside review puts it first, and the aim is maintainability. Browser checks run once, after all the code has moved. Untangling the shared state comes later.
 
 **Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler (on Medium and Hard: does it feel fair, is the "Bowler has noticed" strip right, are the counters too harsh or too rare). Then retune from his notes (`COUNTER` in `src/learn.js`, the `1.1` factor and 75% cap in `learnUse`, `HALF_LIFE`). Open from him: **he says he has never won a DRS appeal.** Ask which review (lbw or caught-behind, batting or bowling). In `src/drs.js` a review wins only if the umpire's call was wrong, `UMPIRE_LEAN` 0.1 favours "out" calls, umpire's call keeps the decision, and `offerReview` offers a review only for in-line pad balls within 0.45 m or a real nick; DRS was judged fine on 2026-12-11, so do not change `UMPIRE_LEAN` / `UMPIRE_SIGMA` without his word. If nothing is wrong, the likely answer is that the reviews on offer are mostly right.
 
