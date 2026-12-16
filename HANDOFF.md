@@ -26,13 +26,31 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Later 'broadcast' release** (not scheduled; Sego picked all four): delivery speed readout, replay package (roadmap 7, 9, 10), between-overs graphics (8), cable-cam on sixes (the camera is sim-affecting, so check what is logged).
 
 ## Next: start here
-**v8.32.0 (tech debt only) passed Sego's hand-play** (2026-12-16: menu, short match, replay, DRS, nets all fine; series not reported) on branch `feature/split-main`: folders, the move to `S`, and the `main.js` split. All gates pass, balance identical to v8.31. He raises and merges the PR. File map: `src/README.md`, `PROJECT_STATE.md`. New feature code goes in a feature file under `src/game/`, functions only; anything that runs at load goes in `context.js`. Next: Sego asked about tournaments (advised: next release, after this merges; scope questions first). Untangling phases are in `PROJECT_STATE.md`.
+**Next release: tournaments** (World Cup style and T20 franchise leagues). Sego chose it on 2026-12-16; nothing is built. Ask the scope questions below before building. Branch from `main` after `feature/split-main` (v8.32.0) is merged, then check the Pages deploy.
 
-The split replaces the 2026-12-15 decision to stop it: the outside review puts it first, and the aim is maintainability. Browser checks run once, after all the code has moved. Untangling the shared state comes later.
+Scope questions (my suggested answer in brackets):
+1. Which first: the international cup, one franchise league, or all leagues from one format? [one format engine; international cup and Indian T20 first]
+2. Format: groups then knockouts, or a single league table then playoffs? How many matches does the user play? [short: a group, semi-finals, final]
+3. Other teams' matches: instant results from team ratings, or watchable? [instant]
+4. How many tournaments saved at once, and can one run beside a series? [one of each]
+5. Overs and difficulty: fixed for the tournament, or per match as in a series? Who picks grounds? [per match overs fixed; grounds by fixture]
+6. Does it need awards or player stats across matches (top scorer, most wickets)? [later]
+7. Names of the competitions. Invented only, like the teams and players.
+
+What exists to build on:
+- `src/modes/series.js` (pure) is the model: save key, `normalizeSeries` that never throws, a match added only when finished.
+- Series glue: `startSeriesMatch` and the recording of a result in `src/game/flow/results.js`; `onSeries*` callbacks, `S.series` and `inSeries` in `src/game/context.js`; screen in `src/menu/ui.js`.
+- Teams and leagues: `src/players/teams.js` (`teamsOf`, `leagueOf`, `LEAGUE_LABEL`; the Indian league's id is `ipl`); home grounds via `homeGroundOf`.
+- `src/modes/savecode.js`: add the tournament to the code and `saveSummary`, and keep old codes readable.
+- **There is no instant match result.** `src/match/sim.js` plays ball by ball through the game, so other teams' fixtures need a new pure resolver. Give it its own seeded stream (`forkRng`), never the match's `rand`.
+
+Where new code goes: rules in `src/modes/tournament.js` (pure, tested); glue in a new `src/game/flow/tournament.js`, functions only (anything that runs at load goes in `context.js`; add page-touching files to `VIEW_FILES` in `test/split.test.js`). Shared state is `S`; new states need a line in `src/core/states.js`; a setting that carries between matches and changes the sim goes in `env.carry`. Add a tournament scenario to `tools/fingerprints.cjs` (the other 14 must not change).
+
+**v8.32.0 status:** tech debt only (folders, shared state in `S`, `main.js` split to about 300 lines). All gates passed, balance identical to v8.31, Sego's hand-play fine (menu, short match, replay, DRS, nets). **A series carrying over to its second match and the save code screen were not reported:** check before changing series code. File map: `src/README.md`, `PROJECT_STATE.md` (untangling phases are there too, not scheduled).
 
 **Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler (on Medium and Hard: does it feel fair, is the "Bowler has noticed" strip right, are the counters too harsh or too rare). Then retune from his notes (`COUNTER` in `src/ai/learn.js`, the `1.1` factor and 75% cap in `learnUse`, `HALF_LIFE`). Open from him: **he says he has never won a DRS appeal.** Ask which review (lbw or caught-behind, batting or bowling). In `src/umpiring/drs.js` a review wins only if the umpire's call was wrong, `UMPIRE_LEAN` 0.1 favours "out" calls, umpire's call keeps the decision, and `offerReview` offers a review only for in-line pad balls within 0.45 m or a real nick; DRS was judged fine on 2026-12-11, so do not change `UMPIRE_LEAN` / `UMPIRE_SIGMA` without his word. If nothing is wrong, the likely answer is that the reviews on offer are mostly right.
 
-**Roadmap order after that** (`PROJECT_STATE.md`, ask scope questions first): 3 record his boundary rate, 4 volume slider, 6 profile the 72 grounds, 7 to 10 replay wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles; 11 richer crowd audio; 12 nets drills; 13 dress single-ring grounds; 15 highlights reel; 19 touch controls (before sharing with friends and family); 20 hard balance (needs 2, 3, 14).
+**Roadmap order after tournaments** (`PROJECT_STATE.md`, ask scope questions first): 3 record his boundary rate, 4 volume slider, 6 profile the 72 grounds, 7 to 10 replay wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles; 11 richer crowd audio; 12 nets drills; 13 dress single-ring grounds; 15 highlights reel; 19 touch controls (before sharing with friends and family); 20 hard balance (needs 2, 3, 14).
 
 Offered, not yet answered:
 - Lighter checks per release (looks: tests, build, pictures; gameplay: tests, build, determinism, balance on two seeds with 20 matches). Sego asked to skip some; he has not confirmed this rule.
