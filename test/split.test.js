@@ -19,7 +19,7 @@ test('no module imports main.js', () => {
 });
 
 // The page-touching files in src/game: the HUD, the score and cards, and the key handlers. Add a file here only if it must read or write the page.
-const VIEW_FILES = new Set(['hud.js', 'hudscore.js', 'keys.js']);
+const VIEW_FILES = new Set(['hud.js', 'hudscore.js', 'keys.js', 'introfill.js']);
 test('files in src/game that are not view or input code never touch the page', () => {
   for (const f of jsIn(GAME).filter((x) => !VIEW_FILES.has(x))) {
     const body = code(readFileSync(new URL(f, GAME), 'utf8'));
@@ -33,7 +33,7 @@ test('every file in VIEW_FILES exists (a rename must update the list)', () => {
 });
 
 // A ratchet, not a target: lower the ceiling whenever a release moves code out. The review's goal is under 500 lines.
-const MAIN_MAX_LINES = 4184; // v8.26 added the bowler-learns glue (was 4167)
+const MAIN_MAX_LINES = 4156; // v8.31 moved the intro cards out to game/introfill.js (was 4184)
 test('main.js does not grow', () => {
   const n = readFileSync(new URL('main.js', SRC), 'utf8').split('\n').length;
   assert.ok(n <= MAIN_MAX_LINES, `main.js has ${n} lines, ceiling ${MAIN_MAX_LINES}`);

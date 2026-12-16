@@ -13,11 +13,15 @@ export function createKeys(ctx) {
   const { lat, sound, menu } = ctx; // objects main.js never reassigns
   let ignoreKu = null;
   window.addEventListener('keydown', (e) => {
+    if (ignoreKu === e.key) { if (e.repeat) { e.preventDefault(); return; } ignoreKu = null; } // a key that was taken stays taken until it is let go (a replay has no key-up for it)
     const a = actionOf(e.key), k = e.key.toLowerCase(); // v8.24: `a` is what the key asks for (src/input.js); `k` only goes to the tables that keep their own keys (drsKey)
     // v7.7: while a replay plays the sim is frozen, so its keys are never logged (they would desync an event-log replay)
     if (ctx.tutOpen) { e.preventDefault(); if (!e.repeat) { ignoreKu = e.key; ctx.tutKey(e.key); } return; } // v8.6: the cards take every key, and none of them is logged
     if (ctx.ballReplay) { if (a === 'confirm' || a === 'back' || a === 'review') { e.preventDefault(); ignoreKu = e.key; ctx.endBallReplay(); } return; }
     if (!e.repeat) ctx.logInput('kd', e.key);
+    if (ctx.flying && !ctx.paused && !ctx.helpOpen && !e.metaKey && !e.ctrlKey && !/^F\d+$/.test(e.key)) { // v8.31: any key skips the flyover and does nothing else
+      e.preventDefault(); ignoreKu = e.key; if (!e.repeat) ctx.press(); return;
+    }
     if (a === 'review' && !e.repeat && !e.metaKey && !e.ctrlKey && !ctx.replaying && !ctx.paused && !ctx.helpOpen && (ctx.state === 'result' || ctx.state === 'aim' || ctx.state === 'pick')) { if (ctx.startBallReplay()) { e.preventDefault(); return; } }
     if (!e.repeat && a === 'confirm') { if (ctx.state === 'aim') lat.mark('release', e.timeStamp); else if (ctx.userBatting && (ctx.state === 'runup' || ctx.state === 'bowling')) lat.mark('swing', e.timeStamp); }
     if (a === 'perf' && !e.repeat && !e.metaKey && !e.ctrlKey && ctx.state !== 'menu') { ctx.setPerf(!ctx.perfOn); return; }

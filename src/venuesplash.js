@@ -1,14 +1,15 @@
 // v8.30: the venue name painted on the outfield during the intro flyover, the way a TV broadcast lays a graphic on the grass.
 import * as THREE from 'three';
-import { introCamera } from './cutscene.js';
+import { playView } from './flyover.js';
 
 export const SPLASH_END = 5.0;
-/** Where the graphic lies, facing the flyover camera. On a wide screen it sits right of the pitch, clear of the title and the
- * "Live from" card; on a narrow (portrait) screen, beyond the pitch in the middle. */
+export const SPLASH_STRETCH = 2.5; // v8.31: the play view sees the grass at about 15 degrees, so the graphic is drawn longer to read
+/** Where the graphic lies, facing the play view the flyover lands on. On a wide screen it sits to the right of the pitch; on a
+ * narrow (portrait) screen there is no room beside it, so beyond the pitch in the middle. */
 export function splashPlacement(aspect = 16 / 9) {
-  const [x, , z] = introCamera(1.7).pos, a = Math.atan2(x, z), wide = aspect >= 1.2;
-  const right = wide ? 19 : 0, toward = wide ? 2 : -22; // metres across the screen and towards the camera
-  return { x: Math.sin(a) * toward + Math.cos(a) * right, z: Math.cos(a) * toward - Math.sin(a) * right, rotY: a, width: wide ? 30 : 26 };
+  const [x, , z] = playView().pos, a = Math.atan2(x, z), wide = aspect >= 1.2;
+  const right = wide ? 12.5 : 0, toward = wide ? -10 : -28; // metres across the screen and towards the camera
+  return { x: Math.sin(a) * toward + Math.cos(a) * right, z: Math.cos(a) * toward - Math.sin(a) * right, rotY: a, width: wide ? 16 : 30 };
 }
 /** 0..1 at intro time t: fades in at once, holds through the title and line-ups, fades out. */
 export const splashAlpha = (t) => Math.max(0, Math.min(1, (t - 0.15) / 0.5, (SPLASH_END - t) / 0.8));
@@ -35,7 +36,7 @@ export function createVenueSplash(scene) {
     mesh,
     set(venue, aspect) {
       const at = splashPlacement(aspect);
-      mesh.position.set(at.x, 0.09, at.z); mesh.rotation.y = at.rotY; mesh.scale.setScalar(at.width);
+      mesh.position.set(at.x, 0.09, at.z); mesh.rotation.y = at.rotY; mesh.scale.set(at.width, 1, at.width * SPLASH_STRETCH);
       if (mat.map) mat.map.dispose(); mat.map = venue ? paint(venue.name, `${venue.city}, ${venue.country}`) : null; mat.needsUpdate = true;
     },
     update(t) { const a = mat.map ? splashAlpha(t) : 0; mat.opacity = 0.93 * a; mesh.visible = a > 0; },
