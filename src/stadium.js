@@ -1,4 +1,5 @@
 import { shapeFor } from './stadiumshape.js';
+import { CITY_STYLES } from './cities.js';
 import { buildRural, picnicSeats, BANK_DEPTH } from './rural.js';
 import { buildMediaCentre } from './grounddress.js';
 import { splitFor, sideOf } from './crowd.js';
@@ -706,7 +707,12 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     sky.material.uniforms.top.value.set(L.skyTop);
     sky.material.uniforms.horizon.value.set(L.skyHorizon);
     sky.material.uniforms.warm.value.set(T.warm ?? 0xffe3bf); sky.material.uniforms.warmAmt.value = profile ? (T.warmAmt ?? 0) * (1 - 0.5 * (L.cloudVisible === false ? 0 : 0)) : 0; // v8.10: a warm band at the horizon
-    scene.background = new THREE.Color(L.skyHorizon);
+    const city = skyline && CITY_STYLES[skyline.style];
+    if (city) { // v8.30: each kind of city has its own air: grey over British terraces, dusty gold over sandstone, deep blue over water
+      const [hex, k] = city.sky, tint = new THREE.Color(hex), amount = k * (1 - T.night);
+      sky.material.uniforms.horizon.value.lerp(tint, amount); sky.material.uniforms.top.value.lerp(tint, amount * 0.6);
+    }
+    scene.background = sky.material.uniforms.horizon.value.clone();
     scene.fog = new THREE.Fog(L.fog, L.fogNear, L.fogFar);
     if (hemi) { hemi.color.set(T.hemiSky); hemi.groundColor.set(T.hemiGround); hemi.intensity = L.hemi; }
     if (sun) { sun.color.set(T.sunColor); sun.intensity = L.sun; sun.position.set(...T.sunPos); }

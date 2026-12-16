@@ -131,5 +131,5 @@ export function planSkyline(skyline, seed = 1) {
       });
     }
   }
-  return { towers, landmarks, palette: sk.palette || 'cool-grey', kind: (t && t.kind) || 'midrise', trees: sk.trees || 'broadleaf' };
+  return { towers, landmarks, ...(sk.style ? { style: sk.style } : {}), palette: sk.palette || 'cool-grey', kind: (t && t.kind) || 'midrise', trees: sk.trees || 'broadleaf' };
 }

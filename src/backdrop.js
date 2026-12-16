@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { paletteFor } from './skyline.js';
 import { cityLayers, hazeBand, rimStrength } from './depth.js';
 import { makeTerrain, mound, surfacePoints, TERRAIN_IDS } from './terrain.js';
+import { WIDE } from './skyline.js';
+import { CITY_STYLES, cityLayout, drawFacade, buildCity } from './cities.js';
 import { heroBuilders } from './landmarks.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -578,7 +580,9 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
       }
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
     };
-    winTex = mk(false); litTex = mk(true);
+    const style = CITY_STYLES[plan.style] ? plan.style : null; // v8.30: the big grounds' own kind of city
+    const styled = (lit) => { const t = mk(lit); if (style) { drawFacade(t.image.getContext('2d'), style, lit, PX); } return t; };
+    winTex = styled(false); litTex = styled(true);
     towerMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, map: winTex, emissive: 0xffffff, emissiveMap: litTex, emissiveIntensity: 0, fog: false });
     hazed(towerMat, 'citytower');
     const solid = hazed(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, fog: false }), 'citysolid'); // roofs, tanks and trees: no windows
@@ -630,14 +634,15 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
       }
     };
     // main layer: the planned towers
-    plan.towers.forEach((t, i) => {
+    if (style) buildCity({ style, buildings: cityLayout(style, plan.landmarks.filter((l) => !WIDE.has(l.id)).map((l) => l.a)), tint, place, wbox, parts, roofs });
+    else plan.towers.forEach((t, i) => {
       // low-rise: small buildings among the trees; out on the horizon a lone one looked as if it floated on the sea or the mountain behind
       const low = plan.kind === 'lowrise', r = low ? t.r * 0.7 : t.r, k = low ? 0.65 : 1;
       const x = Math.cos(t.a) * r, z = Math.sin(t.a) * r, c = pal[t.tone % pal.length].clone().offsetHSL(0, 0, (R(i) - 0.5) * 0.07);
       addTower(x, z, t.w * k, t.d * k, t.h * k, c, i, low ? 0.2 : 0.45 + (t.r - 170) / 60);
     });
     // far layer: faint tall slabs on the horizon (very pale and blue, the oldest haze). v8.14: only behind cities with tall buildings
-    const layers = cityLayers(plan.kind);
+    const layers = style ? { ...cityLayers(plan.kind), far: style === 'glass' ? 16 : 0, town: 0 } : cityLayers(plan.kind);
     for (let i = 0; i < layers.far; i++) {
       const a = (i / layers.far) * TAU + R(i + 40) * 0.1, r = 285 + R(i + 41) * 25, h = 40 + R(i + 42) * 90, w = 16 + R(i + 43) * 22;
       addTower(Math.cos(a) * r, Math.sin(a) * r, w, w * (0.7 + R(i + 44) * 0.3), h, hazeBlue.clone().multiplyScalar(0.9), 200 + i, 3.2);
