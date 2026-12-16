@@ -12,7 +12,7 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Repo:** older merged branches `feature/players` and `feature/volume-and-card` are still on the remote.
 - **iOS (Sego, 2026-12-15):** item 19 (playable in iPhone Safari) is enough for now.
 - **Sego plays on local `npm run dev`.** 2026-12-15: players "look fine"; urban backdrops look good; natural ones look plain (lighthouse, trees, windmill, stupa, boats and ships). Leg-side catches, bowler eyes, flash cards and daytime birds are fine.
-- **Open choices for Sego:** the `?toon` outline (about 540 extra draw calls as built); whether more natural scenery work is wanted after v8.30's terrain and rural grounds (ask what still looks plain). Ask before building.
+- **Open choices for Sego:** the `?toon` outline (about 540 extra draw calls as built); v8.30 was meant to fix the plain natural scenery (Sego, 2026-12-16), so check it by his eye; do not propose a separate scenery pass. Player work, if any, is body only: faces do not show in Broadcast (Sego, 2026-12-16).
 - **Ball ring (Sego, 2026-12-16):** "less time to see the ball ring after the intro cards". The ring's timing in code is the same as on any ball (`MARKER_LEAD`); the run-up was starting under the fade, so v8.31 holds it 2 s. **Ask whether that fixed it**, or whether the ring itself is too short (then ask which pace).
 - **Not checked:** the flyover on a real phone or by hand, and a replay of a match with it skipped; landmarks, terrain and city skylines at most grounds; M2 frame times and draw calls with v8.30 scenery, moving life and new players; aircraft, aviation lights, camera sway, bunting, flag, road cars; follow-throughs, running and wristbands in close-up; most new landmarks.
 - **Not yet checked by Sego:** the overthrow; the save code; a series played through; byes; the keeper's wide step and dive; challenge targets; franchise leagues; newer grounds; commentary ticker and crowd audio.
@@ -25,7 +25,7 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Later 'broadcast' release** (not scheduled; Sego picked all four): delivery speed readout, replay package (roadmap 7, 9, 10), between-overs graphics (8), cable-cam on sixes (the camera is sim-affecting, so check what is logged).
 
 ## Next: start here
-**Get Sego's hand-play notes on v8.31.0** (flyover, ball ring, landmarks and skylines), then ask which is next (nothing is scheduled): (a) scenery he still finds plain (`src/backdrop.js`, check with `tools/venues.cjs`); (b) more player work (he asked for faces and body too; faces barely show at playing size); (c) the `?toon` outline decision. Scope questions first.
+**Get Sego's hand-play notes on v8.31.0** (flyover, ball ring, landmarks and skylines), then ask which is next (nothing is scheduled): (a) more player work, body only (build, posture, movement, kit); (b) the `?toon` outline decision. Scope questions first.
 
 **The `main.js` split is stopped (Sego, 2026-12-15).** Camera, replay, screen flows, delivery and fielding are not scheduled and the 500-line goal is dropped (`docs/plans/v8.24-split-main.md` section 8). Back to the cheap rule: move an area into `src/game/` only when a feature has to change it, inside that feature's release (same gates; the narrow `ctx` pattern in `hudscore.js` and `keys.js`: getters read at the moment of use, never copies, setters only where the code assigns). Do not offer a refactor release.
 

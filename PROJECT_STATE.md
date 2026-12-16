@@ -188,7 +188,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
 
-**Players and scenery (2026-12-15).** v8.29 did the real-size comparison (`docs/player-compare/`): in Broadcast play a figure is about 60 to 110 px tall, so face detail does not show and traits must read in shape, colour and movement. Undecided: the `?toon` outline (it would need to be much cheaper to ship). Candidate next pass, from Sego's note that natural scenery looks plain: trees, then boats and the lighthouse, then the windmill and stupa.
+**Players and scenery (2026-12-15).** v8.29 did the real-size comparison (`docs/player-compare/`): in Broadcast play a figure is about 60 to 110 px tall, so face detail does not show and traits must read in shape, colour and movement. Undecided: the `?toon` outline (it would need to be much cheaper to ship). v8.30 was meant to fix the plain natural scenery, awaiting his eye; further player work is body only (Sego, 2026-12-16).
 
 **Tidy-up, alongside other work:** drop `V8OFF` switches that are no longer used for comparison.
 
