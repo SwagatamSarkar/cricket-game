@@ -16,8 +16,14 @@ test('no module imports main.js', () => {
   }
 });
 
-// The page-touching files in src/game: the HUD, the score and cards, and the key handlers. Add a file here only if it must read or write the page.
-const VIEW_FILES = new Set(['hud/hud.js', 'hud/hudscore.js', 'input/keys.js', 'hud/introfill.js']);
+// The page-touching files in src/game. v8.32 split main.js into files, so this list grew from the HUD and key handlers to the
+// screen, view and setup code that came out of it. Add a file here only if it must read or write the page.
+const VIEW_FILES = new Set([
+  'context.js', 'hud/hud.js', 'hud/hudscore.js', 'hud/introfill.js', 'input/keys.js',
+  'view/ground.js', 'view/environment.js', 'view/camera.js', 'view/frame.js', 'view/replaycontrol.js',
+  'flow/matchflow.js', 'flow/matchsetup.js', 'flow/practice.js', 'flow/results.js', 'flow/panels.js',
+  'play/delivery.js', 'play/sim.js',
+]);
 test('files in src/game that are not view or input code never touch the page', () => {
   for (const f of jsIn(GAME).filter((x) => !VIEW_FILES.has(x))) {
     const body = code(readFileSync(new URL(f, GAME), 'utf8'));
@@ -31,7 +37,7 @@ test('every file in VIEW_FILES exists (a rename must update the list)', () => {
 });
 
 // A ratchet, not a target: lower the ceiling whenever a release moves code out. The review's goal is under 500 lines.
-const MAIN_MAX_LINES = 4157; // v8.32: one more line to import the shared state; lower it as each file moves out
+const MAIN_MAX_LINES = 307; // v8.32 split main.js into src/game/ (was 4157)
 test('main.js does not grow', () => {
   const n = readFileSync(new URL('main.js', SRC), 'utf8').split('\n').length;
   assert.ok(n <= MAIN_MAX_LINES, `main.js has ${n} lines, ceiling ${MAIN_MAX_LINES}`);
