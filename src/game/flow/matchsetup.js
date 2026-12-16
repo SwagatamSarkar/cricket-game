@@ -24,7 +24,7 @@ import { normalizeCommentary } from '../../audio/commentary.js';
 import { normalizeWear, wearRate } from '../../ball/wear.js';
 import { normalizeWeather } from '../../weather/weather.js';
 import { conditionMuls } from '../../ball/conditions.js';
-import { updateWear } from '../../main.js';
+import { updateWear } from '../play/delivery.js';
 import { endBallReplay } from '../view/replaycontrol.js';
 import { enterToss } from './matchflow.js';
 
