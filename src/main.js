@@ -1314,6 +1314,7 @@ function endIntro() {
   }
   setState(introResume); // was always 'runup', which bowled a ball that was never prepared when you bowl first
   stateTime = 0;
+  if (introResume === 'runup' && !(dbg.v8off && dbg.v8off.introhold)) ritualLeft = Math.max(ritualLeft, INTRO_HOLD); // v8.31: a beat to find the ball ring once the screen clears
   introResume = 'runup';
 }
 function skipIntro() {
