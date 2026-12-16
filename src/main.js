@@ -1,6 +1,6 @@
 import './game/view/ground.js';
 import './game/context.js';
-import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, _fwd, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
+import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
 import { scene, wearMesh } from './game/view/ground.js';
 import { $, hud } from './game/hud/hud.js';
 import { BUILD_ID, VERSION_LABEL } from './core/version.js';
@@ -15,7 +15,7 @@ import { MACHINE_ERR, ballsLabel, machineBowlerType, machineSpeed, machineVariat
 import { aiPickBowler, bowlerOptions, canPick, maxOversPer } from './match/bowlers.js';
 import { ballRecord, fadeThrough, liveState, logInput, saveRunLog, setState, updateButtons } from './game/flow/session.js';
 import { LENGTHS, LENGTH_LABEL, LENGTH_RANGE, LINES, LINE_LABEL, LINE_X, aiRunRisk, aiShotPlan, difficultyOf, stepChoice, userDelivery } from './match/match.js';
-import { CUT_DELAY, RUNUP_HFOV, SIX_HFOV, WIDE_HFOV, broadcastHfov, broadcastHome, broadcastShot, lensFov, mirrorsKeys, normalizeCamera, phaseFor, sixShot, wideShot, windowFor } from './camera/broadcast.js';
+import { RUNUP_HFOV, SIX_HFOV, WIDE_HFOV, broadcastHfov, broadcastHome, broadcastShot, lensFov, mirrorsKeys, normalizeCamera, phaseFor, sixShot, wideShot, windowFor } from './camera/broadcast.js';
 import { settleWindow } from './match/partnership.js';
 import { battingFit, explainShot, lengthBand, strengthsFor } from './batting/batting.js';
 import { STYLE_LABEL, awarenessOf, batterProfile, batterStyle, runChoice } from './ai/ai.js';
@@ -39,9 +39,10 @@ import { counterBall, learnUse } from './ai/learn.js';
 import { SHOT_LABEL, classifyShot, poseOf } from './batting/shots.js';
 import { CAMERA_SETTLE_DIST, CAMERA_SETTLE_MAX, jitterOf, momentExtra, ritualTime, runupScale } from './match/pacing.js';
 import { boundaryLevel, bowlerMilestoneLevel, milestoneLevel, noiseLevel, suspenseSeconds, wicketReaction } from './audio/crowdaudio.js';
+import { captureBall, endBallReplay, replayFail, startBallReplay, startRecording, startReplay, stepBallReplay } from './game/view/replaycontrol.js';
 import { SWING_CONTACT, assistOf, contactMs, contactTiming, cueLayout, gradeTiming, heldRecently, missCall, withMs } from './batting/timing.js';
 import { byeDeflection, byeOutcome, extraText, legByeDeflection, legByeOutcome, legByeRuns, settleDelivery } from './match/extras.js';
-import { FLAG_HIT, FLAG_RELEASE, TAIL, advance, blend, bracket, firstFlagTime, replayStart, worthReplaying } from './camera/replay.js';
+import { worthReplaying } from './camera/replay.js';
 import { chartRecord } from './hud/charts.js';
 import { renderLive } from './hud/chartpanel.js';
 import { dismissalText, oversFromBalls } from './match/stats.js';
@@ -61,24 +62,23 @@ import * as THREE from 'three';
 import { deliverReplay, endInnings, rematch, selectorOf, showScorecard, startSecondInnings } from './game/flow/results.js';
 import { INTENT_LABEL } from './batting/intent.js';
 import { AIM_DEG, GAP_HALF_WIDTH, gapReport, radarPoint } from './fielding/fieldmap.js';
-import { apply as applyNodes, capture as captureNodes, collectNodes, frameSize } from './camera/replayrig.js';
-import { noteError } from './core/bugreport.js';
-import { AIM_LOOK, fovForAspect, hitCameraTarget } from './camera/framing.js';
 import { setTurnEase } from './players/animation.js';
 import { OVER_BREAK_SECONDS, breakLeft, overBreakDue } from './hud/overbreak.js';
 import { FLY_SECONDS, SPLASH_START, flyoverCamera } from './camera/flyover.js';
 import { INTRO_DURATION, introStage, outroCamera, outroShowFor } from './camera/cutscene.js';
 import { menuOrbit } from './menu/matchday.js';
+import { AIM_LOOK, fovForAspect, hitCameraTarget } from './camera/framing.js';
 import { TUTORIAL, TUTORIAL_KEY, stepAfter, tutorialDue } from './modes/tutorial.js';
 import { closeTutorial, copyReport, helpTab, openTutorial, reportText, setHelp, setPaused, setPerf, syncHelpMarker, toggleHelp, togglePauseKey, tutGo, tutKey } from './game/flow/panels.js';
 import { paceWall } from './render/framepace.js';
 import { autoStep } from './render/quality.js';
 import { overlayLines } from './render/perf.js';
+import { noteError } from './core/bugreport.js';
 import { canPause } from './menu/screens.js';
 import { createKeys } from './game/input/keys.js';
 import { cycleTime, press, toggleMute } from './game/flow/controls.js';
 import { playNextChallenge, renderNets, retryChallenge, startChallenge, startPractice } from './game/flow/practice.js';
-import { Replayer, fingerprint, loadLog, parseLog } from './core/eventlog.js';
+import { loadLog } from './core/eventlog.js';
 
 // v8.2: a diving catch carries the fielder to the ball (he used to dive on the spot, up to 2.4 m short of it). He closes
 // all but 0.35 m of the gap in 0.3 s. A held catch ends the ball, so it is stepped with the frame; a drop stays on sim time.
@@ -1612,116 +1612,6 @@ function drawRadar(now) {
   c.fillStyle = '#7ec8ff'; c.beginPath(); c.arc(bx, by, 3.5, 0, 7); c.fill(); // batter
   c.restore();
 }
-function replayNodes() {
-  // v8.6: the code-made figures keep their arms, legs, shoes and joint balls in the scene (not under the root), so they are listed too;
-  // without them the limbs froze in the replay (the Xbot skeleton hid this, its bones sit under the root)
-  if (!S.recNodes) S.recNodes = collectNodes([bowler, batters[0].root, batters[1].root, umpire.root, ...allFielders.map((f) => f.mesh), ...[bowlerAnim, batters[0], batters[1], umpire, ...allFielders.map((f) => f.anim)].flatMap((a) => (a.rig && a.rig.sceneMeshes) || []), ballMesh, blob, ...nearStumps.stumps, ...farStumps.stumps]);
-  return S.recNodes;
-}
-function prewarmReplayCameras() {
-  if (S.replayWarm || dbg.noRender) return;
-  S.replayWarm = true;
-  const sp = camera.position.clone(), sq = camera.quaternion.clone(), sf = camera.fov;
-  const poses = [broadcastHome('bat', 'ball'), { pos: wideShot({ ballX: 30, ballZ: -30 }).pos, look: [30, 1, -30] }, { pos: wideShot({ ballX: -30, ballZ: -30 }).pos, look: [-30, 1, -30] }, { pos: wideShot({ ballX: 0, ballZ: -60 }).pos, look: [0, 1, -60] }];
-  for (const p of poses) { camera.position.set(...p.pos); camera.lookAt(...p.look); camera.updateMatrixWorld(); drawScene(); }
-  camera.position.copy(sp); camera.quaternion.copy(sq); camera.fov = sf; camera.updateProjectionMatrix();
-  fxr.warm(S.renderer, camera); // v8.0.2: compile the contact effects before the first hit (it hitched at contact)
-}
-function replayFail(err) {
-  S.replayBroken = true; recorder.reset(); S.autoReplayPending = false;
-  try { if (S.ballReplay) endBallReplay(); } catch (e) { S.ballReplay = null; document.body.classList.remove('ballreplay'); }
-  console.error('Replay disabled after an error:', err);
-  noteError(errorLog, `replay disabled: ${err && err.message || err}`);
-}
-function startRecording() {
-  if (dbg.noRender || S.replaying || S.practiceOn || S.replayBroken) return;
-  try {
-    prewarmReplayCameras();
-    recorder.begin(frameSize(replayNodes()));
-    S.recAcc = 0;
-  } catch (err) { replayFail(err); }
-}
-function captureBall(dt) {
-  if (!recorder.recording || S.replayBroken) return;
-  try { captureBallInner(dt); } catch (err) { replayFail(err); }
-}
-function captureBallInner(dt) {
-  // v8.6: the DRS review freezes the scene for about 12 s; recording it filled the ring (the release fell out of it) and made the
-  // slow-motion replay of a ball with no bat contact (lbw) run for 25 s or more. The review is not part of the replay.
-  if (S.state === 'review') return;
-  // v8.17: the intro plays after the first ball of an innings is prepared, and its frames counted as "after the release",
-  // so a replay of that ball sat through the whole intro in slow motion (29 s against about 3 s). It is not recorded.
-  if (S.state === 'intro') return;
-  S.recAcc += dt;
-  if (S.simTick & 1) return;
-  const hit = S.state === 'hit' || S.state === 'run' || (S.state === 'result' && !!S.hitInfo);
-  const slot = recorder.frame(S.recAcc, (S.state !== 'runup' ? FLAG_RELEASE : 0) | (hit ? FLAG_HIT : 0));
-  S.recAcc = 0;
-  if (slot) captureNodes(replayNodes(), slot);
-  if (S.state === 'result' && S.stateTime > TAIL) recorder.end();
-}
-function lastRing() {
-  if (recorder.recording && S.state === 'result') recorder.end();
-  const r = !recorder.recording && recorder.cur && recorder.cur.length > 1 ? recorder.cur : recorder.last;
-  return r && r.length > 1 && r.size === frameSize(replayNodes()) ? r : null;
-}
-function startBallReplay() {
-  if (S.ballReplay || S.replaying || S.simming || dbg.noRender || S.practiceOn || S.replayBroken) return false;
-  try { return startBallReplayInner(); } catch (err) { replayFail(err); return false; }
-}
-function startBallReplayInner() {
-  const ring = lastRing();
-  if (!ring) return false;
-  const nodes = replayNodes();
-  const restore = new Float32Array(ring.size); captureNodes(nodes, restore);
-  S.ballReplay = {
-    ring, nodes, restore, out: new Float32Array(ring.size), t: replayStart(ring), hold: 0,
-    camPos: camera.position.clone(), camQuat: camera.quaternion.clone(), camFov: camera.fov,
-    pos: new THREE.Vector3(), look: new THREE.Vector3(), wide: false, init: false,
-  };
-  document.body.classList.add('ballreplay');
-  hud.banner.classList.remove('show');
-  return true;
-}
-function squareUp(o) { if (Math.abs(o.rotation.x) < 0.01 && Math.abs(o.rotation.z) < 0.01) return; _fwd.set(0, 0, 1).applyQuaternion(o.quaternion); o.rotation.set(0, Math.atan2(_fwd.x, _fwd.z), 0); }
-function endBallReplay() {
-  if (!S.ballReplay) return;
-  applyNodes(S.ballReplay.nodes, S.ballReplay.restore);
-  // v8.7.4: restoring a pose writes a quaternion, and three.js turns that back into Euler angles as (pi, y, pi) for any heading past 90 degrees; the game then sets
-  // `rotation.y` alone, so the keeper and slips (facing the bowler, 180 degrees) faced the wrong way after every replay or review. Put the figures back to a plain yaw.
-  for (const o of [...allFielders.map((f) => f.mesh), bowler, umpire.root, batters[0].root, batters[1].root]) squareUp(o);
-  camera.position.copy(S.ballReplay.camPos); camera.quaternion.copy(S.ballReplay.camQuat); camera.fov = S.ballReplay.camFov; camera.updateProjectionMatrix();
-  S.ballReplay = null;
-  document.body.classList.remove('ballreplay');
-}
-// One simulation-rate step of the replay; draws only when `draw` is set.
-function stepBallReplay(rdt, draw) {
-  const br = S.ballReplay, ring = br.ring;
-  br.wall = (br.wall || 0) + rdt; if (br.wall > 40) { endBallReplay(); return; } // never let a replay hold the game for long
-  const endT = ring.time(ring.length - 1);
-  if (br.t >= endT) { br.hold += rdt; if (br.hold > 0.4) { endBallReplay(); return; } }
-  else br.t = advance(ring, br.t, rdt);
-  if (!draw) return;
-  const bk = bracket(ring, br.t);
-  blend(br.out, ring.frame(bk.a), ring.frame(bk.b), bk.u);
-  applyNodes(br.nodes, br.out);
-  // camera: the Broadcast home view, then the wide shot after the bat meets the ball
-  const hitT = firstFlagTime(ring, FLAG_HIT);
-  const wide = hitT !== null && br.t >= hitT + CUT_DELAY;
-  const bp = ballMesh.position;
-  const home = broadcastHome('bat', 'ball');
-  const tgtPos = wide ? wideShot({ ballX: bp.x, ballZ: bp.z }).pos : home.pos;
-  const tgtLook = wide ? [bp.x, Math.max(0.5, bp.y), bp.z] : home.look;
-  if (!br.init || (wide && !br.wide)) { br.pos.set(...tgtPos); br.look.set(...tgtLook); br.init = true; }
-  else { const k = 1 - Math.exp(-rdt * (wide ? 3 : 4) * 60 / 60 * 4); br.pos.lerp(tmpLook.set(...tgtPos), k); br.look.lerp(tmpLook.set(...tgtLook), 1 - Math.exp(-rdt * 60 * 0.18)); }
-  br.wide = wide;
-  const h = wide ? WIDE_HFOV : broadcastHfov('bat', 'ball');
-  camera.fov = h < 60 ? lensFov(camera.aspect, h) : fovForAspect(camera.aspect, h);
-  camera.updateProjectionMatrix();
-  camera.position.copy(br.pos); camera.lookAt(br.look);
-  S.stadium.update(rdt, camera, S.cfg.motion === 'reduced');
-  drawScene();
-}
 // tick phase: the get-ready card hold and the banner timer
 function stepHolds(dt) {
   if (S.readyOn) { // v7.10.1: hold the first ball of a chase behind the get-ready card
@@ -2221,23 +2111,6 @@ window.addEventListener('pointerdown', (e) => {
   press();
 });
 document.addEventListener('click', (e) => { if (S.swallowClick) { S.swallowClick = false; e.stopPropagation(); e.preventDefault(); return; } if (S.runLog && !S.replaying && e.isTrusted !== false && e.target.closest && e.target.closest('button') && !e.target.closest('#helpMarker, #helpReport')) { const sel = selectorOf(e.target); if (sel && S.state !== 'menu') logInput('ck', sel); } }, true);
-function finishReplay() { S.replayDone = { seed: S.runLog.seed, ticks: S.simTick, balls: S.runLog.balls.length, fingerprint: fingerprint(S.runLog.toJSON()), log: S.runLog.toJSON() }; S.replaying = false; S.replayer = null; S.replayEnv = null; }
-// Replay a saved log from nothing: same seed, same config, same inputs on the same ticks.
-function startReplay(log) {
-  const parsed = parseLog(log);
-  if (!parsed.ok) return parsed;
-  const L = parsed.log;
-  S.replayDone = null; S.replaying = true; S.replayEnv = L.env; S.replayer = new Replayer(L);
-  S.simCam = normalizeCamera(L.env.cam);
-  if (dbg.noRender) dbg.fixedDt = L.env.step;
-  if (L.env.machine) S.practiceMachine = normalizeMachine(L.env.machine);
-  if (L.env.force) S.practiceForce = normalizeForce(L.env.force);
-  if (L.env.carry) { S.aimSel = { ...S.aimSel, ...L.env.carry.aim }; S.fieldChoice = L.env.carry.field; }
-  if (L.mode === 'match') startMatch(L.cfg, { seed: L.seed });
-  else if (L.mode === 'challenge') { if (!startChallenge(L.cfg.challenge, { seed: L.seed, cfg: L.cfg })) { S.replaying = false; S.replayer = null; S.replayEnv = null; return { ok: false, error: 'unknown challenge' }; } }
-  else startPractice(L.cfg, L.mode === 'practice-bowl' ? 'bowl' : 'bat', { seed: L.seed });
-  return { ok: true };
-}
 for (const id of ['topright', 'menu', 'overlay', 'hintkey', 'toss', 'result', 'bowlpanel', 'nets', 'simbar']) {
   $(id).addEventListener('pointerdown', (e) => e.stopPropagation()); // UI clicks must not swing the bat
 }
@@ -2356,4 +2229,4 @@ menu.setReady();
 if (!urlParams.has('nosplash')) menu.go('splash'); // v6.4: splash once per page load (add ?nosplash to skip)
 updateButtons();
 requestAnimationFrame(frame);
-export { nextDelivery, confirmPick, updateWear, launchDelivery, startSwing, drsPress, endCover, setCamera, endBallReplay, haltSim, stopSim, finishReplay }; // temporary, while the split is in progress
+export { nextDelivery, confirmPick, updateWear, launchDelivery, startSwing, drsPress, endCover, setCamera, haltSim, stopSim }; // temporary, while the split is in progress

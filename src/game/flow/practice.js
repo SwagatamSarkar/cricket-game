@@ -2,7 +2,7 @@
 import { CHALLENGES, challengeById, challengeTarget, goalText, nextChallenge, recordAttempt, saveProgress } from '../../modes/challenges.js';
 import { allFielders, coach, endRun, innings, menu, netsCage, netsEl, progressNow, recorder, showBanner, sound, store, umpire } from '../context.js';
 import { S } from '../state.js';
-import { endBallReplay, finishReplay } from '../../main.js';
+import { endBallReplay, finishReplay } from '../view/replaycontrol.js';
 import { beginRun, fadeThrough, saveRunLog } from './session.js';
 import { newMatch, setupSides } from './matchsetup.js';
 import { Match } from '../../match/match.js';

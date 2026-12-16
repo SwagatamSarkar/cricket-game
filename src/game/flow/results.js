@@ -4,7 +4,7 @@ import { press } from './controls.js';
 import { normalizeCamera } from '../../camera/broadcast.js';
 import { aimMarker, allFielders, ballMesh, batRowsHTML, blob, bowlRowsHTML, bowler, challengeNow, chartNames, dbg, endRun, envOutroSkip, fxr, hidePitchMap, holdLower, inSeries, innings, order, runners, showBanner, sound, stats, store, umpire, wearText } from '../context.js';
 import { dismissalText, oversFromBalls } from '../../match/stats.js';
-import { finishReplay, stopSim } from '../../main.js';
+import { stopSim } from '../../main.js';
 import { beginRun, fadeThrough, saveRunLog, setState } from './session.js';
 import { $, hud } from '../hud/hud.js';
 import { finishChallenge } from './practice.js';
@@ -13,6 +13,7 @@ import { addMatch, saveSeries, scoreLine, seriesState } from '../../modes/series
 import { newMatch, setupSides, startMatch } from './matchsetup.js';
 import { applyResult, difficultyOf, resultText, saveRecord, winPercent } from '../../match/match.js';
 import { saveProgress } from '../../modes/challenges.js';
+import { finishReplay } from '../view/replaycontrol.js';
 import { flagDataURL, teamById } from '../../players/teams.js';
 import { chartTiles } from '../../hud/charts.js';
 import { enterToss, goMenu, startInnings } from './matchflow.js';
