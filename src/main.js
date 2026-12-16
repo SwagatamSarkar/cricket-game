@@ -1,7 +1,7 @@
 import './game/view/ground.js';
 import './game/context.js';
 import { S } from './game/state.js';
-import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, READY_BEAT, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, WICKETS, _fwd, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batRowsHTML, batSgn, batterLook, batters, bcLook, bcPos, blob, bowlRowsHTML, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartNames, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, dropLowerQueue, drsOn, endRun, envIntro, envOutroSkip, errorLog, fade, farLook, farStumps, fielderReaction, fielders, fillIntro, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, helpMarkerNow, hidePitchMap, histOf, holdBall, holdLower, holdPoint, humanBats, inSeries, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsCage, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, progressNow, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resetScoreBump, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simCancel, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, store, tickBanner, tipOf, tmpLook, tossBtn, tossLater, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
+import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, READY_BEAT, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, WICKETS, _fwd, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batRowsHTML, batSgn, batterLook, batters, bcLook, bcPos, blob, bowlRowsHTML, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartNames, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, dropLowerQueue, drsOn, endRun, envIntro, envOutroSkip, errorLog, fade, farLook, farStumps, fielderReaction, fielders, fillIntro, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdLower, holdPoint, humanBats, inSeries, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsCage, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, progressNow, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resetScoreBump, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simCancel, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, store, tickBanner, tipOf, tmpLook, tossBtn, tossLater, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
 import { FIELD_LABEL, FIELD_PRESETS, MIN_CATCH_CHANCE, RUN_REACT, THROW_RELEASE, THROW_SPEED, autoPreset, catchChance, chooseInterceptor, fieldSetting, interceptPoint, overthrowChance, resolveRunning, runTime, shouldSetOff, spillBall, throwAccuracy } from './fielding/fielding.js';
 import { tuneField } from './fielding/fieldplan.js';
 import { mirrorField } from './players/hand.js';
@@ -68,16 +68,17 @@ import * as THREE from 'three';
 import { INTENT_LABEL } from './batting/intent.js';
 import { AIM_DEG, GAP_HALF_WIDTH, gapReport, radarPoint } from './fielding/fieldmap.js';
 import { apply as applyNodes, capture as captureNodes, collectNodes, frameSize } from './camera/replayrig.js';
-import { formatReport, noteError } from './core/bugreport.js';
+import { noteError } from './core/bugreport.js';
 import { AIM_LOOK, fovForAspect, hitCameraTarget } from './camera/framing.js';
 import { setTurnEase } from './players/animation.js';
 import { menuOrbit } from './menu/matchday.js';
-import { TUTORIAL, TUTORIAL_KEY, normalizeRole, stepAfter, tutorialDue } from './modes/tutorial.js';
+import { TUTORIAL, TUTORIAL_KEY, stepAfter, tutorialDue } from './modes/tutorial.js';
+import { closeTutorial, copyReport, helpTab, openTutorial, reportText, setHelp, setPaused, setPerf, syncHelpMarker, toggleHelp, togglePauseKey, tutGo, tutKey } from './game/flow/panels.js';
 import { paceWall } from './render/framepace.js';
 import { autoStep } from './render/quality.js';
 import { overlayLines } from './render/perf.js';
 import { addMatch, saveSeries, scoreLine, seriesState } from './modes/series.js';
-import { canPause, togglePause } from './menu/screens.js';
+import { canPause } from './menu/screens.js';
 import { createKeys } from './game/input/keys.js';
 
 function presetNow() {
@@ -2953,23 +2954,6 @@ function renderSim() {
   if (!S.simming) return;
   $('simscore').textContent = `${S.battingTeam.name} ${innings.runs}/${innings.wickets} · ${innings.oversText} ov`;
 }
-function tutMark(role) { const v = { ...tutSeen(), [role]: true }; S.tutCache = v; try { window.localStorage.setItem(TUTORIAL_KEY, JSON.stringify(v)); } catch {} }
-function tutRender() {
-  const steps = TUTORIAL[S.tutRole], st = steps[S.tutStep];
-  $('tutK').textContent = `How to play · ${S.tutRole === 'bat' ? 'batting' : 'bowling'} · ${S.tutStep + 1} of ${steps.length}`;
-  $('tutT').textContent = st.title; $('tutB').innerHTML = st.body;
-  $('tutDots').innerHTML = steps.map((_, i) => `<i class="${i <= S.tutStep ? 'on' : ''}"></i>`).join('');
-  $('tutBack').hidden = S.tutStep === 0;
-  $('tutNext').innerHTML = S.tutStep === steps.length - 1 ? 'Got it <kbd>Space</kbd>' : 'Next <kbd>Space</kbd>';
-}
-function openTutorial(role) {
-  S.tutRole = normalizeRole(role); S.tutStep = 0; S.tutOpen = true; tutMark(S.tutRole);
-  for (const k of Object.keys(keys)) keys[k] = false;
-  holdLower(); $('tut').classList.add('open'); tutRender();
-}
-function closeTutorial() { S.tutOpen = false; $('tut').classList.remove('open'); S.last = performance.now(); }
-function tutGo(i) { if (i < 0) closeTutorial(); else { S.tutStep = i; tutRender(); } }
-function tutKey(key) { tutGo(stepAfter(key, S.tutStep, TUTORIAL[S.tutRole].length)); }
 $('tut').addEventListener('pointerdown', (e) => e.stopPropagation());
 $('tutNext').addEventListener('click', () => { sound.ui(); tutGo(stepAfter(' ', S.tutStep, TUTORIAL[S.tutRole].length)); });
 $('tutBack').addEventListener('click', () => { sound.ui(); tutGo(stepAfter('arrowleft', S.tutStep, TUTORIAL[S.tutRole].length)); });
@@ -2979,20 +2963,7 @@ $('helpTut').addEventListener('click', () => { // from the controls panel: show 
   if (S.state === 'menu') { S.tutCache = { bat: false, bowl: false }; try { window.localStorage.removeItem(TUTORIAL_KEY); } catch {} return; } // next real match shows them again
   openTutorial(S.userBatting ? 'bat' : 'bowl');
 });
-function helpTab(t) {
-  document.querySelectorAll('#help .htabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  document.querySelectorAll('#help .pane').forEach((p) => p.classList.toggle('on', p.dataset.pane === t));
-}
 document.querySelectorAll('#help .htabs button').forEach((b) => { b.onclick = () => helpTab(b.dataset.tab); });
-function setHelp(on) {
-  S.helpOpen = on;
-  if (on) { syncHelpMarker(); $('helpReportNote').textContent = 'Something wrong? Press this while it is on screen.'; $('helpReportText').hidden = true; }
-  $('help').classList.toggle('open', on);
-  // open on the tab that matches what you are doing: nets, bowling, or batting
-  if (on) helpTab(S.state === 'menu' ? 'bat' : S.practiceOn ? (S.practiceMode === 'bowl' ? 'bowl' : 'bat') : S.state === 'aim' || S.state === 'pick' || !S.userBatting ? 'bowl' : 'bat');
-}
-function toggleHelp() { setHelp(!S.helpOpen); }
-function syncHelpMarker() { document.querySelectorAll('#helpMarker button').forEach((b) => { const on = b.dataset.v === helpMarkerNow(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
 document.querySelectorAll('#helpMarker button').forEach((b) => {
   b.addEventListener('click', () => {
     b.blur(); sound.ui();
@@ -3002,44 +2973,8 @@ document.querySelectorAll('#helpMarker button').forEach((b) => {
     syncHelpMarker();
   });
 });
-// "Copy bug report" in the H panel. The sim is stopped while the panel is open, so the report is of the moment H was pressed.
-function reportText() {
-  const log = S.runLog ? { ...S.runLog.toJSON(), ticks: S.simTick } : S.lastRunLog ? S.lastRunLog.toJSON() : null;
-  const errors = [...errorLog, ...badChanges.slice(-3).map((c) => `unlisted state change ${c.from} -> ${c.to} at tick ${c.tick}`)];
-  return formatReport({
-    version: VERSION_LABEL, build: BUILD_ID, when: new Date().toISOString(), browser: navigator.userAgent,
-    screen: `${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}`, graphics: `${S.qualitySetting} (${S.tier})`,
-    query: location.search, state: S.state, tick: S.simTick, camera: S.camMode, errors,
-  }, log);
-}
-async function copyReport() {
-  const note = $('helpReportNote'), box = $('helpReportText');
-  box.hidden = true; note.textContent = 'Copying...';
-  const text = reportText();
-  try {
-    // Safari only allows a clipboard write started by the click itself, so it is handed the text as a promise.
-    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then((s) => new Blob([s], { type: 'text/plain' })) })]);
-    else await navigator.clipboard.writeText(await text);
-    note.textContent = 'Copied. Paste it into a message and say what went wrong.';
-  } catch {
-    box.value = await text; box.hidden = false; box.focus(); box.select(); box.scrollTop = 0;
-    note.textContent = 'The browser would not copy it. Copy the text below by hand.';
-  }
-}
 $('helpReportBtn').addEventListener('click', (e) => { e.currentTarget.blur(); sound.ui(); copyReport(); });
 for (const type of ['keydown', 'keyup']) $('helpReportText').addEventListener(type, (e) => { if (e.key !== 'Escape') e.stopPropagation(); }); // Cmd+C here must not change the camera
-function pauseCharts() { // v8.4: this innings so far, plus the innings already played
-  const done = S.match && !S.challenge ? S.match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })) : [];
-  const now = (S.match && S.battingTeam && S.chartBalls.length) ? [{ label: `${S.battingTeam.id} now`, balls: S.chartBalls, ...chartNames() }] : [];
-  mountCharts($('pCharts'), [...done, ...now], { keep: false });
-}
-function setPaused(on) {
-  S.paused = on;
-  $('pause').classList.toggle('open', on);
-  if (on && !S.practiceOn && S.state !== 'menu') pauseCharts(); else $('pCharts').innerHTML = '';
-  if (on) { for (const k of Object.keys(keys)) keys[k] = false; }
-}
-function togglePauseKey() { setPaused(togglePause(S.paused, S.state)); }
 $('pResume').addEventListener('click', () => { sound.ui(); setPaused(false); });
 $('pHelp').addEventListener('click', () => { sound.ui(); setHelp(true); });
 $('pQuit').addEventListener('click', () => { sound.ui(); setPaused(false); goMenu(); });
@@ -3074,7 +3009,6 @@ window.addEventListener('pointerdown', (e) => {
   press();
 });
 document.addEventListener('click', (e) => { if (S.swallowClick) { S.swallowClick = false; e.stopPropagation(); e.preventDefault(); return; } if (S.runLog && !S.replaying && e.isTrusted !== false && e.target.closest && e.target.closest('button') && !e.target.closest('#helpMarker, #helpReport')) { const sel = selectorOf(e.target); if (sel && S.state !== 'menu') logInput('ck', sel); } }, true);
-function setPerf(on) { S.perfOn = on; if (perfEl) perfEl.classList.toggle('show', on); if (on) perfStats.reset(); }
 function finishReplay() { S.replayDone = { seed: S.runLog.seed, ticks: S.simTick, balls: S.runLog.balls.length, fingerprint: fingerprint(S.runLog.toJSON()), log: S.runLog.toJSON() }; S.replaying = false; S.replayer = null; S.replayEnv = null; }
 // Replay a saved log from nothing: same seed, same config, same inputs on the same ticks.
 function startReplay(log) {
@@ -3210,4 +3144,4 @@ menu.setReady();
 if (!urlParams.has('nosplash')) menu.go('splash'); // v6.4: splash once per page load (add ?nosplash to skip)
 updateButtons();
 requestAnimationFrame(frame);
-export { liveState, updateButtons, saveRunLog, startMatch, overTally, startChallenge, startPractice, renderNets, tossLine, setCamera, startSeriesMatch, importSave, setHelp }; // temporary, while the split is in progress
+export { liveState, updateButtons, saveRunLog, startMatch, overTally, startChallenge, startPractice, renderNets, tossLine, setCamera, startSeriesMatch, importSave }; // temporary, while the split is in progress
