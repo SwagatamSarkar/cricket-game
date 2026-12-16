@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased
+## v8.31.0: opening flyover, ground landmarks and city skylines (2026-12-16)
+It also covers v8.30 and the work that was listed as unreleased.
+
+### Opening flyover
+- At the start of a match the camera sweeps for 4.5 s past the ground's signature landmark, then lands on the play view as the venue name appears on the grass (`src/flyover.js`, pure).
+- A tap, click or any key skips only the flyover; the next press skips the cards. Not shown under Reduced motion. The intro cards keep their timing, so the intro is about 14.5 s (was 10).
+- The venue name on the grass is bigger and stretched so it reads from the play view.
+- The first run-up waits 2 s after the intro, so the screen has cleared before the ball ring (`V8OFF=introhold`).
+- Portrait screens stack the two team names, which were cut off at both sides.
+- The intro card code moved from `main.js` to `src/game/introfill.js`.
+- **Checked:** 625 tests, build, smoke (four runs), determinism at Quick (Classic) and Broadcast. Chrome screenshots at Kolkata, Queenstown, Sydney and Malahide, landscape and portrait. **Not checked:** a real phone, hand-play, a replay of a match with a skipped flyover.
+
+### v8.30: landmarks, rural grounds and city skylines (visual only)
+- One signature landmark per ground (`src/landmarks.js`), height-field scenery (`src/terrain.js`), country settings for the rural grounds (`src/rural.js`) and five kinds of city skyline (`src/cities.js`). Applied from two patches. **Not checked:** M2 frame times and draw calls; most grounds by eye.
+
+### Also
 - **Ground profile** of all 72 grounds: `docs/venue-profile-v8.29.md`.
 - **Volume slider** in Settings, 0 to 100% in steps of 5, saved in the browser. 100% is the old loudness; Sound Off and M still mute.
 - **Cards no longer overlap the timing bar** in Broadcast view (seen with the "New bowler" card at 1280x720): while you bat, the lower-left card sits higher.

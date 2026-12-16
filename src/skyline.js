@@ -17,11 +17,13 @@ export const LANDMARK_IDS = [
   'gantry-cranes',
   // v8.28 skyline landmarks
   'gopuram', 'windmill', 'minarets', 'cable-car-mast', 'stupa',
+  // v8.30: a signature landmark for every ground (src/landmarks.js, src/terrain.js)
+  'station-dome', 'chalice', 'gothic-town-hall', 'triple-spire', 'round-tower-castle', 'city-hall-clock', 'oxblood-city-hall', 'needle-tower', 'telecom-tower', 'granite-cube', 'sky-arch', 'red-mosque', 'marble-mausoleum', 'river-footbridge', 'granite-assembly', 'bell-spire', 'steel-story-bridge', 'columned-town-hall', 'round-tower-clock', 'domed-council', 'flag-hill', 'tiered-parliament', 'town-gate', 'gorge-bridge', 'blue-tile-tomb', 'pyramid-lighthouse', 'concrete-mast', 'three-towers-deck', 'prism-tower', 'sky-needle', 'parliament-plates', 'white-horse-hill', 'tent-mosque', 'war-arch', 'four-minarets', 'sound-shell', 'gingerbread-station', 'castle-clock-tower', 'crag-castle', 'bank-tower', 'titan-crane', 'open-hand', 'wind-palace', 'great-gate', 'iron-market', 'hill-court', 'college-clock', 'georgian-mansion', 'circus-clock', 'language-spires', 'beehive', 'arch-river-bridge', 'iron-truss-bridge', 'hammerhead', 'paarl-rock', 'twin-mills',
 ];
 
 // Wide scenery sits far away and is drawn at both ends of the ground (so Classic and Broadcast each see it).
 export const WIDE = new Set(['snow-peaks', 'snow-range', 'flat-mountain', 'broad-mountain', 'volcano-cone', 'pine-hills', 'rolling-hills', 'sea-strip', 'fort-wall',
-  'desert-ridge', 'tea-terraces', 'patchwork-fields', 'jagged-alps', 'lake-strip', 'tree-line', 'twin-pitons', 'soufriere', 'desert-dunes']);
+  'desert-ridge', 'tea-terraces', 'patchwork-fields', 'jagged-alps', 'lake-strip', 'tree-line', 'twin-pitons', 'soufriere', 'desert-dunes', 'paarl-rock']);
 // v8.11: landmarks drawn at both ends, at a fixed offset (radians) from the centre line: 0 = dead centre (the big screen is lower, so it only hides the base).
 export const PAIRED = { 'marble-memorial': 0, 'cantilever-bridge': 0.4 };
 // Distance from the pitch centre, metres. The stands end near 85 m and the sky sphere is 340 m.
@@ -30,7 +32,7 @@ const LANDMARK_R = {
   'pine-hills': 245, 'rolling-hills': 250, 'sea-strip': 215, 'fort-wall': 190,
   'gantry-cranes': 162, // in front of the hills, whose near side would swallow their legs
   'desert-ridge': 285, 'tea-terraces': 255, 'patchwork-fields': 250, 'jagged-alps': 292, 'lake-strip': 215, 'tree-line': 245,
-  'twin-pitons': 280, 'soufriere': 275, 'desert-dunes': 260,
+  'twin-pitons': 280, 'soufriere': 275, 'desert-dunes': 260, hammerhead: 270, 'paarl-rock': 265,
 };
 const DEFAULT_LANDMARK_R = 195;
 // The ring is only ~200 m out and the stands hide the first ~14 degrees of sky, so landmarks are drawn larger than life.
@@ -129,5 +131,5 @@ export function planSkyline(skyline, seed = 1) {
       });
     }
   }
-  return { towers, landmarks, palette: sk.palette || 'cool-grey', kind: (t && t.kind) || 'midrise', trees: sk.trees || 'broadleaf' };
+  return { towers, landmarks, ...(sk.style ? { style: sk.style } : {}), palette: sk.palette || 'cool-grey', kind: (t && t.kind) || 'midrise', trees: sk.trees || 'broadleaf' };
 }

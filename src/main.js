@@ -94,12 +94,12 @@ import { flawFor } from './mistime.js';
 import { gatherStyle, stopRadius, misfieldChance, gatherTime, catchMoveAdj, MISFIELD_DELAY } from './gather.js';
 import { keeperStance, keeperZ, pullInSlip, stumpFactor, byeFactor } from './keeping.js';
 import { settleDelivery, byeOutcome, legByeOutcome, legByeRuns, legByeDeflection, byeDeflection, extraText } from './extras.js';
-import { weatherReport } from './weatherreport.js';
 import { menuOrbit } from './matchday.js';
 import { applySway } from './game/sway.js';
-import { lineupHtml, venueHtml } from './game/introview.js';
-import { lineupCard, venueFlash } from './introcards.js';
-import { introCamera, outroCamera, outroShowFor, introStage, INTRO_DURATION, HOME_POS, HOME_LOOK } from './cutscene.js';
+import { createVenueSplash } from './venuesplash.js';
+import { flyoverCamera, landmarkTarget, FLY_SECONDS, INTRO_HOLD, SPLASH_START } from './flyover.js';
+import { fillIntroCards } from './game/introfill.js';
+import { outroCamera, outroShowFor, introStage, INTRO_DURATION, HOME_POS, HOME_LOOK } from './cutscene.js';
 import {
   BALL_R, BAT_Z, BOWL_Z, CONTACT_Z, CONTACT_HALF, BOUNDARY,
   STUMP_HALF_WIDTH, STUMP_HEIGHT, WIDE_LINE, STANCE_X,
@@ -813,7 +813,7 @@ let learnNoted = new Set();         // shot types he has already been said to no
 let userShots = [];                                // where the user has been scoring (drives the AI field)
 let queued = false;                                // a screen transition is already under way
 let toss = { stage: 'idle' }, tossTimers = [];
-let introT = 0, outroT = 0, introStageNow = null, introSkipping = false, introResume = 'runup';
+let introTarget, venueSplash, introT = 0, outroT = 0, introStageNow = null, introSkipping = false, introResume = 'runup';
 let curBowlerIdx = 0, deliveriesBowled = 0, overRuns = 0;
 let outroKind = 'break', nextFirework = 0; // v8.0.3: which cutscene: 'break' | 'won' | 'lost' | 'tied'
 const centreLook = new THREE.Vector3(0, 1.5, 0);
@@ -1247,6 +1247,7 @@ function startInnings(opts = {}) {
 }
 
 function showMenu() {
+  venueSplash?.hide();
   if (simming) { simming = null; sound.hush(false); document.body.classList.remove('simming'); }
   endCover();
   endRun(); endReady();
@@ -1277,65 +1278,35 @@ function showMenu() {
 function goMenu() { fadeThrough(showMenu); }
 
 // ---- intro cutscene: stadium flyover, then the two team cards, then PLAY!
-function starsFor(t) {
-  const n = Math.max(1, Math.min(5, Math.round((t.strength - 0.55) / 0.06)));
-  return '★'.repeat(n) + '☆'.repeat(5 - n);
-}
-function fillIntro() {
-  $('introFlagA').src = flagDataURL(battingTeam.id);
-  $('introFlagB').src = flagDataURL(fieldingTeam.id);
-  $('introNameA').textContent = battingTeam.name.toUpperCase();
-  $('introNameB').textContent = fieldingTeam.name.toUpperCase();
-  $('introSub').textContent = `${cfg.overs} overs · ${cfg.time}${cfg.weather && cfg.weather !== 'clear' && WEATHER[cfg.weather] ? ' · ' + WEATHER[cfg.weather].label.toLowerCase() : ''} · ${tossLine()}`;
-  { // v8.6: the weather report card (shown as its own stage after the team cards)
-    const wr = weatherReport({ venueId: loadedVenue, weatherId: cfg.weather, time: cfg.time });
-    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    $('wcard').innerHTML = `<div class="wk">WEATHER AND PITCH REPORT</div><div class="wt">${esc(wr.title)}</div>` +
-      `<div class="wrows">${wr.rows.map(([k, v]) => `<div class="wrow"><span>${esc(k)}</span>${esc(v)}</div>`).join('')}</div>` +
-      `<div class="wln"><b>PITCH</b>${esc(wr.pitch)}</div>` +
-      (wr.tags.length ? `<div class="wtags">${wr.tags.map((t) => `<i>${esc(t)}</i>`).join('')}</div>` : '') +
-      `<div class="wln"><b>TOSS</b>${esc(wr.toss.line)}</div><div class="wln"><b>FORECAST</b>${esc(wr.forecast)}</div>`;
-  }
-  { // v8.6: the opening batters and the opening bowler, shown in the intro so they are seen before the first ball
-    const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const one = (c, tag) => `<div class="tcard pcard" style="--c:${c.cls === 'bowl' ? '#ff9f6b' : '#4fb3ff'}"><div class="pr">${esc(tag)}</div><div class="pn">${esc(c.t)}</div><div class="ln">${esc(c.s)}</div><div class="pcs">${c.chips.map(([a, b]) => `<span>${esc(a)}<b>${esc(b)}</b></span>`).join('')}</div></div>`;
-    const cards = [];
-    if (curBatter) cards.push(one(batterIntroCard({ name: curBatter.name, bat: curBatter.bat, power: curBatter.power, role: curBatter.role, left: lefty(curBatter), style: STYLE_LABEL[batterProfile(curBatter).style] }), 'On strike'));
-    if (curNon) cards.push(one(batterIntroCard({ name: curNon.name, bat: curNon.bat, power: curNon.power, role: curNon.role, left: lefty(curNon), style: STYLE_LABEL[batterProfile(curNon).style] }), 'Non-striker'));
-    if (curBowler) cards.push(one(bowlerIntroCard({ name: curBowler.short, type: curBowler.type, bowl: curBowler.bowl, specialty: giftText(bowlerGifts(curBowler)) }), 'Opening bowler'));
-    $('bcards').innerHTML = cards.join('');
-  }
-  const A = $('tcardA'), B = $('tcardB');
-  A.style.setProperty('--c', vivid(battingTeam));
-  B.style.setProperty('--c', vivid(fieldingTeam));
-  A.innerHTML = lineupHtml(lineupCard(battingRoster, { role: 'BATTING' }), battingTeam, flagDataURL(battingTeam.id), starsFor(battingTeam)); // v8.28: TV line-up cards
-  B.innerHTML = lineupHtml(lineupCard(bowlingRoster, { role: 'BOWLING' }), fieldingTeam, flagDataURL(fieldingTeam.id), starsFor(fieldingTeam));
-  $('vcard').innerHTML = gfxOn() ? venueHtml(venueFlash(venueById(loadedVenue))) : ''; // off with the Broadcast graphics setting
-}
+const fillIntro = () => {
+  fillIntroCards({ cfg, battingTeam, fieldingTeam, battingRoster, bowlingRoster, loadedVenue, curBatter, curNon, curBowler, toss: tossLine(), gfx: gfxOn(), lefty });
+  (venueSplash ||= createVenueSplash(scene)).set(gfxOn() ? venueById(loadedVenue) : null, camera.aspect);
+};
 function beginIntro() {
   fillIntro();
   dropLowerQueue(); // the intro shows the opening cards itself, so the strips queued by the first delivery would only repeat them during ball 1
   // v7.7.5: remember what nextDelivery() set up (runup when you bat; pick/aim when you bowl) so the intro hands back to it.
   introResume = (state === 'pick' || state === 'aim' || state === 'runup') ? state : 'runup';
   setState('intro');
-  introT = 0;
+  introT = cfg.motion === 'reduced' || (dbg.v8off && dbg.v8off.flyover) ? FLY_SECONDS : 0; // v8.31: with no flyover, open on the play view
+  introTarget = landmarkTarget(skylineFor(venueById(loadedVenue)));
   introStageNow = null;
   introSkipping = false;
   document.body.classList.add('cinematic');
   holdLower();
-  hud.intro.className = 'show';
-  void hud.intro.offsetWidth;
+  hud.intro.className = ''; // the cards wait for the flyover
   sound.cheer(0.5);
 }
 function endIntro() {
   // v8.7.2: skipping the intro before its batters stage threw the opening cards away (beginIntro clears the strips), so Sego never saw any: show them as strips instead
-  if (['title', 'cards', 'weather'].includes(introStage(introT)) && !practiceOn && gfxOn() && deliveriesBowled <= 1 && curBatter && curBowler) {
+  if (['title', 'cards', 'weather'].includes(introStage(introT - FLY_SECONDS)) && !practiceOn && gfxOn() && deliveriesBowled <= 1 && curBatter && curBowler) {
     for (const b of [curBatter, curNon]) if (b) showCard(batterIntroCard({ name: b.name, bat: b.bat, power: b.power, role: b.role, style: STYLE_LABEL[batterProfile(b).style] }));
     showCard(bowlerIntroCard({ name: curBowler.short, type: curBowler.type, bowl: curBowler.bowl, specialty: giftText(bowlerGifts(curBowler)) }));
   }
   hud.intro.className = '';
   document.body.classList.remove('cinematic');
   introSkipping = false;
+  venueSplash?.hide();
   snapCamera();
   if (visualCam() === 'broadcast') { // v8.15: the intro ends on this view, so start there and not from the Classic home
     const h = broadcastHome(userBatting ? 'bat' : 'bowl', 'run');
@@ -1343,6 +1314,7 @@ function endIntro() {
   }
   setState(introResume); // was always 'runup', which bowled a ball that was never prepared when you bowl first
   stateTime = 0;
+  if (introResume === 'runup' && !(dbg.v8off && dbg.v8off.introhold)) ritualLeft = Math.max(ritualLeft, INTRO_HOLD); // v8.31: a beat to find the ball ring once the screen clears
   introResume = 'runup';
 }
 function skipIntro() {
@@ -3372,16 +3344,19 @@ function stepCamera(now, dt) {
   let bcActive = false;
   if (state === 'intro') {
     introT += dt;
-    const st = introStage(introT);
+    venueSplash?.update(introT - SPLASH_START);
+    const cardT = introT - FLY_SECONDS, st = cardT < 0 ? null : introStage(cardT);
     if (st !== introStageNow) {
+      if (introStageNow === null) { hud.intro.className = 'show'; void hud.intro.offsetWidth; }
       introStageNow = st;
       hud.intro.className = `show stage-${st}`;
       if (st === 'play') sound.cheer(0.7);
     }
-    if (introT >= INTRO_DURATION && !introSkipping) { introSkipping = true; fadeThrough(endIntro); }
-    const c = introCamera(introT);
+    if (cardT >= INTRO_DURATION && !introSkipping) { introSkipping = true; fadeThrough(endIntro); }
+    const c = flyoverCamera(introT, { target: introTarget, role: userBatting ? 'bat' : 'bowl' });
     camera.position.set(...c.pos);
     camLook.set(...c.look);
+    camHfov = c.hfov; camera.fov = lensFov(camera.aspect, camHfov); camera.updateProjectionMatrix();
   } else if (state === 'outro' || state === 'finished') {
     outroT += dt;
     if (state === 'outro' && outroT > outroShowFor(outroKind)) showScorecard();
@@ -3442,7 +3417,7 @@ function stepCamera(now, dt) {
       wantHfov = shot === 'wide' ? (hitInfo && hitInfo.six && ball.bounces === 0 ? SIX_HFOV : WIDE_HFOV) : broadcastHfov(userBatting ? 'bat' : 'bowl', phaseFor(state));
     }
   }
-  if (!bcActive) { bcPosInit = false; wantHfov = state === 'intro' || state === 'outro' || state === 'finished' ? RUNUP_HFOV : 72; if (state !== 'menu' && state !== 'toss' && state !== 'intro' && state !== 'outro' && state !== 'finished') {} else shadowCam.copy(camera.position); }
+  if (!bcActive) { bcPosInit = false; wantHfov = state === 'intro' ? camHfov : state === 'outro' || state === 'finished' ? RUNUP_HFOV : 72; if (state !== 'menu' && state !== 'toss' && state !== 'intro' && state !== 'outro' && state !== 'finished') {} else shadowCam.copy(camera.position); }
   document.body.classList.toggle('bc', bcActive);
   if (Math.abs(camHfov - wantHfov) > 0.01) { camHfov += (wantHfov - camHfov) * Math.min(1, kf(wantHfov < camHfov ? 6 : 3)); camera.fov = camHfov < 60 ? lensFov(camera.aspect, camHfov) : fovForAspect(camera.aspect, camHfov); camera.updateProjectionMatrix(); }
   camera.lookAt(lookNow);
@@ -3865,7 +3840,7 @@ function press() {
   if (state === 'toss') { tossAct('go'); return; }
   if (state === 'aim') { launchDelivery(); return; }
   if (state === 'pick') { confirmPick(); return; }
-  if (state === 'intro') { skipIntro(); return; }
+  if (state === 'intro') { if (introT < FLY_SECONDS) introT = FLY_SECONDS; else skipIntro(); return; } // v8.31: the first press skips only the flyover
   if (state === 'outro') { showScorecard(); return; }
   if (state === 'finished') { if (challenge) retryChallenge(); else if (match.isOver) rematch(); else startSecondInnings(); return; }
   if (readyOn) { goReady(); return; }
@@ -4018,7 +3993,7 @@ $('helpX').addEventListener('click', () => setHelp(false));
 createKeys({ // v8.25: src/game/keys.js (reads these at the moment of use; assigns only liveCharts, stance and radarOn)
   lat, sound, menu,
   get tutOpen() { return tutOpen; }, get ballReplay() { return ballReplay; }, get replaying() { return replaying; }, get paused() { return paused; }, get helpOpen() { return helpOpen; },
-  get state() { return state; }, get userBatting() { return userBatting; }, get perfOn() { return perfOn; }, get simming() { return simming; }, get toss() { return toss; },
+  get state() { return state; }, get flying() { return state === 'intro' && introT < FLY_SECONDS; }, get userBatting() { return userBatting; }, get perfOn() { return perfOn; }, get simming() { return simming; }, get toss() { return toss; },
   get chartBalls() { return chartBalls; }, get bowlerKind() { return bowlerKind; }, get aimSel() { return aimSel; }, get simCam() { return simCam; }, get challenge() { return challenge; }, get camMode() { return camMode; },
   get liveCharts() { return liveCharts; }, set liveCharts(v) { liveCharts = v; }, get stance() { return stance; }, set stance(v) { stance = v; }, get radarOn() { return radarOn; }, set radarOn(v) { radarOn = v; },
   keys, keyRel,

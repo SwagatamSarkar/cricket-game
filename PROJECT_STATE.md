@@ -1,7 +1,7 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.29.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
-**Last updated:** 2026-12-15. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
+**Current version:** v8.31.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Last updated:** 2026-12-16. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
@@ -74,7 +74,11 @@
 | `src/powerplay.js` | **v8.3, pure.** `powerplayOvers` (30% of the overs, min 1, none for one over), `inPowerplay`, `powerplayLeft`, `enforceCircle` (at most two fielders outside the 27.4 m circle; the rest come in to 26 m). |
 | `src/partnership.js` | **v8.3, pure.** `Partnership` (runs and legal balls between wickets, best stand, milestones at 50/100/150/200), `settleWindow` (0.96 to 1.04 on the hitting window), `partnershipLine`. |
 | `src/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
-| `src/cutscene.js` | Intro flyover; `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`. Pure. |
+| `src/cutscene.js` | `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`, `INTRO_DURATION` (the cards' timing). `introCamera` (the old intro sweep) is no longer used by the game. Pure. |
+| `src/flyover.js` | **v8.31, pure.** `flyoverCamera` (4.5 s past the landmark into the play view, always well inside the rope), `playView`, `landmarkTarget`, `INTRO_HOLD`, `SPLASH_START`. Glue in `main.js` (`beginIntro`, `stepCamera`, `press`) and `src/game/keys.js` (any key skips). |
+| `src/venuesplash.js` | The venue name painted on the outfield during the intro. |
+| `src/landmarks.js`, `src/terrain.js`, `src/rural.js`, `src/cities.js` | **v8.30, visual only.** A signature landmark per ground, height-field scenery, country grounds, and five kinds of city skyline; used by `src/backdrop.js` and `src/stadium.js`. |
+| `src/game/introfill.js` | **v8.31.** `fillIntroCards`: writes the intro's title, weather, openers, line-ups and venue card. |
 | `src/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config, the challenge list |
 | `src/rng.js`, `src/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
 | `src/quality.js`, `src/perf.js`, `src/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
@@ -184,7 +188,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 
 **Before spending on player meshes:** make a contact sheet of players at their real on-screen size in Broadcast, then try a `?toon` outline A/B next to `?flat`. Animation (follow-through, anticipation) and kit fabric normal maps are the likely next gains.
 
-**Players and scenery (2026-12-15).** v8.29 did the real-size comparison (`docs/player-compare/`): in Broadcast play a figure is about 60 to 110 px tall, so face detail does not show and traits must read in shape, colour and movement. Undecided: the `?toon` outline (it would need to be much cheaper to ship). Candidate next pass, from Sego's note that natural scenery looks plain: trees, then boats and the lighthouse, then the windmill and stupa.
+**Players and scenery (2026-12-15).** v8.29 did the real-size comparison (`docs/player-compare/`): in Broadcast play a figure is about 60 to 110 px tall, so face detail does not show and traits must read in shape, colour and movement. Undecided: the `?toon` outline (it would need to be much cheaper to ship). v8.30 was meant to fix the plain natural scenery, awaiting his eye; further player work is body only (Sego, 2026-12-16).
 
 **Tidy-up, alongside other work:** drop `V8OFF` switches that are no longer used for comparison.
 

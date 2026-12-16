@@ -11,6 +11,7 @@ const DEG = Math.PI / 180;
 /** Pilot grounds. `sig` is the signature structure; `roof` how the roof is built; the rest are layout numbers. */
 export const PROFILES = {
   london: {
+    mediaCentre: 90,                             // v8.30: the white pod on two legs, high above the stand at the other end
     sig: 'pavilion', sigAngle: -130, sigHalf: 17,           // a long red-brick pavilion with a gabled roof, a balcony and a clock, left of the centre line
     stands: 9, gapDeg: 4.2, standOffset: 0,      // nine stands with a stairway and exit between each
     lowerShare: 0.5, overhang: 2.4, concourseH: 2.3,
