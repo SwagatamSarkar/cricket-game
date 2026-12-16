@@ -1,6 +1,6 @@
 // Split out of main.js (v8.32): innings end, scorecard, match result, series and save import.
 import { S } from '../state.js';
-import { beginRun, enterToss, fadeThrough, finishChallenge, finishReplay, goMenu, newMatch, press, saveRunLog, setState, setupSides, startInnings, startMatch, stopSim } from '../../main.js';
+import { beginRun, fadeThrough, finishChallenge, finishReplay, newMatch, press, saveRunLog, setState, setupSides, startMatch, stopSim } from '../../main.js';
 import { normalizeCamera } from '../../camera/broadcast.js';
 import { aimMarker, allFielders, ballMesh, batRowsHTML, blob, bowlRowsHTML, bowler, challengeNow, chartNames, dbg, endRun, envOutroSkip, fxr, hidePitchMap, holdLower, inSeries, innings, order, runners, showBanner, sound, stats, store, umpire, wearText } from '../context.js';
 import { dismissalText, oversFromBalls } from '../../match/stats.js';
@@ -11,6 +11,7 @@ import { applyResult, difficultyOf, resultText, saveRecord, winPercent } from '.
 import { saveProgress } from '../../modes/challenges.js';
 import { flagDataURL, teamById } from '../../players/teams.js';
 import { chartTiles } from '../../hud/charts.js';
+import { enterToss, goMenu, startInnings } from './matchflow.js';
 
 export function selectorOf(el) {
   const b = el.closest('button, [data-act], [data-m], [data-f]') || el;
