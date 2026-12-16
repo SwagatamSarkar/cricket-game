@@ -3,7 +3,7 @@ import { endOverBreak, showInningsSplash } from '../flow/matchflow.js';
 import { fadeProgress, resetStumps, updateFade } from '../view/environment.js';
 import { BOWLER_RELEASE, RUN_WIDE_PACE, RUN_WIDE_SPIN, aimMarker, ball, ballMesh, batSgn, blob, bowler, bowlerAnim, bowlerStart, coach, dbg, fxr, gfxOn, hidePitchMap, histOf, humanBats, innings, lefty, meterEl, order, ppOff, renderCards, runners, showBanner, showCard, showLower, showTiming, sound, spreadCur, stand, standOff, stats, tipOf, umpire, wearOn, wearText } from '../context.js';
 import { S } from '../state.js';
-import { endCover } from '../../main.js';
+import { endCover } from './fieldingstep.js';
 import { $, hud } from '../hud/hud.js';
 import { applySetting, placeRoles, resetFielders, swapRigs } from '../flow/matchsetup.js';
 import { ballsLabel, machineBowlerType, resolveMachine } from '../../modes/practice.js';

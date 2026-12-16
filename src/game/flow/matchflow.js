@@ -13,7 +13,7 @@ import { freshReviews } from '../../umpiring/drs.js';
 import { hideDrs } from '../../umpiring/drsview.js';
 import { renderLive } from '../../hud/chartpanel.js';
 import { nextDelivery } from '../play/delivery.js';
-import { endCover } from '../../main.js';
+import { endCover } from '../play/fieldingstep.js';
 import { hideNets } from './practice.js';
 import { FLY_SECONDS, INTRO_HOLD, landmarkTarget } from '../../camera/flyover.js';
 import { skylineFor } from '../view/ground.js';

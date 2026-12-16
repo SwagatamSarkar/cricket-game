@@ -24,7 +24,7 @@ import { swapRigs } from '../flow/matchsetup.js';
 import { explainShot, lengthBand } from '../../batting/batting.js';
 import { batMilestone, batMilestoneCard, bowlMilestone, bowlMilestoneCard, hatTrickCard, wicketCard } from '../../hud/gfx.js';
 import { ballLine } from '../../audio/commentary.js';
-import { abortRunners, registerHit, stepFielding } from '../../main.js';
+import { abortRunners, registerHit, stepFielding } from './fieldingstep.js';
 import { simReached } from '../../match/sim.js';
 import { stopSim } from './sim.js';
 import { displayKmh } from '../../bowling/bowling.js';
