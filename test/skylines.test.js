@@ -20,7 +20,7 @@ test('the six signature grounds are there with their features', () => {
   assert.ok(by('durham').skyline.landmarks.includes('castle'));
   assert.ok(by('galle').skyline.landmarks.includes('fort-wall'));
   assert.ok(by('maunganui').skyline.landmarks.includes('volcano-cone'));
-  assert.ok(by('adelaide').skyline.landmarks.includes('spired-cathedral'));
+  assert.ok(by('adelaide').skyline.landmarks.includes('triple-spire'));
   assert.ok(by('hobart').skyline.landmarks.includes('broad-mountain'));
 });
 
@@ -68,7 +68,7 @@ test('every ground still has its own shape', () => {
 
 test('v7.7: the eight new grounds exist with their signature landmarks', () => {
   const by = (id) => VENUES.find((v) => v.id === id);
-  const want = { gwadar: 'desert-ridge', sylhet: 'tea-terraces', malahide: 'patchwork-fields', queenstown: 'jagged-alps', bulawayo: 'colonial-pavilion', stlucia: 'twin-pitons', stvincent: 'soufriere', dubai: 'tall-needle' };
+  const want = { gwadar: 'hammerhead', sylhet: 'tea-terraces', malahide: 'patchwork-fields', queenstown: 'jagged-alps', bulawayo: 'city-hall-clock', stlucia: 'twin-pitons', stvincent: 'soufriere', dubai: 'needle-tower' };
   for (const [id, lm] of Object.entries(want)) assert.ok(by(id).skyline.landmarks.includes(lm), id);
   assert.equal(by('stlucia').country, 'Saint Lucia');
 });

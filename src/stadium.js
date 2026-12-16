@@ -1,4 +1,6 @@
 import { shapeFor } from './stadiumshape.js';
+import { buildRural, picnicSeats, BANK_DEPTH } from './rural.js';
+import { buildMediaCentre } from './grounddress.js';
 import { splitFor, sideOf } from './crowd.js';
 import { createBackdrop } from './backdrop.js';
 import { createSkyLife } from './skylife.js';
@@ -54,6 +56,8 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   profile = profile && !flat ? profile : null; // v8.10: ?flat keeps the single ring
   if (!flat) shape = { ...shape, roofColor: roofTint(venueId, shape.roofColor) }; // v8.14: grounds with the same plain roof get their own tint
   const rnd = mulberry(seed);
+  const rural = shape.rural && !flat; // v8.30: a country ground, with no bowl, roof or city round it
+  if (rural && skyline) skyline = { ...skyline, towers: [] };
   const U = {
     uTime: { value: 0 }, uExcite: { value: 0 }, uWave: { value: 0 }, uWaveT: { value: 0 },
     uNight: { value: 0 }, uDensity: { value: 1 },
@@ -74,7 +78,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
   const shadeAt = (a, row) => (flat || !roofCovers(a) ? 1 : underRoofShade(row, ROWS));
   const dressed = layout ? dressBowl(root, { layout, profile, shape, backShade: profile.backShade ? shadeAt : null }) : null;
   const crowdGaps = dressed ? [...dressed.gaps, ...(dressed.cut ? [{ a: dressed.cut.a, w: dressed.cut.w }] : [])] : [];
-  if (!layout) {
+  if (!layout && !rural) {
     const pts = [new THREE.Vector2(R0 - DR / 2, 0)];
     for (let k = 0; k < ROWS; k++) {
       pts.push(new THREE.Vector2(rowR(k) - DR / 2, rowH(k)), new THREE.Vector2(rowR(k) + DR / 2, rowH(k)));
@@ -95,7 +99,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     bowl.receiveShadow = true;
     root.add(bowl);
   }
-  const topH = layout ? layout.topH : rowH(ROWS - 1), outerR = layout ? layout.outerR : rowR(ROWS - 1) + DR / 2 + 0.5;
+  const topH = layout ? layout.topH : rural ? 3 : rowH(ROWS - 1), outerR = layout ? layout.outerR : rural ? R0 + BANK_DEPTH : rowR(ROWS - 1) + DR / 2 + 0.5;
 
   // Roof (v7.2: shape per venue) + pillars
   const roofLift = shape.roof === 'none' ? 0 : 4.2;
@@ -163,7 +167,7 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
       lv.position.set(t.position.x, h + 0.2, t.position.z);
       root.add(t, lv);
     }
-  } else if (shape.extra === 'pavilion' && !layout) {
+  } else if (shape.extra === 'pavilion' && !layout && !rural) {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 20), new THREE.MeshLambertMaterial({ color: 0xefe9dc }));
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 4.2, 2.6, 4).rotateY(Math.PI / 4).scale(1, 1, 2.6), new THREE.MeshLambertMaterial({ color: 0x8a3b2e }));
@@ -174,7 +178,9 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
 
   // ---------------------------------------------------------------- crowd (GPU animated)
   const seats = [];
-  const rowList = layout ? layout.rows : Array.from({ length: ROWS }, (_, k) => ({ r: rowR(k), h: rowH(k), shade: 1 }));
+  const picnic = rural ? picnicSeats(R0, rnd) : null;
+  if (picnic) { seats.push(...picnic.seats); buildRural(root, { R0, rnd, blankets: picnic.blankets, desert: venueId === 'gwadar' }); }
+  const rowList = rural ? [] : layout ? layout.rows : Array.from({ length: ROWS }, (_, k) => ({ r: rowR(k), h: rowH(k), shade: 1 }));
   for (let k = 0; k < rowList.length; k++) {
     const { r, h, shade } = rowList[k], n = Math.floor((2 * Math.PI * r) / 0.82);
     for (let i = 0; i < n; i++) {
@@ -405,6 +411,8 @@ export function createStadium(scene, { boundary = 62, sun, hemi, seed = 7, shape
     }
     dressForeground(root, { boundary, profile, shape, avoid: [-Math.PI / 2, Math.PI / 2] });
   }
+
+  if (profile && profile.mediaCentre !== undefined) buildMediaCentre(root, { angle: profile.mediaCentre, r: outerR + 6, y: roofTopH + 3 });
 
   // v8.14: the shadow the stands on the sun's side throw over the outfield: a soft dark band inside the rope, placed by setTime
   const shadowU = { uSun: { value: new THREE.Vector2(1, 0) }, uLen: { value: 12 }, uAlpha: { value: 0 }, uEdge: { value: R0 - DR / 2 } };

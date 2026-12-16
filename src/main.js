@@ -97,7 +97,7 @@ import { settleDelivery, byeOutcome, legByeOutcome, legByeRuns, legByeDeflection
 import { weatherReport } from './weatherreport.js';
 import { menuOrbit } from './matchday.js';
 import { applySway } from './game/sway.js';
-import { lineupHtml, venueHtml } from './game/introview.js';
+import { lineupHtml, venueHtml } from './game/introview.js'; import { createVenueSplash } from './venuesplash.js';
 import { lineupCard, venueFlash } from './introcards.js';
 import { introCamera, outroCamera, outroShowFor, introStage, INTRO_DURATION, HOME_POS, HOME_LOOK } from './cutscene.js';
 import {
@@ -813,7 +813,7 @@ let learnNoted = new Set();         // shot types he has already been said to no
 let userShots = [];                                // where the user has been scoring (drives the AI field)
 let queued = false;                                // a screen transition is already under way
 let toss = { stage: 'idle' }, tossTimers = [];
-let introT = 0, outroT = 0, introStageNow = null, introSkipping = false, introResume = 'runup';
+let venueSplash, introT = 0, outroT = 0, introStageNow = null, introSkipping = false, introResume = 'runup';
 let curBowlerIdx = 0, deliveriesBowled = 0, overRuns = 0;
 let outroKind = 'break', nextFirework = 0; // v8.0.3: which cutscene: 'break' | 'won' | 'lost' | 'tied'
 const centreLook = new THREE.Vector3(0, 1.5, 0);
@@ -1247,6 +1247,7 @@ function startInnings(opts = {}) {
 }
 
 function showMenu() {
+  venueSplash?.hide();
   if (simming) { simming = null; sound.hush(false); document.body.classList.remove('simming'); }
   endCover();
   endRun(); endReady();
@@ -1310,7 +1311,7 @@ function fillIntro() {
   B.style.setProperty('--c', vivid(fieldingTeam));
   A.innerHTML = lineupHtml(lineupCard(battingRoster, { role: 'BATTING' }), battingTeam, flagDataURL(battingTeam.id), starsFor(battingTeam)); // v8.28: TV line-up cards
   B.innerHTML = lineupHtml(lineupCard(bowlingRoster, { role: 'BOWLING' }), fieldingTeam, flagDataURL(fieldingTeam.id), starsFor(fieldingTeam));
-  $('vcard').innerHTML = gfxOn() ? venueHtml(venueFlash(venueById(loadedVenue))) : ''; // off with the Broadcast graphics setting
+  $('vcard').innerHTML = gfxOn() ? venueHtml(venueFlash(venueById(loadedVenue))) : ''; (venueSplash ||= createVenueSplash(scene)).set(gfxOn() ? venueById(loadedVenue) : null, camera.aspect); // both off with the Broadcast graphics setting
 }
 function beginIntro() {
   fillIntro();
@@ -1336,6 +1337,7 @@ function endIntro() {
   hud.intro.className = '';
   document.body.classList.remove('cinematic');
   introSkipping = false;
+  venueSplash?.hide();
   snapCamera();
   if (visualCam() === 'broadcast') { // v8.15: the intro ends on this view, so start there and not from the Classic home
     const h = broadcastHome(userBatting ? 'bat' : 'bowl', 'run');
@@ -3372,6 +3374,7 @@ function stepCamera(now, dt) {
   let bcActive = false;
   if (state === 'intro') {
     introT += dt;
+    venueSplash?.update(introT);
     const st = introStage(introT);
     if (st !== introStageNow) {
       introStageNow = st;

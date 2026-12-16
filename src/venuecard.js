@@ -2,7 +2,7 @@
 // skyline data), a few pitch-character tags, and search matching. No DOM, no randomness beyond a tiny local hash.
 
 const SNOW = new Set(['snow-peaks', 'snow-range', 'jagged-alps']);
-const DESERT = new Set(['desert-ridge', 'desert-dunes']);
+const DESERT = new Set(['desert-ridge', 'desert-dunes', 'hammerhead']);
 const GREEN = new Set(['pine-hills', 'rolling-hills', 'tea-terraces', 'patchwork-fields', 'broad-mountain', 'table-mountain']);
 const VOLCANO = new Set(['soufriere', 'twin-pitons']);
 const SEA = new Set(['sea-strip', 'lake-strip']);

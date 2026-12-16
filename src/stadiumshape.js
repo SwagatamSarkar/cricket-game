@@ -67,7 +67,7 @@ export function shapeFor(stadium) {
     roof, arc: roof === 'partial' ? Math.PI * 1.15 : Math.PI * 2, // partial roof covers a bit over half the bowl
     towers, towerH: cap.tower,
     towerAngles: (towers === 6 ? [15, 75, 135, 195, 255, 315] : [45, 135, 225, 315]),
-    bowlColor: f.bowl, roofColor: f.roof, accent: f.accent, extra: f.extra || null,
+    bowlColor: f.bowl, roofColor: f.roof, accent: f.accent, extra: f.extra || null, rural: !!s.rural,
   };
 }
 export const FEATURE_IDS = Object.keys(FEATURES);

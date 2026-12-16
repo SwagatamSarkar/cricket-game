@@ -5,10 +5,13 @@
 import * as THREE from 'three';
 import { paletteFor } from './skyline.js';
 import { cityLayers, hazeBand, rimStrength } from './depth.js';
+import { makeTerrain, mound, surfacePoints, TERRAIN_IDS } from './terrain.js';
+import { heroBuilders } from './landmarks.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const R = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }; // tiny deterministic noise
 const TAU = Math.PI * 2;
+const makeTerrainIds = new Set(TERRAIN_IDS);
 
 export function createBackdrop(plan, { layered = false, paleFar = false } = {}) {
   const group = new THREE.Group();
@@ -448,12 +451,49 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
     soufriere, 'tall-needle': tallNeedle, 'desert-dunes': desertDunes, 'sail-hotel': sailHotel, 'gantry-cranes': gantryCranes,
   };
 
-  for (const l of plan.landmarks) {
-    const build = BUILD[l.id];
+  // ---------------------------------------------------------------- v8.30: heightfield scenery and one signature landmark per ground
+  const landMat = hazed(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, fog: false }), 'citysolid');
+  reg(landMat, 0xffffff, -0.1);
+  Object.assign(mats[mats.length - 1], { noEmissive: true, nightDim: 0.45 }); // no lift or tint-wash, so rock, snow and forest keep their contrast
+  const land = (geo, haze) => { // tag for the haze shader: the foot of a slope sits in more haze than the summit
+    const p = geo.attributes.position, n = p.count, hz = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) hz[i * 2] = haze * 0.45 + 0.1 * (1 - Math.min(1, Math.max(0, p.getY(i) / 50)));
+    geo.setAttribute('aHaze', new THREE.BufferAttribute(hz, 2));
+    geo.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    return new THREE.Mesh(geo, landMat);
+  };
+  function terrain(id) {
+    const t = makeTerrain(id), g = new THREE.Group();
+    g.add(land(t.geo, t.haze));
+    if (t.trees) {
+      const pts = surfacePoints(t.geo, 420), inst = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0), M(0x234a30, 0), pts.length);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+      pts.forEach(([x, y, z], i) => inst.setMatrixAt(i, m.compose(new THREE.Vector3(x, y - 1, z), q, new THREE.Vector3(1.8 + R(i), 5 + R(i + 3) * 4, 1.8 + R(i)))));
+      g.add(inst);
+    }
+    if (id === 'soufriere') { const steam = M(0xf4f4f0, 0.3, { transparent: true, opacity: 0.6 }); for (let i = 0; i < 6; i++) { const p = mesh(new THREE.SphereGeometry(1, 10, 7), steam, 6 + i * 6, 76 + i * 9, 4); p.scale.setScalar(4 + i * 2.4); g.add(p); } }
+    return g;
+  }
+  const strut = (a, b, t, mat) => mesh(strutGeo(a, b, t), mat);
+  const HEROES = heroBuilders({ M, box, cyl, cone, dome, mesh, strut, cantilever: () => cantileverBridge() });
+  // every signature landmark is fitted to the same size on screen; a low, wide one is stood on a rise so it clears the stands
+  function hero(id) {
+    const m0 = mats.length, inner = HEROES[id](), size = new THREE.Box3().setFromObject(inner).getSize(new THREE.Vector3());
+    for (let i = m0; i < mats.length; i++) mats[i].haze = Math.min(mats[i].haze, 0.16);
+    const k = Math.min(82 / size.y, 108 / size.x), lift = Math.max(0, 68 - size.y * k), g = new THREE.Group();
+    inner.scale.setScalar(k); inner.position.y = lift; g.add(inner);
+    if (lift > 6) g.add(land(mound(size.x * k, Math.max(30, size.z * k), lift), 0.1));
+    return g;
+  }
+
+  for (let l of plan.landmarks) {
+    const isHero = !!HEROES[l.id], isLand = !isHero && !!makeTerrainIds.has(l.id);
+    const build = isHero ? () => hero(l.id) : isLand ? () => terrain(l.id) : BUILD[l.id];
     if (!build) continue;
     const m0 = mats.length;
     const g = build(), x = Math.cos(l.a) * l.r, z = Math.sin(l.a) * l.r;
-    if (paleFar) for (let i = m0; i < mats.length; i++) mats[i].haze = Math.max(mats[i].haze, 0.3 + 0.55 * Math.min(1, Math.max(0, (l.r - 150) / 150))); // v8.10: farther is paler
+    if (isHero || isLand) l = { ...l, scale: isHero ? 1 : 0.84 };
+    if (paleFar && !isHero && !isLand) for (let i = m0; i < mats.length; i++) mats[i].haze = Math.max(mats[i].haze, 0.3 + 0.55 * Math.min(1, Math.max(0, (l.r - 150) / 150))); // v8.10: farther is paler
     g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); g.scale.setScalar(l.scale);
     group.add(g);
   }
@@ -463,15 +503,21 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
   group.add((() => { const o = mesh(new THREE.RingGeometry(110, 340, 64).rotateX(-Math.PI / 2), M(paletteFor(plan.palette).ground || 0x4a7a48, paleFar ? 0.55 : 0.18), 0, -0.2, 0); return o; })());
 
   // v8.14: the trees just behind the stands, by the kind of ground: broadleaf (round, clumped crowns), palms, pines or none.
+  function lumpy(r, seed) { // the same offset for every copy of a vertex, so the surface stays closed
+    const g = new THREE.SphereGeometry(r, 7, 5), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const k = 0.74 + 0.52 * R(Math.round(p.getX(i) * 9) * 3 + Math.round(p.getY(i) * 9) * 7 + Math.round(p.getZ(i) * 9) * 13 + seed); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.9, p.getZ(i) * k); }
+    g.computeVertexNormals();
+    return g;
+  }
   function plantTrees(kind, into, tint, hazeBlue) {
     if (kind === 'none') return;
     const low = plan.landmarks.some((l) => l.id === 'castle' || l.id === 'fort-wall' || l.id.endsWith('cathedral')) ? 0.72 : 1; // lower where a wall or castle should show over them
     const trunk = new THREE.Color(0x6a4a30);
-    const greens = { broadleaf: [0x4a8a4a, 0x3e7a44, 0x5a9a50, 0x8a9a48], palm: [0x3c9048, 0x4aa050, 0x2f8a46], pine: [0x2f5a3a, 0x3a6844, 0x28503a] }[kind].map((c) => new THREE.Color(c));
-    const count = { broadleaf: 90, palm: 56, pine: 100 }[kind];
+    const greens = { broadleaf: [0x35692f, 0x2c5c30, 0x467a34, 0x647a30], palm: [0x3c9048, 0x4aa050, 0x2f8a46], pine: [0x2f5a3a, 0x3a6844, 0x28503a] }[kind].map((c) => new THREE.Color(c));
+    const count = { broadleaf: 140, palm: 56, pine: 100 }[kind];
     for (let i = 0; i < count; i++) {
       const a = (i / count) * TAU + (R(i + 80) - 0.5) * 0.08, r = 98 + R(i + 81) * 22, h = (12 + R(i + 82) * 10) * low, cr = 3.6 + R(i + 83) * 2.4;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r, leaf = greens[i % greens.length].clone().lerp(hazeBlue, 0.12);
+      const x = Math.cos(a) * r, z = Math.sin(a) * r, leaf = greens[i % greens.length].clone().lerp(hazeBlue, kind === 'broadleaf' ? 0.02 : 0.12);
       if (kind === 'palm') {
         into.push(tint(new THREE.CylinderGeometry(0.3, 0.5, h * 0.8, 5).translate(x, h * 0.4, z), trunk));
         for (let k = 0; k < 7; k++) { // drooping fronds
@@ -483,9 +529,11 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
         into.push(tint(new THREE.ConeGeometry(cr * 0.75, h * 0.55, 7).translate(x, h * 0.47, z), leaf));
         into.push(tint(new THREE.ConeGeometry(cr * 0.52, h * 0.45, 7).translate(x, h * 0.75, z), leaf));
       } else {
-        into.push(tint(new THREE.CylinderGeometry(0.5, 0.8, h * 0.5, 5).translate(x, h * 0.25, z), trunk));
-        for (const [dx, dy, dz, k] of [[0, 0.66, 0, 0.82], [0.55, 0.55, 0.2, 0.62], [-0.5, 0.57, -0.3, 0.66]]) // three clumps, so a crown is not a ball on a stick
-          into.push(tint(new THREE.SphereGeometry(cr * k, 7, 5).translate(x + dx * cr, h * dy, z + dz * cr), leaf.clone().multiplyScalar(0.9 + dy * 0.16)));
+        const t = h * 0.62; // a low, broad crown of several clumps: a tree line rather than balls on sticks
+        into.push(tint(new THREE.CylinderGeometry(0.4, 0.7, t * 0.45, 5).translate(x, t * 0.22, z), trunk));
+        const ax = -Math.sin(a), az = Math.cos(a); // spread along the ring
+        [[0, 0.74, 0.8], [0.66, 0.5, 0.64], [-0.62, 0.54, 0.68], [0.24, 0.4, 0.6], [-0.2, 0.92, 0.5]].forEach(([d, dy, k], n) =>
+          into.push(tint(lumpy(cr * k, i + n * 10).translate(x + ax * d * cr, t * dy + cr * 0.12, z + az * d * cr), leaf.clone().multiplyScalar(0.62 + dy * 0.48 + R(i + n * 9) * 0.1))));
       }
     }
   }
@@ -619,6 +667,7 @@ outgoingLight = mix(outgoingLight, uHaze, vHaze.x + (1.0 - vHaze.x) * low * uLow
       const { m, base, haze } = e;
       if (e.glow) { m.emissive.setHex(0xffd49a); m.emissiveIntensity = T.night * e.glow; m.color.copy(base).lerp(fogCol, 0.5); continue; } // lamps: lit at night only
       m.color.copy(base).multiplyScalar(1 - 0.5 * T.night).lerp(fogCol, Math.min(0.85, haze * 0.9 + 0.16)); // v8.7.2: a little hazier at distance
+      if (e.nightDim) m.color.multiplyScalar(1 - e.nightDim * T.night); // v8.30: the floodlights do not reach the mountains
       if (m.emissive && !e.noEmissive) m.emissive.copy(m.color).multiplyScalar(0.3 * (1 - T.night)); // lifts faces turned away from the sun, so far-off buildings do not go black
       if (e.warm) m.emissive.setHex(0xffc98a).multiplyScalar(e.warm * T.night * 0.55); // v8.11: floodlit marble at night
     }

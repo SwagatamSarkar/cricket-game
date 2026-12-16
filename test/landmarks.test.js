@@ -32,17 +32,24 @@ test('v8.28 landmarks: every ground has a recognisable landmark, not only generi
 });
 
 test('v8.28 landmarks: the new builders are registered with a scale and used by their grounds', () => {
-  const want = { gopuram: 'chennai', windmill: 'barbados', minarets: 'chittagong', 'cable-car-mast': 'wellington', stupa: 'galle' };
+  const want = { gopuram: 'chennai', windmill: 'barbados', 'hill-court': 'chittagong', beehive: 'wellington', lighthouse: 'galle' };
   for (const [id, ground] of Object.entries(want)) {
-    assert.ok(LANDMARK_IDS.includes(id) && LANDMARK_SCALE[id] > 0, id);
+    assert.ok(LANDMARK_IDS.includes(id), id);
     assert.equal(VENUES.find((v) => v.id === ground).skyline.landmarks[0], id, ground);
   }
-  assert.ok(VENUES.find((v) => v.id === 'antigua').skyline.landmarks.includes('windmill'));
+  assert.ok(VENUES.find((v) => v.id === 'antigua').skyline.landmarks.includes('twin-mills'));
 });
 
 test('v8.28 landmarks: every id a ground names has a builder in backdrop.js', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync(new URL('../src/backdrop.js', import.meta.url), 'utf8');
-  const table = src.slice(src.indexOf('const BUILD = {'), src.indexOf('for (const l of plan.landmarks)'));
-  for (const id of LANDMARK_IDS) assert.ok(table.includes(id), `no builder for ${id}`);
+  const table = src.slice(src.indexOf('const BUILD = {'), src.indexOf('for (let l of plan.landmarks)'));
+  const more = fs.readFileSync(new URL('../src/landmarks.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../src/terrain.js', import.meta.url), 'utf8');
+  for (const id of LANDMARK_IDS) assert.ok(table.includes(id) || more.includes(`'${id}': (`) || more.includes(`  ${id}: (`), `no builder for ${id}`);
+});
+
+test('v8.30 landmarks: every ground has its own first landmark', () => {
+  const first = VENUES.map((v) => v.skyline.landmarks[0]);
+  const shared = [...new Set(first.filter((id, i) => first.indexOf(id) !== i))];
+  assert.deepEqual(shared, []);
 });

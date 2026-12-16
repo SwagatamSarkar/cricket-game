@@ -293,6 +293,20 @@ export function buildPavilion(root, { angle, r, groundY = 0, brickHex = 0x9c4a3a
   root.add(g);
   return { group: g, windows: [glass] };
 }
+/** v8.30, London: a media centre in the shape of the famous white pod, a long rounded shell with a glazed front, on two tubular legs. */
+export function buildMediaCentre(root, { angle, r, y }) {
+  const a = (angle * Math.PI) / 180, g = new THREE.Group();
+  g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.rotation.y = yawTo(a); // the front faces -z, into the ground
+  const shell = new THREE.MeshLambertMaterial({ color: 0xf4f6f8, emissive: 0x4a5058 }), glass = lam(0x274a6a), frame = lam(0xc8d0d8);
+  const pod = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), shell); pod.scale.set(15, 4.6, 5.5); pod.position.y = y;
+  const front = new THREE.Mesh(new THREE.SphereGeometry(1.012, 48, 8, Math.PI + 0.32, Math.PI - 0.64, Math.PI * 0.37, Math.PI * 0.25), glass); front.scale.copy(pod.scale); front.position.y = y;
+  g.add(pod, front);
+  for (let i = -5; i <= 5; i++) g.add(box(0.18, 2.9, 0.18, frame, i * 2.1, y - 1.3, -5.5 * Math.sqrt(1 - (i * 2.1 / 15) ** 2) - 0.05));
+  for (const x of [-6.5, 6.5]) g.add(cyl(1.6, 1.8, y, 20, frame, x, 0, 1.2));
+  root.add(g);
+  return g;
+}
+
 /** v8.28: a string of small pennants hanging in a shallow curve from (x0, yTop) to (x1, yTop), sagging to yLow in the middle; one mesh with vertex colours. */
 function buntingString(x0, x1, yTop, yLow, z, n = 38) {
   const cols = [0xc8202b, 0xf5f2ea, 0xe0b040, 0x2d62a8], pos = [], col = [], c = new THREE.Color();
