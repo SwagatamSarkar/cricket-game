@@ -1,50 +1,43 @@
 import './game/view/ground.js';
 import './game/context.js';
-import { S } from './game/state.js';
-import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, WICKETS, _fwd, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
-import { FIELD_LABEL, FIELD_PRESETS, MIN_CATCH_CHANCE, RUN_REACT, THROW_RELEASE, THROW_SPEED, autoPreset, catchChance, chooseInterceptor, fieldSetting, interceptPoint, overthrowChance, resolveRunning, runTime, shouldSetOff, spillBall, throwAccuracy } from './fielding/fielding.js';
-import { tuneField } from './fielding/fieldplan.js';
-import { mirrorField } from './players/hand.js';
-import { DIFFICULTIES, LENGTHS, LENGTH_LABEL, LENGTH_RANGE, LINES, LINE_LABEL, LINE_X, Match, adaptField, aiRunRisk, aiShotPlan, difficultyOf, stepChoice, userDelivery } from './match/match.js';
-import { PP_OUTSIDE, enforceCircle, powerplayOvers } from './match/powerplay.js';
-import { bowlerProfile, flagDataURL, kitFor, makeRoster, patternFor, sponsorFor, teamById } from './players/teams.js';
-import { byeFactor, keeperStance, keeperZ, pullInSlip, stumpFactor } from './fielding/keeping.js';
-import { BALL_R, BAT_Z, BOUNDARY, BOWL_Z, CONTACT_HALF, CONTACT_Z, STANCE_X, STUMP_HALF_WIDTH, STUMP_HEIGHT, WIDE_LINE, computeShot, makeDelivery, predictLanding, stepBall } from './ball/physics.js';
+import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, _fwd, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
 import { scene, wearMesh } from './game/view/ground.js';
-import { $, hud, vivid } from './game/hud/hud.js';
+import { $, hud } from './game/hud/hud.js';
 import { BUILD_ID, VERSION_LABEL } from './core/version.js';
 import { bounceProfile, connectProfile, connectTier, framesSlow, releaseProfile, scaleProfile, wicketProfile } from './render/connect.js';
+import { S } from './game/state.js';
+import { BALL_R, BAT_Z, BOUNDARY, BOWL_Z, CONTACT_HALF, CONTACT_Z, STUMP_HALF_WIDTH, STUMP_HEIGHT, WIDE_LINE, computeShot, makeDelivery, predictLanding, stepBall } from './ball/physics.js';
 import { aimPoint, bowlSpread, markerFade, pitchReport, predictBounce, timeToBounce } from './ball/landing.js';
-import { lookFor } from './players/looks.js';
-import { traitsFor } from './players/traits.js';
-import { homeTeamFor, splitFor } from './stadium/crowd.js';
-import { normalizeVenue, resolveVenue, venueById } from './stadium/venues.js';
-import { applyTier, applyTime, drawScene, fadeProgress, followShadow, knockStumps, loadVenue, menuReduced, resetStumps, setCrowdDetail, setQualitySetting, startFade, updateCrowd, updateFade, updateStumps } from './game/view/environment.js';
-import { ballRecord, beginRun, fadeThrough, liveState, logInput, saveRunLog, setState, updateButtons } from './game/flow/session.js';
-import { hideNets, playNextChallenge, renderNets, retryChallenge, startChallenge, startPractice } from './game/flow/practice.js';
-import { CAMERA_SETTLE_DIST, CAMERA_SETTLE_MAX, jitterOf, momentExtra, normalizePace, ritualTime, runupScale } from './match/pacing.js';
-import { FALSE_REACH, aiReviews, edgeTrace, normalizeDrs, offerReview, reviewResult, trackEdge, trackLbw, umpireEdge, umpireLbw, verdictText } from './umpiring/drs.js';
-import { batMilestone, batMilestoneCard, batterIntroCard, bowlMilestone, bowlMilestoneCard, bowlerIntroCard, hatTrickCard, normalizeGfx, wicketCard } from './hud/gfx.js';
-import { ballLine, normalizeCommentary } from './audio/commentary.js';
-import { applyWear, normalizeWear, wearLevel, wearRate } from './ball/wear.js';
-import { normalizeWeather } from './weather/weather.js';
-import { applyConditions, bounceFactors, conditionLine, conditionMuls, conditionNote } from './ball/conditions.js';
-import { beginOverBreak, endIntro, endOverBreak, endReady, enterToss, goMenu, goReady, showInningsSplash, skipIntro, tossAct } from './game/flow/matchflow.js';
+import { applySetting, placeRoles, resetFielders, startMatch, swapRigs } from './game/flow/matchsetup.js';
+import { beginOverBreak, endIntro, endOverBreak, endReady, goMenu, goReady, showInningsSplash, skipIntro, tossAct } from './game/flow/matchflow.js';
+import { applyTier, applyTime, drawScene, fadeProgress, followShadow, knockStumps, loadVenue, menuReduced, resetStumps, setCrowdDetail, setQualitySetting, updateCrowd, updateFade, updateStumps } from './game/view/environment.js';
 import { MACHINE_ERR, ballsLabel, machineBowlerType, machineSpeed, machineVariation, normalizeForce, normalizeMachine, resolveMachine } from './modes/practice.js';
 import { aiPickBowler, bowlerOptions, canPick, maxOversPer } from './match/bowlers.js';
+import { ballRecord, fadeThrough, liveState, logInput, saveRunLog, setState, updateButtons } from './game/flow/session.js';
+import { LENGTHS, LENGTH_LABEL, LENGTH_RANGE, LINES, LINE_LABEL, LINE_X, aiRunRisk, aiShotPlan, difficultyOf, stepChoice, userDelivery } from './match/match.js';
 import { CUT_DELAY, RUNUP_HFOV, SIX_HFOV, WIDE_HFOV, broadcastHfov, broadcastHome, broadcastShot, lensFov, mirrorsKeys, normalizeCamera, phaseFor, sixShot, wideShot, windowFor } from './camera/broadcast.js';
 import { settleWindow } from './match/partnership.js';
 import { battingFit, explainShot, lengthBand, strengthsFor } from './batting/batting.js';
 import { STYLE_LABEL, awarenessOf, batterProfile, batterStyle, runChoice } from './ai/ai.js';
+import { lookFor } from './players/looks.js';
+import { traitsFor } from './players/traits.js';
 import { actionFor, reactionFor, roundTheWicket } from './bowling/bowlstyle.js';
+import { batMilestone, batMilestoneCard, batterIntroCard, bowlMilestone, bowlMilestoneCard, bowlerIntroCard, hatTrickCard, wicketCard } from './hud/gfx.js';
 import { AMOUNT_LABEL, FLIGHT_LABEL, PACE_BALL_LABEL, PACE_KINDS, SPIN_AMOUNTS, SPIN_KINDS, SPIN_LABEL, bowlerGifts, displayKmh, giftText, paceRisk, pickVariation, stepList, userPaceVariation, userSpinVariation } from './bowling/bowling.js';
+import { PP_OUTSIDE, powerplayOvers } from './match/powerplay.js';
+import { bowlerProfile } from './players/teams.js';
 import { PACES, PACE_LABEL, aiNoBallChance, meterLayout, meterOf, meterPos, paceOf, releaseGrade, resolveRelease, stepPace } from './bowling/bowlmeter.js';
+import { FIELD_LABEL, FIELD_PRESETS, MIN_CATCH_CHANCE, RUN_REACT, THROW_RELEASE, THROW_SPEED, catchChance, chooseInterceptor, interceptPoint, overthrowChance, resolveRunning, runTime, shouldSetOff, spillBall, throwAccuracy } from './fielding/fielding.js';
+import { applyWear, wearLevel } from './ball/wear.js';
 import { batterHint, deliveryRating } from './bowling/bowlfeedback.js';
 import { AI_SETUP_USE, aiSetupPlan, ballRecord as setupRecord, setupFit, setupMeter, setupSaid, setupScore } from './ai/setup.js';
+import { applyConditions, bounceFactors, conditionLine, conditionNote } from './ball/conditions.js';
+import { venueById } from './stadium/venues.js';
 import { getSeed, rand } from './core/rng.js';
 import { ballQuality, winProbability } from './match/pressure.js';
 import { counterBall, learnUse } from './ai/learn.js';
 import { SHOT_LABEL, classifyShot, poseOf } from './batting/shots.js';
+import { CAMERA_SETTLE_DIST, CAMERA_SETTLE_MAX, jitterOf, momentExtra, ritualTime, runupScale } from './match/pacing.js';
 import { boundaryLevel, bowlerMilestoneLevel, milestoneLevel, noiseLevel, suspenseSeconds, wicketReaction } from './audio/crowdaudio.js';
 import { SWING_CONTACT, assistOf, contactMs, contactTiming, cueLayout, gradeTiming, heldRecently, missCall, withMs } from './batting/timing.js';
 import { byeDeflection, byeOutcome, extraText, legByeDeflection, legByeOutcome, legByeRuns, settleDelivery } from './match/extras.js';
@@ -53,11 +46,14 @@ import { chartRecord } from './hud/charts.js';
 import { renderLive } from './hud/chartpanel.js';
 import { dismissalText, oversFromBalls } from './match/stats.js';
 import { batterBoundaryReaction, batterMood, bowlerWicketStyle, cheerVariant, fielderBoundaryMode, fielderWicketMode, groanCrew, groanKind, reactDelay, walkStyle } from './players/reactions.js';
+import { ballLine } from './audio/commentary.js';
 import { newSim, simReached } from './match/sim.js';
 import { flawFor } from './batting/mistime.js';
 import { hitsPad, lbwDecision, stumpingDecision } from './umpiring/umpire.js';
+import { FALSE_REACH, aiReviews, edgeTrace, offerReview, reviewResult, trackEdge, trackLbw, umpireEdge, umpireLbw, verdictText } from './umpiring/drs.js';
 import { DRS_T, drawDrs, hideDrs, showDrs, trackData } from './umpiring/drsview.js';
 import { suitedShots, suitedText } from './batting/suited.js';
+import { byeFactor, stumpFactor } from './fielding/keeping.js';
 import { aiMoveEdgeOf } from './ball/edges.js';
 import { MISFIELD_DELAY, catchMoveAdj, gatherStyle, gatherTime, misfieldChance, stopRadius } from './fielding/gather.js';
 import { BACKUP_GATHER, BACKUP_RELEASE, BACKUP_SPEED, OVER_ROLL, chooseBackUp, chooseCover, coverSpeed, coverSpot, overrunSpot } from './fielding/cover.js';
@@ -78,47 +74,11 @@ import { closeTutorial, copyReport, helpTab, openTutorial, reportText, setHelp, 
 import { paceWall } from './render/framepace.js';
 import { autoStep } from './render/quality.js';
 import { overlayLines } from './render/perf.js';
+import { playNextChallenge, renderNets, retryChallenge, startChallenge, startPractice } from './game/flow/practice.js';
 import { canPause } from './menu/screens.js';
 import { createKeys } from './game/input/keys.js';
 import { Replayer, fingerprint, loadLog, parseLog } from './core/eventlog.js';
 
-function presetNow() {
-  if (!S.match || !innings) return 'attacking';
-  if (!S.userBatting && S.fieldChoice !== 'auto') return S.fieldChoice;
-  if (S.userBatting && !S.practiceOn && S.curBatter) {
-    const c = aiCaptain.choose({
-      difficulty: S.cfg.difficulty,
-      situation: { chasing: S.match.isChase, target: S.match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: S.match.maxBalls, maxWickets: S.match.maxWickets, ballsPerOver: innings.ballsPerOver },
-      tracker: { dotStreak: S.tracker.dotStreak, sinceBoundary: S.tracker.sinceBoundary, faced: S.tracker.faced, recentBoundaries: S.tracker.recentBoundaries() },
-      batter: S.curBatter, legacyPp: ppOff(),
-    });
-    S.aiFieldReason = c.reason;
-    return c.preset;
-  }
-  return autoPreset({ legalBalls: innings.legalBalls, maxBalls: S.match.maxBalls, perOver: innings.ballsPerOver, wickets: innings.wickets, maxWickets: S.match.maxWickets, chasing: S.match.isChase, target: S.match.target, runs: innings.runs, legacyPp: ppOff() });
-}
-function applySetting(kind) {
-  S.fieldNow = presetNow();
-  let s = fieldSetting(kind, S.fieldNow);
-  // v8.2: the AI captain tailors the field to this batter's weaknesses (leg slip, short cover, silly point); the start of an over
-  if (S.match && S.userBatting && !S.practiceOn && S.curBatter && S.cfg.difficulty !== 'easy' && !(dbg.v8off && dbg.v8off.field)) {
-    const t = tuneField(s, { preset: S.fieldNow, kind, strengths: S.batStrengths });
-    s = t.setting;
-    if (t.reason) S.aiFieldReason = S.aiFieldReason ? `${S.aiFieldReason} · ${t.reason}` : t.reason;
-  }
-  if (!(dbg.v8off && dbg.v8off.lefty)) s = mirrorField(s, S.curBatter); // v8.9: the presets are written for a right-hander; a left-hander gets the mirror image
-  // Against a batter who keeps scoring in one area, the AI re-sets its field (harder levels adapt more).
-  if (S.match && S.userBatting) s = adaptField(s, learnOn() && !S.practiceOn ? shotMem.recentShots(innings.legalBalls) : S.userShots, difficultyOf(S.cfg.difficulty).fieldAdapt); // v8.26: only recent shots count
-  if (ppNow()) s = { ...s, fielders: enforceCircle(s.fielders) }; // v8.3: at most two outside the circle in the powerplay, for you as well
-  // v8.2: the keeper stands up to spin and medium pace and back to the quicks (slips come in with him)
-  const kOff = !!(dbg.v8off && dbg.v8off.keeper);
-  const kSpeed = S.curBowler ? bowlerProfile(S.curBowler, () => 0.5).speed : 25;
-  S.keeperStanceNow = kOff ? (kind === 'spin' ? 'up' : 'back') : keeperStance({ kind, speed: kSpeed, preset: S.fieldNow });
-  const kz = kOff ? s.keeper[1] : keeperZ(S.keeperStanceNow, { speed: kSpeed, backZ: Math.max(s.keeper[1], BAT_Z + 5.5) });
-  keeper.home.set(s.keeper[0], 0, kz);
-  s.fielders.forEach(([x, z], i) => fielders[i].home.set(x, 0, kOff ? z : pullInSlip(z, S.keeperStanceNow)));
-  for (const f of allFielders) f.behind = f.home.z > BAT_Z - 3;
-}
 // v8.2: a diving catch carries the fielder to the ball (he used to dive on the spot, up to 2.4 m short of it). He closes
 // all but 0.35 m of the gap in 0.3 s. A held catch ends the ball, so it is stepped with the frame; a drop stays on sim time.
 function startDiveSlide(f, nr, held) {
@@ -134,18 +94,6 @@ function stepDiveSlide(f, dt) {
   s.t += dt;
   if (s.t > 0.05 && s.t < 0.35) { f.mesh.position.x += s.vx * dt; f.mesh.position.z += s.vz * dt; }
   else if (s.t >= 0.35) f.slide = null;
-}
-function resetFielders() {
-  for (const f of allFielders) {
-    f.slide = null; f.anim.setCheer(null); f.anim.setStep(0);
-    // v8.2: the keeper walks to a new spot (visual only: he is snapped there at the release, before the sim reads him)
-    if (f === keeper && f.placed && !S.replaying && Math.abs(f.mesh.position.z - f.home.z) > 0.8 && S.state !== 'menu') { if (!f.walk) f.walkT = 0; f.walk = true; f.anim.setMode('run'); continue; }
-    f.walk = false; f.placed = true;
-    f.mesh.position.copy(f.home);
-    f.mesh.rotation.y = Math.atan2(-f.home.x, BAT_Z - f.home.z);
-    f.anim.setRest(f.behind ? 'crouch' : 'ready');
-    f.anim.setMode(f.behind ? 'crouch' : 'ready');
-  }
 }
 scene.add(spreadRing.mesh);
 $('ver').textContent = VERSION_LABEL;
@@ -168,83 +116,6 @@ function onPitchBounce() {
 }
 applySetting('pace');
 resetFielders();
-function swapRigs() { [S.strikerRig, S.nonRig] = [S.nonRig, S.strikerRig]; }
-// Put both batters on their ends with the right kit and mode.
-function placeRoles() {
-  // v8.9: left-handers stand on the other side of the stumps and the rig is mirrored (`V8OFF=lefty` keeps everyone right-handed)
-  SPOT_NEAR.x = STANCE_X * (lefty(S.curBatter) ? -1 : 1);
-  S.strikerRig.setHand(lefty(S.curBatter));
-  S.nonRig.setHand(lefty(S.curNon));
-  S.strikerRig.setStance(SPOT_NEAR.x, SPOT_NEAR.z);
-  S.strikerRig.reset('stance');
-  S.nonRig.reset('rest');
-  S.nonRig.root.position.copy(SPOT_FAR);
-  S.nonRig.root.rotation.y = 0;
-  S.nonRig.root.visible = !!S.curNon;
-}
-// Set up everything that depends on who bats this innings: rosters, kits, crowd, HUD, fielder skill.
-function setupSides() {
-  S.userBatting = S.match.userBatting;
-  const batId = S.match.teamId(S.match.battingSide), fieldId = S.match.teamId(S.match.fieldingSide);
-  S.battingTeam = teamById(batId);
-  S.fieldingTeam = teamById(fieldId);
-  S.battingRoster = makeRoster(batId);
-  S.bowlingRoster = makeRoster(fieldId);
-
-  for (const b of batters) b.setKit({ shirt: S.battingTeam.primary, helmet: S.battingTeam.secondary, trim: S.battingTeam.secondary, numColor: S.battingTeam.secondary, sponsor: sponsorFor(S.battingTeam.id), pattern: patternFor(S.battingTeam.id) });
-  const fk = kitFor(S.fieldingTeam, S.battingTeam);
-  const fkit = { shirt: fk.shirt, trim: S.fieldingTeam.secondary, numColor: S.fieldingTeam.secondary, sponsor: sponsorFor(S.fieldingTeam.id), pattern: patternFor(S.fieldingTeam.id) };
-  bowlerAnim.setKit(fkit);
-  const squad = S.bowlingRoster.players;
-  const wk = squad.find((p) => p.role === 'keeper') || squad[10];
-  const others = squad.filter((p) => p !== wk);
-  fielders.forEach((f, i) => { const nm = others[i % others.length].name; f.anim.setKit({ ...fkit, ...lookFor(nm) }); f.anim.setTraits(traitsFor(nm)); });
-  keeper.anim.setTraits(traitsFor(wk.name));
-  keeper.anim.setKit({ ...fkit, helmet: S.fieldingTeam.secondary, ...lookFor(wk.name) });
-  document.documentElement.style.setProperty('--team', vivid(S.battingTeam));
-
-  // Against the user the AI fields at the difficulty's skill; the user's own fielders are unchanged.
-  const mult = S.userBatting ? difficultyOf(S.cfg.difficulty).fieldSkill : 1;
-  for (const f of allFielders) f.skill = Math.min(0.97, f.baseSkill * mult);
-
-  const homeId = homeTeamFor(venueById(S.loadedVenue)?.country);
-  S.stadium.setCrowdColors(S.battingTeam.primary, S.fieldingTeam.primary, {
-    split: splitFor({ homeId, batId, fieldId }), flagA: S.battingTeam.secondary, flagB: S.fieldingTeam.secondary,
-  });
-  applyTime(S.cfg.time);
-  startFade();
-  S.stadium.setScreen({
-    team: S.battingTeam.name,
-    flagURL: flagDataURL(batId),
-    ticker: S.challenge ? `ONE-OVER CHALLENGE  •  ${S.challenge.title.toUpperCase()}  •  ALL PLAYERS ARE FICTIONAL  •  ` : S.practiceOn ? `NET PRACTICE  •  NO SCORE, NO WICKETS  •  ALL PLAYERS ARE FICTIONAL  •  ESC TO LEAVE  •  ` : `${S.battingTeam.name} vs ${S.fieldingTeam.name}  •  ${S.match.inSuper ? 'SUPER OVER' : S.cfg.overs + ' OVERS'}  •  ALL PLAYERS ARE FICTIONAL  •  PRESS M TO MUTE  •  `,
-  });
-  hud.flag.src = flagDataURL(batId);
-  hud.cardFlag.src = flagDataURL(batId);
-  hud.teamcode.textContent = S.practiceOn ? `NETS · ${S.userBatting ? 'BATTING' : 'BOWLING'}` : `${S.battingTeam.id} · ${S.userBatting ? 'YOU BAT' : 'YOU BOWL'}${S.match.inSuper ? ' · SUPER OVER' : ''}`;
-  document.body.classList.toggle('user-bowling', !S.userBatting);
-  innings.maxOvers = S.match.maxOvers;
-  innings.maxWickets = S.match.maxWickets;
-  updateButtons();
-}
-function newMatch(c) {
-  S.practiceOn = false;
-  S.challenge = null; S.challengeResult = null;
-  hideNets();
-  S.cfg = { ...c, difficulty: DIFFICULTIES[c.difficulty] ? c.difficulty : 'medium', pace: normalizePace(c.pace), drs: normalizeDrs(c.drs), gfx: normalizeGfx(c.gfx), commentary: normalizeCommentary(c.commentary), wear: normalizeWear(c.wear) };
-  loadVenue(resolveVenue(normalizeVenue(c.venue), () => 0)); // beginRun already made it concrete
-  { const vv = venueById(resolveVenue(normalizeVenue(c.venue), () => 0)); S.cfg.weather = normalizeWeather(c.weather, vv ? vv.weather : ['clear']); S.condMul = conditionMuls(vv, S.cfg.weather); S.wearRateNow = wearRate(vv, S.cfg.weather); S.wearBalls = 0; updateWear(); S.stadium.setWeather(S.cfg.weather); }
-  S.stance = 'balanced';
-  S.match = new Match({ user: S.cfg.user, opp: S.cfg.opp, overs: S.cfg.overs, difficulty: S.cfg.difficulty, maxWickets: WICKETS, superOver: true });
-}
-function startMatch(c0, opts = {}) {
-  recorder.reset(); S.replayWarm = false; S.autoReplayPending = false; if (S.ballReplay) endBallReplay();
-  const c = beginRun('match', c0, opts);
-  fadeThrough(() => { newMatch(c); enterToss(); });
-}
-function overTally() {
-  return { runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, fours: innings.fours, sixes: innings.sixes,
-    dots: innings.history.filter((h) => h.legal && h.runs === 0).length, yorkers: innings.history.filter((h) => h.legal && h.yorker).length };
-}
 function nextDelivery() {
   endOverBreak();
   resetStumps();
@@ -2507,4 +2378,4 @@ menu.setReady();
 if (!urlParams.has('nosplash')) menu.go('splash'); // v6.4: splash once per page load (add ?nosplash to skip)
 updateButtons();
 requestAnimationFrame(frame);
-export { setupSides, newMatch, startMatch, overTally, nextDelivery, endCover, setCamera, endBallReplay, press, stopSim, finishReplay }; // temporary, while the split is in progress
+export { nextDelivery, updateWear, endCover, setCamera, endBallReplay, press, stopSim, finishReplay }; // temporary, while the split is in progress

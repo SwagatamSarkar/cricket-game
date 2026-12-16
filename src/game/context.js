@@ -50,7 +50,7 @@ import { assistOf } from '../batting/timing.js';
 import { markerEnabled, normalizeMarker } from '../ball/landing.js';
 import { isLeft, sideSign } from '../players/hand.js';
 import { challengeState, loadProgress } from '../modes/challenges.js';
-import { overTally, setCamera, startMatch } from '../main.js';
+import { overTally, startMatch } from './flow/matchsetup.js';
 import { NetCoach, hintsEnabled } from '../modes/nethints.js';
 import { fillIntroCards } from './hud/introfill.js';
 import { tossLine } from './flow/matchflow.js';
@@ -63,6 +63,7 @@ import { initMenu } from '../menu/ui.js';
 import { setHelp } from './flow/panels.js';
 import { importSave, startSeriesMatch } from './flow/results.js';
 import { makeSaveCode } from '../modes/savecode.js';
+import { setCamera } from '../main.js';
 import { canSim } from '../match/sim.js';
 import { TUTORIAL_KEY, parseSeen } from '../modes/tutorial.js';
 
