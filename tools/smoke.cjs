@@ -14,7 +14,7 @@ const SCENARIOS = [
 const STEP = 30;          // ticks per drawn frame (half a second of game time)
 const BALLS = 8;          // enough to pass an over change
 const LIMIT = +process.env.LIMIT || 300000; // wall-clock ms per scenario
-const readReport = async (text) => (await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'bugreport.js')))).parseReport(text);
+const readReport = async (text) => (await import(require('url').pathToFileURL(require('path').join(__dirname, '..', 'src', 'core', 'bugreport.js')))).parseReport(text);
 
 function check(ok, what) { if (!ok) throw new Error(what); }
 

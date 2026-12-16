@@ -14,7 +14,7 @@ const fail = (m) => { console.error(m); process.exit(1); };
   const file = process.argv[2];
   if (!file) fail('usage: node tools/replay-report.cjs <report.txt>');
   if (!fs.existsSync(path.join(ROOT, 'dist', 'index.html'))) fail('no dist/: run `npm run build` first');
-  const { parseReport } = await import(path.join(ROOT, 'src', 'bugreport.js'));
+  const { parseReport } = await import(path.join(ROOT, 'src', 'core', 'bugreport.js'));
   const text = fs.readFileSync(file, 'utf8');
   const r = await parseReport(text);
   if (!r.ok) fail(`could not read the report: ${r.error}`);
