@@ -1,6 +1,6 @@
 import './game/view/ground.js';
 import './game/context.js';
-import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, SPOT_FAR, SPOT_NEAR, SWING_TIME, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, logStorage, markerOn, menu, mood, nearStumps, netsEl, order, perfEl, perfStats, post, radarCtx, radarEl, recorder, relOff, renderDrsInfo, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam } from './game/context.js';
+import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, SPOT_FAR, SPOT_NEAR, SWING_TIME, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, logStorage, markerOn, menu, mood, nearStumps, netsEl, order, perfEl, perfStats, post, radarCtx, radarEl, recorder, relOff, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam } from './game/context.js';
 import { scene } from './game/view/ground.js';
 import { $, hud } from './game/hud/hud.js';
 import { BUILD_ID, VERSION_LABEL } from './core/version.js';
@@ -34,8 +34,9 @@ import { SWING_CONTACT, contactMs, contactTiming, cueLayout, gradeTiming, missCa
 import { flawFor } from './batting/mistime.js';
 import { hitsPad, lbwDecision, stumpingDecision } from './umpiring/umpire.js';
 import { getSeed, rand } from './core/rng.js';
-import { FALSE_REACH, aiReviews, edgeTrace, offerReview, reviewResult, trackEdge, trackLbw, umpireEdge, umpireLbw, verdictText } from './umpiring/drs.js';
-import { DRS_T, drawDrs, hideDrs, showDrs, trackData } from './umpiring/drsview.js';
+import { FALSE_REACH, trackEdge, trackLbw, umpireEdge, umpireLbw } from './umpiring/drs.js';
+import { beginReview, drsKey, stepReview } from './game/play/review.js';
+import { trackData } from './umpiring/drsview.js';
 import { applyTier, drawScene, followShadow, knockStumps, loadVenue, menuReduced, setCrowdDetail, setQualitySetting, updateCrowd, updateStumps } from './game/view/environment.js';
 import { suitedShots, suitedText } from './batting/suited.js';
 import { byeFactor, stumpFactor } from './fielding/keeping.js';
@@ -597,72 +598,6 @@ function stepPass(dt) {
       }
     }
   }
-}
-// ---------------------------------------------------------------- v8.4: decision review (DRS)
-// beginReview({ kind: 'lbw' | 'edge', onFieldOut, track, data, done(out) }) is called where an lbw or edge decision is made. It either finishes
-// at once (no review available or wanted) or holds the ball in the 'review' state: the on-field call, the user's window to press R (or
-// the AI's choice), the tracking or edge trace, the verdict, and then done(finalOut) commits the outcome as before.
-function drsWho(side) { return side === 'bat' ? (S.userBatting ? 'You' : S.battingTeam.name) : (S.userBatting ? S.fieldingTeam.name : 'You'); }
-function beginReview(r) {
-  sound.ooh(noiseLevel({ review: true })); // v8.7
-  const side = r.onFieldOut ? 'bat' : 'field';
-  const userSide = (side === 'bat') === S.userBatting;
-  const left = S.drsLeft[side];
-  const left_ = S.match.maxBalls - innings.legalBalls;
-  const urgency = Math.max(innings.wickets >= S.match.maxWickets - 2 ? 0.6 : 0, left_ <= innings.ballsPerOver * 2 ? 1 : 0, S.match.isChase && S.match.target - innings.runs > left_ * 1.5 ? 0.6 : 0);
-  let wants = false;
-  if (left > 0) wants = userSide && !S.simming ? offerReview({ onFieldOut: r.onFieldOut, track: r.track }) : aiReviews({ onFieldOut: r.onFieldOut, track: r.track, left, difficulty: S.cfg.difficulty, urgency }, rand);
-  if (!wants) { r.done(r.onFieldOut); return; }
-  if (S.simming) { // v8.20: no review screen; the decision is settled at once
-    const res = reviewResult({ onFieldOut: r.onFieldOut, track: r.track });
-    if (!res.keeps) S.drsLeft[side] = Math.max(0, S.drsLeft[side] - 1);
-    renderDrsInfo(); r.done(res.out); return;
-  }
-  const trace = r.kind === 'edge' ? edgeTrace(!!r.track.edge, 1 + innings.legalBalls * 7 + innings.runs) : null;
-  S.drsRun = { ...r, side, userSide, who: drsWho(side), phase: 'call', t: 0, promptLeft: DRS_T.prompt, trace, trackData: r.data, res: null, verdict: null, reduced: S.cfg.motion === 'reduced' };
-  setState('review'); S.stateTime = 0;
-  showDrs(); drawDrs({ ...S.drsRun, userCan: userSide }, 0);
-  logDrs('begin');
-}
-function logDrs(what, extra) { (dbg.drsLog = dbg.drsLog || []).push({ what, kind: S.drsRun && S.drsRun.kind, side: S.drsRun && S.drsRun.side, onField: S.drsRun && S.drsRun.onFieldOut, truth: S.drsRun && S.drsRun.track.truthOut, ...extra }); }
-function drsFinish(out) {
-  const r = S.drsRun; S.drsRun = null; hideDrs();
-  setState('bowling'); // finishDelivery sets 'result'; this only needs to be a state that is not 'review'
-  renderDrsInfo();
-  r.done(out);
-}
-function drsStartAnalyse() {
-  const r = S.drsRun;
-  r.res = reviewResult({ onFieldOut: r.onFieldOut, track: r.track });
-  r.verdict = verdictText({ onFieldOut: r.onFieldOut, res: r.res, kind: r.kind });
-  if (!r.res.keeps) S.drsLeft[r.side] = Math.max(0, S.drsLeft[r.side] - 1);
-  r.phase = 'analyse'; r.t = 0; S.stateTime = 0;
-  renderDrsInfo(); logDrs('review', { result: r.res.result, umpiresCall: r.res.umpiresCall });
-}
-function stepReview(dt) {
-  const r = S.drsRun; if (!r) { setState('result'); return; }
-  r.t += dt;
-  if (r.phase === 'call') {
-    if (r.t >= DRS_T.call * (r.reduced ? 0.5 : 1)) { if (r.userSide) { r.phase = 'prompt'; r.t = 0; r.promptLeft = DRS_T.prompt; } else drsStartAnalyse(); }
-  } else if (r.phase === 'prompt') {
-    r.promptLeft = DRS_T.prompt - r.t;
-    if (r.promptLeft <= 0) { logDrs('accept'); drsFinish(r.onFieldOut); return; }
-  } else if (r.phase === 'analyse') {
-    const k = r.reduced ? 0.55 : 1, end = DRS_T[r.kind === 'edge' ? 'edge' : 'lbw'].end * k;
-    if (r.t >= end) { drsFinish(r.res.out); return; }
-  }
-  drawDrs({ ...r, userCan: r.userSide }, r.phase === 'analyse' ? r.t / (r.reduced ? 0.55 : 1) : r.t);
-}
-// R in the prompt asks for a review; Space accepts the call, or skips ahead in the replay
-function drsKey(k) {
-  const r = S.drsRun; if (!r || S.state !== 'review') return false;
-  if (r.phase === 'prompt' && k === 'r') { drsStartAnalyse(); return true; }
-  return false;
-}
-function drsPress() {
-  const r = S.drsRun; if (!r) return;
-  if (r.phase === 'prompt') { logDrs('accept'); drsFinish(r.onFieldOut); }
-  else if (r.phase === 'analyse') { r.t = Math.max(r.t, DRS_T[r.kind === 'edge' ? 'edge' : 'lbw'].end * (r.reduced ? 0.55 : 1) - 1.2); }
 }
 function registerHit(t, ms = null) { // ms: your own timing, shown in the readout
   if (typeof dbg.hitT === 'number') t = dbg.hitT; // debugging aid: force the timing of the next hits
@@ -1796,4 +1731,4 @@ menu.setReady();
 if (!urlParams.has('nosplash')) menu.go('splash'); // v6.4: splash once per page load (add ?nosplash to skip)
 updateButtons();
 requestAnimationFrame(frame);
-export { drsPress, endCover, setCamera, haltSim, stopSim }; // temporary, while the split is in progress
+export { endCover, setCamera, haltSim, stopSim }; // temporary, while the split is in progress
