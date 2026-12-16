@@ -26,7 +26,7 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Later 'broadcast' release** (not scheduled; Sego picked all four): delivery speed readout, replay package (roadmap 7, 9, 10), between-overs graphics (8), cable-cam on sixes (the camera is sim-affecting, so check what is logged).
 
 ## Next: start here
-**v8.32.0 (tech debt only) is ready for Sego's hand-play** on branch `feature/split-main`: folders, the move to `S`, and the `main.js` split. All gates pass, balance identical to v8.31. He plays (menu, short match, replay, DRS, nets, series), then raises and merges the PR. File map: `src/README.md`, `PROJECT_STATE.md`. New feature code goes in a feature file under `src/game/`, functions only; anything that runs at load goes in `context.js`. Next: Sego asked about tournaments (advised: next release, after this merges; scope questions first). Untangling phases are in `PROJECT_STATE.md`.
+**v8.32.0 (tech debt only) passed Sego's hand-play** (2026-12-16: menu, short match, replay, DRS, nets all fine; series not reported) on branch `feature/split-main`: folders, the move to `S`, and the `main.js` split. All gates pass, balance identical to v8.31. He raises and merges the PR. File map: `src/README.md`, `PROJECT_STATE.md`. New feature code goes in a feature file under `src/game/`, functions only; anything that runs at load goes in `context.js`. Next: Sego asked about tournaments (advised: next release, after this merges; scope questions first). Untangling phases are in `PROJECT_STATE.md`.
 
 The split replaces the 2026-12-15 decision to stop it: the outside review puts it first, and the aim is maintainability. Browser checks run once, after all the code has moved. Untangling the shared state comes later.
 
