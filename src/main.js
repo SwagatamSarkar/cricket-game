@@ -1,7 +1,7 @@
 import './game/view/ground.js';
 import './game/context.js';
 import { S } from './game/state.js';
-import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, WICKETS, _fwd, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, endRun, envIntro, envOutroSkip, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsCage, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, progressNow, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simCancel, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, store, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
+import { ADVANCE, AI_PLACE_SD, BOWLER_RELEASE, CAM_HOME, CATCH_RADIUS, FIELDER_ACCEL, FIELDER_SPEED, HOLD_BLEND, HUD_LENGTH, IN_HAND_SCALE, MATCHUP_WINDOW, NET, PAD_Z, PHYS_DT, READY_AUTO, RED, RELEASE_BLEND, RUN_WIDE_PACE, RUN_WIDE_SPIN, SPOT_FAR, SPOT_NEAR, SWING_TIME, WICKETS, _fwd, _p, _rs, aiCaptain, aimMarker, allFielders, badChanges, ball, ballMesh, ballVec, base_, batAssist, batSgn, batterLook, batters, bcLook, bcPos, blob, bowler, bowlerAnim, bowlerStart, byeRunning, camLook, camTarget, camera, centreLook, challengeNow, chartsOff, chaseLine, clearStrips, coach, commentaryOn, dbg, drsOn, envIntro, envOutroSkip, errorLog, fade, farLook, farStumps, fielderReaction, fielders, forcedShot, fx, fxOn, fxr, gatherOff, gfxOn, glGuard, hatTrick, hidePitchMap, histOf, holdBall, holdPoint, humanBats, innings, joinWhy, keeper, keyRel, keys, kf, landMarker, landMat, lastReact, lat, latOf, learnOn, lefty, logStorage, markerOn, menu, meterEl, mood, nearStumps, netsEl, order, perfEl, perfStats, post, ppNow, ppOff, radarCtx, radarEl, recorder, relOff, renderCards, renderDrsInfo, renderScore, resultTimeNow, runners, say, setupHist, shadowCam, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, simCamKey, simCancel, simNow, simReady, simStep, sixPos, smooth01, sound, spreadCur, spreadRing, stanceEl, stand, standOff, stats, tickBanner, tipOf, tmpLook, trackPts, tutSeen, umpire, urlParams, visualCam, wearOn, wearText } from './game/context.js';
 import { FIELD_LABEL, FIELD_PRESETS, MIN_CATCH_CHANCE, RUN_REACT, THROW_RELEASE, THROW_SPEED, autoPreset, catchChance, chooseInterceptor, fieldSetting, interceptPoint, overthrowChance, resolveRunning, runTime, shouldSetOff, spillBall, throwAccuracy } from './fielding/fielding.js';
 import { tuneField } from './fielding/fieldplan.js';
 import { mirrorField } from './players/hand.js';
@@ -24,17 +24,15 @@ import { lookFor } from './players/looks.js';
 import { traitsFor } from './players/traits.js';
 import { homeTeamFor, splitFor } from './stadium/crowd.js';
 import { applyTier, applyTime, drawScene, fadeProgress, followShadow, knockStumps, loadVenue, menuReduced, resetStumps, setCrowdDetail, setQualitySetting, startFade, updateCrowd, updateFade, updateStumps } from './game/view/environment.js';
+import { hideNets, playNextChallenge, renderNets, retryChallenge, startChallenge, startPractice } from './game/flow/practice.js';
 import { CAMERA_SETTLE_DIST, CAMERA_SETTLE_MAX, jitterOf, momentExtra, normalizePace, ritualTime, runupScale } from './match/pacing.js';
 import { FALSE_REACH, aiReviews, edgeTrace, normalizeDrs, offerReview, reviewResult, trackEdge, trackLbw, umpireEdge, umpireLbw, verdictText } from './umpiring/drs.js';
 import { batMilestone, batMilestoneCard, batterIntroCard, bowlMilestone, bowlMilestoneCard, bowlerIntroCard, hatTrickCard, normalizeGfx, wicketCard } from './hud/gfx.js';
 import { ballLine, normalizeCommentary } from './audio/commentary.js';
 import { applyWear, normalizeWear, wearLevel, wearRate } from './ball/wear.js';
 import { applyConditions, bounceFactors, conditionLine, conditionMuls, conditionNote } from './ball/conditions.js';
-import { beginOverBreak, endIntro, endOverBreak, endReady, enterToss, goMenu, goReady, showInningsSplash, skipIntro, startInnings, tossAct } from './game/flow/matchflow.js';
-import { CHALLENGES, challengeById, challengeTarget, goalText, nextChallenge, recordAttempt, saveProgress } from './modes/challenges.js';
-import { deliverReplay, endInnings, fillScorecard, rematch, selectorOf, showScorecard, startSecondInnings } from './game/flow/results.js';
-import { FORCE_SHOTS, MACHINE_ERR, MACHINE_LABELS, MACHINE_OPTIONS, ballsLabel, machineBowlerType, machineSpeed, machineVariation, normalizeForce, normalizeMachine, resolveMachine } from './modes/practice.js';
-import { SHOT_LABEL, classifyShot, poseOf } from './batting/shots.js';
+import { beginOverBreak, endIntro, endOverBreak, endReady, enterToss, goMenu, goReady, showInningsSplash, skipIntro, tossAct } from './game/flow/matchflow.js';
+import { MACHINE_ERR, ballsLabel, machineBowlerType, machineSpeed, machineVariation, normalizeForce, normalizeMachine, resolveMachine } from './modes/practice.js';
 import { aiPickBowler, bowlerOptions, canPick, maxOversPer } from './match/bowlers.js';
 import { CUT_DELAY, RUNUP_HFOV, SIX_HFOV, WIDE_HFOV, broadcastHfov, broadcastHome, broadcastShot, lensFov, mirrorsKeys, normalizeCamera, phaseFor, sixShot, wideShot, windowFor } from './camera/broadcast.js';
 import { settleWindow } from './match/partnership.js';
@@ -47,6 +45,7 @@ import { batterHint, deliveryRating } from './bowling/bowlfeedback.js';
 import { AI_SETUP_USE, aiSetupPlan, ballRecord as setupRecord, setupFit, setupMeter, setupSaid, setupScore } from './ai/setup.js';
 import { ballQuality, winProbability } from './match/pressure.js';
 import { counterBall, learnUse } from './ai/learn.js';
+import { SHOT_LABEL, classifyShot, poseOf } from './batting/shots.js';
 import { boundaryLevel, bowlerMilestoneLevel, milestoneLevel, noiseLevel, suspenseSeconds, wicketReaction } from './audio/crowdaudio.js';
 import { SWING_CONTACT, assistOf, contactMs, contactTiming, cueLayout, gradeTiming, heldRecently, missCall, withMs } from './batting/timing.js';
 import { byeDeflection, byeOutcome, extraText, legByeDeflection, legByeOutcome, legByeRuns, settleDelivery } from './match/extras.js';
@@ -64,6 +63,7 @@ import { aiMoveEdgeOf } from './ball/edges.js';
 import { MISFIELD_DELAY, catchMoveAdj, gatherStyle, gatherTime, misfieldChance, stopRadius } from './fielding/gather.js';
 import { BACKUP_GATHER, BACKUP_RELEASE, BACKUP_SPEED, OVER_ROLL, chooseBackUp, chooseCover, coverSpeed, coverSpot, overrunSpot } from './fielding/cover.js';
 import * as THREE from 'three';
+import { deliverReplay, endInnings, rematch, selectorOf, showScorecard, startSecondInnings } from './game/flow/results.js';
 import { INTENT_LABEL } from './batting/intent.js';
 import { AIM_DEG, GAP_HALF_WIDTH, gapReport, radarPoint } from './fielding/fieldmap.js';
 import { apply as applyNodes, capture as captureNodes, collectNodes, frameSize } from './camera/replayrig.js';
@@ -293,102 +293,6 @@ function startMatch(c0, opts = {}) {
 function overTally() {
   return { runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, fours: innings.fours, sixes: innings.sixes,
     dots: innings.history.filter((h) => h.legal && h.runs === 0).length, yorkers: innings.history.filter((h) => h.legal && h.yorker).length };
-}
-function startChallenge(id, opts = {}) {
-  const ch = challengeById(id);
-  if (!ch) return false;
-  recorder.reset(); S.replayWarm = false; S.autoReplayPending = false; if (S.ballReplay) endBallReplay();
-  // your own display and pacing settings; the challenge fixes everything about the contest
-  const conf = opts.cfg || { ...menu.config, user: ch.user, opp: ch.opp, venue: ch.venue, time: ch.time, weather: 'clear', difficulty: ch.difficulty, overs: 1, wear: 'off', challenge: ch.id };
-  const c = beginRun('challenge', conf, { seed: opts.seed != null ? opts.seed : ch.seed });
-  fadeThrough(() => {
-    newMatch(c);
-    S.challenge = ch; S.challengeResult = null;
-    S.match = new Match({ user: c.user, opp: c.opp, overs: 1, difficulty: S.cfg.difficulty, maxWickets: ch.wickets, superOver: false });
-    const target = challengeTarget(ch), bats = ch.role === 'bat';
-    S.match.setToss({ winner: 'user', decision: bats !== (target !== null) ? 'bat' : 'bowl' });
-    if (target !== null) S.match.completeInnings({ runs: target - 1, wickets: 0, legalBalls: 6, log: { teamId: S.match.teamId(S.match.battingSide), charts: [] } });
-    setupSides();
-    startInnings();
-    if (!bats) showBanner(ch.title, '#ffd23f', goalText(ch));
-  });
-  return true;
-}
-function retryChallenge(id = S.challenge && S.challenge.id) {
-  if (S.state !== 'finished' || !S.challenge || S.queued) return;
-  S.queued = true;
-  endRun();
-  startChallenge(id);
-}
-function playNextChallenge() {
-  const next = S.challenge && S.challengeResult && S.challengeResult.status === 'passed' ? nextChallenge(S.challenge.id) : null;
-  if (next) retryChallenge(next.id);
-}
-function finishChallenge(res, log) {
-  const passed = res.status === 'passed';
-  S.challengeResult = res;
-  if (!S.replaying) { S.challengeProgress = recordAttempt(progressNow(), S.challenge.id, passed); saveProgress(store, S.challengeProgress); }
-  if (S.runLog) { saveRunLog({ challenge: S.challenge.id, passed, runs: innings.runs, wickets: innings.wickets, text: `${S.challenge.title}: ${passed ? 'passed' : 'failed'}` }); if (S.replaying) finishReplay(); }
-  fillScorecard(log);
-  $('liveChart').classList.remove('show'); // it would sit over the card
-  const entry = progressNow()[S.challenge.id], passedCount = CHALLENGES.filter((x) => progressNow()[x.id] && progressNow()[x.id].passed).length;
-  hud.title.textContent = passed ? 'Challenge passed' : 'Challenge failed';
-  hud.msg.textContent = `${S.challenge.title} · ${goalText(S.challenge)}`;
-  $('cardHi').innerHTML = [['Runs', `${innings.runs}/${innings.wickets}`], ['Fours', innings.fours], ['Sixes', innings.sixes], ['Tries', entry ? entry.tries : 0], ['Passed', `${passedCount} of ${CHALLENGES.length}`]]
-    .map(([k, v], i) => `<div style="animation-delay:${0.7 + i * 0.08}s">${k}<b>${v}</b></div>`).join('');
-  hud.stats.textContent = passed ? (nextChallenge(S.challenge.id) ? 'Press N for the next one.' : 'That was the last one on the list.') : 'A retry starts from the same setup.';
-  $('btn-again').innerHTML = 'Try again <kbd>Space</kbd>';
-  $('btn-teams').innerHTML = 'Challenges <kbd>Esc</kbd>';
-  $('btn-next').hidden = !(passed && nextChallenge(S.challenge.id));
-  if (passed) sound.cheer(1); else sound.groan();
-}
-// ---- v6.2: practice (the nets). No toss, no innings limits, no score. Batting nets use a ball machine.
-function startPractice(c0, mode = 'bat', opts = {}) {
-  const c = beginRun(mode === 'bowl' ? 'practice-bowl' : 'practice-bat', c0, opts);
-  fadeThrough(() => {
-    newMatch({ ...c, overs: 100 });
-    S.practiceOn = true; wearMesh.visible = false; S.wearBalls = 0; S.wearNow = 0;
-    S.practiceMode = mode === 'bowl' ? 'bowl' : 'bat';
-    S.practiceBall = null;
-    S.match.setToss({ winner: 'user', decision: S.practiceMode === 'bat' ? 'bat' : 'bowl' });
-    setupSides();
-    startInnings({ intro: false });
-    showNets();
-  });
-}
-function showNets() {
-  coach.reset();
-  document.body.classList.add('practice'); renderNets();
-  netsCage.visible = true;
-  for (const f of allFielders) f.anim.rig.setVisible(false);
-  umpire.rig.setVisible(false);
-  const hint = document.getElementById('nethint');
-  if (hint) hint.innerHTML = S.practiceMode === 'bat'
-    ? '<b>Batting nets</b> <kbd>Space</kbd> swing · <kbd>A</kbd>/<kbd>D</kbd> aim · <kbd>W</kbd> loft · <kbd>S</kbd> defend · <kbd>Q</kbd>/<kbd>E</kbd> stance · <kbd>H</kbd> controls · <kbd>Esc</kbd> leave'
-    : '<b>Bowling nets</b> <kbd>1</kbd>-<kbd>5</kbd> bowler · <kbd>Q</kbd>/<kbd>E</kbd> pace · <kbd>A</kbd>/<kbd>D</kbd> line · <kbd>W</kbd>/<kbd>S</kbd> length · <kbd>Space</kbd> release · <kbd>H</kbd> controls · <kbd>Esc</kbd> leave';
-}
-function hideNets() {
-  document.body.classList.remove('practice'); S.netsHtml = ''; if (netsEl) netsEl.innerHTML = '';
-  netsCage.visible = false;
-  for (const f of allFielders) f.anim.rig.setVisible(true);
-  umpire.rig.setVisible(true);
-}
-function renderNets() {
-  if (!S.practiceOn || !netsEl) return;
-  const row = (k, title) => `<div class="nt-row"><span>${title}</span><div class="seg">${MACHINE_OPTIONS[k].map((v) => `<button data-m="${k}:${v}" class="${S.practiceMachine[k] === v ? 'on' : ''}">${MACHINE_LABELS[k][v]}</button>`).join('')}</div></div>`;
-  const html =
-    `<div class="nt-head"><b>Nets</b><small>${S.practiceMode === 'bat' ? 'batting' : 'bowling'} · no score, no wickets</small></div>` +
-    (S.practiceMode === 'bat' ? row('pace', 'Pace') + row('line', 'Line') + row('length', 'Length') + row('type', 'Type')
-      + `<div class="nt-row"><span>Shot</span><div class="seg">${FORCE_SHOTS.map((v) => `<button data-f="${v}" class="${S.practiceForce === v ? 'on' : ''}">${v === 'auto' ? 'Auto' : SHOT_LABEL[v]}</button>`).join('')}</div></div>`
-      + `<div class="nt-row"><span>Hints</span><div class="seg"><button data-h="on" class="${coach.enabled ? 'on' : ''}">On</button><button data-h="off" class="${coach.enabled ? '' : 'on'}">Off</button></div></div>`
-      + '<div class="nt-note">Takes effect from the next ball. Shot: Auto plays what your keys and the ball call for; pick one to force it.</div>'
-      : `<div class="nt-row"><span>Hints</span><div class="seg"><button data-h="on" class="${coach.enabled ? 'on' : ''}">On</button><button data-h="off" class="${coach.enabled ? '' : 'on'}">Off</button></div></div><div class="nt-note">Spread ring and pitch map are always on. A new bowler can be chosen every 6 balls.</div>`) +
-    `<button class="btn" id="ntExit">Leave nets <kbd>Esc</kbd></button>`;
-  // v6.6: renderScore() calls this every frame in the nets; rebuilding identical HTML detached the buttons between
-  // mouse-down and mouse-up, so clicks on the nets panel could be lost. Only touch the DOM when something changed.
-  if (html === S.netsHtml && netsEl.firstChild) return;
-  S.netsHtml = html;
-  netsEl.innerHTML = html;
 }
 function nextDelivery() {
   endOverBreak();
@@ -2652,4 +2556,4 @@ menu.setReady();
 if (!urlParams.has('nosplash')) menu.go('splash'); // v6.4: splash once per page load (add ?nosplash to skip)
 updateButtons();
 requestAnimationFrame(frame);
-export { liveState, updateButtons, setState, fadeThrough, beginRun, saveRunLog, setupSides, newMatch, startMatch, overTally, startChallenge, finishChallenge, startPractice, hideNets, renderNets, nextDelivery, endCover, setCamera, press, stopSim, finishReplay }; // temporary, while the split is in progress
+export { liveState, updateButtons, setState, fadeThrough, beginRun, saveRunLog, setupSides, newMatch, startMatch, overTally, nextDelivery, endCover, setCamera, endBallReplay, press, stopSim, finishReplay }; // temporary, while the split is in progress
