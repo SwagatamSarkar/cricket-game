@@ -39,7 +39,7 @@ test('main.js and every file under src/game changes state only through setState'
   const files = [new URL('../src/main.js', import.meta.url), ...readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => new URL(f, dir))];
   for (const f of files) {
     const src = readFileSync(f, 'utf8');
-    const direct = src.split('\n').filter((l) => /(^|[^\w.'])state = [^=]/.test(l) && !/^let state = |state = to;|state=' \+/.test(l.trim()));
+    const direct = src.split('\n').filter((l) => /((^|[^\w.'])state|\bS\.state) = [^=]/.test(l) && !/^S\.state = 'menu';|^S\.state = to;|state=' \+/.test(l.trim()));
     assert.deepEqual(direct, [], String(f));
   }
 });
