@@ -10,7 +10,7 @@ import { BALL_R, BAT_Z, BOUNDARY, BOWL_Z, CONTACT_HALF, CONTACT_Z, STUMP_HALF_WI
 import { aimPoint, bowlSpread, markerFade, pitchReport, predictBounce, timeToBounce } from './ball/landing.js';
 import { applySetting, placeRoles, resetFielders, startMatch, swapRigs } from './game/flow/matchsetup.js';
 import { beginOverBreak, endIntro, endOverBreak, endReady, goMenu, goReady, showInningsSplash, skipIntro, tossAct } from './game/flow/matchflow.js';
-import { applyTier, applyTime, drawScene, fadeProgress, followShadow, knockStumps, loadVenue, menuReduced, resetStumps, setCrowdDetail, setQualitySetting, updateCrowd, updateFade, updateStumps } from './game/view/environment.js';
+import { applyTier, drawScene, fadeProgress, followShadow, knockStumps, loadVenue, menuReduced, resetStumps, setCrowdDetail, setQualitySetting, updateCrowd, updateFade, updateStumps } from './game/view/environment.js';
 import { MACHINE_ERR, ballsLabel, machineBowlerType, machineSpeed, machineVariation, normalizeForce, normalizeMachine, resolveMachine } from './modes/practice.js';
 import { aiPickBowler, bowlerOptions, canPick, maxOversPer } from './match/bowlers.js';
 import { ballRecord, fadeThrough, liveState, logInput, saveRunLog, setState, updateButtons } from './game/flow/session.js';
@@ -74,9 +74,10 @@ import { closeTutorial, copyReport, helpTab, openTutorial, reportText, setHelp, 
 import { paceWall } from './render/framepace.js';
 import { autoStep } from './render/quality.js';
 import { overlayLines } from './render/perf.js';
-import { playNextChallenge, renderNets, retryChallenge, startChallenge, startPractice } from './game/flow/practice.js';
 import { canPause } from './menu/screens.js';
 import { createKeys } from './game/input/keys.js';
+import { cycleTime, press, toggleMute } from './game/flow/controls.js';
+import { playNextChallenge, renderNets, retryChallenge, startChallenge, startPractice } from './game/flow/practice.js';
 import { Replayer, fingerprint, loadLog, parseLog } from './core/eventlog.js';
 
 // v8.2: a diving catch carries the fielder to the ball (he used to dive on the spot, up to 2.4 m short of it). He closes
@@ -2128,29 +2129,6 @@ function stallWatch(now) {
     S.stallAt = now + 1e9;
   }
 }
-function toggleMute() { sound.toggleMute(); updateButtons(); menu.refresh(); }
-function cycleTime() {
-  const order3 = ['day', 'dusk', 'night'];
-  const next = order3[(order3.indexOf(S.stadium.mode) + 1) % order3.length];
-  applyTime(next); // (a hand change of the light ends the match's light change)
-  menu.setTime(next);
-  updateButtons();
-}
-function press() {
-  if (S.helpOpen || S.paused || S.tutOpen) return;
-  if (S.state === 'menu') return;
-  if (S.simming) { haltSim(); return; }
-  if (S.state === 'review') { drsPress(); return; }
-  if (S.state === 'toss') { tossAct('go'); return; }
-  if (S.state === 'aim') { launchDelivery(); return; }
-  if (S.state === 'pick') { confirmPick(); return; }
-  if (S.state === 'intro') { if (S.introT < FLY_SECONDS) S.introT = FLY_SECONDS; else skipIntro(); return; } // v8.31: the first press skips only the flyover
-  if (S.state === 'outro') { showScorecard(); return; }
-  if (S.state === 'finished') { if (S.challenge) retryChallenge(); else if (S.match.isOver) rematch(); else startSecondInnings(); return; }
-  if (S.readyOn) { goReady(); return; }
-  if (S.overBreakOn) { nextDelivery(); return; }
-  startSwing();
-}
 function requestSim(mode) {
   if (S.simming || S.paused || S.helpOpen || S.tutOpen || !simReady()) return;
   const coming = S.state === 'runup' && S.userBatting; // your ball has not left the hand: the AI takes it over
@@ -2378,4 +2356,4 @@ menu.setReady();
 if (!urlParams.has('nosplash')) menu.go('splash'); // v6.4: splash once per page load (add ?nosplash to skip)
 updateButtons();
 requestAnimationFrame(frame);
-export { nextDelivery, updateWear, endCover, setCamera, endBallReplay, press, stopSim, finishReplay }; // temporary, while the split is in progress
+export { nextDelivery, confirmPick, updateWear, launchDelivery, startSwing, drsPress, endCover, setCamera, endBallReplay, haltSim, stopSim, finishReplay }; // temporary, while the split is in progress

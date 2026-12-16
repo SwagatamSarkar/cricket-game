@@ -1,9 +1,10 @@
 // Split out of main.js (v8.32): innings end, scorecard, match result, series and save import.
 import { S } from '../state.js';
-import { finishReplay, press, stopSim } from '../../main.js';
+import { press } from './controls.js';
 import { normalizeCamera } from '../../camera/broadcast.js';
 import { aimMarker, allFielders, ballMesh, batRowsHTML, blob, bowlRowsHTML, bowler, challengeNow, chartNames, dbg, endRun, envOutroSkip, fxr, hidePitchMap, holdLower, inSeries, innings, order, runners, showBanner, sound, stats, store, umpire, wearText } from '../context.js';
 import { dismissalText, oversFromBalls } from '../../match/stats.js';
+import { finishReplay, stopSim } from '../../main.js';
 import { beginRun, fadeThrough, saveRunLog, setState } from './session.js';
 import { $, hud } from '../hud/hud.js';
 import { finishChallenge } from './practice.js';
