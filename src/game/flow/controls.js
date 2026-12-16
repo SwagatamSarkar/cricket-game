@@ -3,12 +3,13 @@ import { menu, sound } from '../context.js';
 import { updateButtons } from './session.js';
 import { S } from '../state.js';
 import { applyTime } from '../view/environment.js';
-import { drsPress, haltSim, startSwing } from '../../main.js';
+import { drsPress, haltSim } from '../../main.js';
 import { goReady, skipIntro, tossAct } from './matchflow.js';
 import { confirmPick, launchDelivery, nextDelivery } from '../play/delivery.js';
 import { FLY_SECONDS } from '../../camera/flyover.js';
 import { rematch, showScorecard, startSecondInnings } from './results.js';
 import { retryChallenge } from './practice.js';
+import { startSwing } from '../play/batting.js';
 
 export function toggleMute() { sound.toggleMute(); updateButtons(); menu.refresh(); }
 export function cycleTime() {
