@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.31.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.32.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-16. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -8,7 +8,7 @@
 ## How to resume in a fresh context
 1. Read `HANDOFF.md`, then this file, then `QUICKSTART.md` and the top of `CHANGELOG.md`; skip `docs/archive/` unless you need history.
 2. `npm install && npm test` (all pass).
-3. Skim `src/main.js` (state machine and match flow), `src/match/match.js` (pure match logic) and the module you will change.
+3. Read `src/README.md` (folder map), skim `src/main.js` (loop and wiring) and `src/game/`, `src/match/match.js` (pure match logic) and the module you will change.
 4. Ask Sego scope questions, then take the next item from "Next items" below. Keep pure logic separate from rendering and add unit tests for it.
 
 ## Architecture
@@ -16,16 +16,21 @@
 | --- | --- |
 | `src/core/input.js` | **v8.24, pure.** `DEFAULT_KEYS` (key to action), `actionOf`, `slotOf`, `heldKeyOf` (Broadcast swaps left and right), `lineStep`. The key handlers (`src/game/input/keys.js`) ask for actions, not letters. Menu, tutorial and the review prompt keep their own key tables. |
 | `src/game/hud/hud.js` | **v8.24.** The element table `hud`, `$`, colour helpers, and `createHudControl`: banner, timing line, lower-third strips, commentary ticker. Score, cards and the chase line moved to `hudscore.js` in v8.25. |
-| `src/game/hud/hudscore.js` | **v8.25.** `createHudScore(ctx)`: `renderScore`, `renderCards`, `chaseLine`, `renderDrsInfo` and the score bump (`resetScoreBump`). Reads 19 shared variables from `main.js` through getters at the moment of use. |
+| `src/game/hud/hudscore.js` | **v8.25.** `createHudScore(ctx)`: `renderScore`, `renderCards`, `chaseLine`, `renderDrsInfo` and the score bump (`resetScoreBump`). Reads 19 shared variables through getters at the moment of use. |
 | `src/game/view/pitchmap.js` | **v8.25.** `createPitchMap(scene)`: the target ring, landing dot and line shown after your delivery. Needs only the scene. |
 | `src/game/input/keys.js` | **v8.25.** `createKeys(ctx)`: the `keydown` and `keyup` handlers (they ask `src/core/input.js` for actions). `ctx` is read live, and assigns back only `liveCharts`, `stance` and `radarOn`. `ignoreKu` lives here. |
-| `src/main.js` | Game loop, state machine (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`), match and innings flow, toss UI, user bowling panel, AI batter trigger, two-batter running, fielding AI, input, HUD, result card, debug hook `window.__cricket` |
-| `src/ai/learn.js` | **v8.26, pure.** The AI bowler learns your scoring shots: `ShotMemory` (scoring shots by type, half-life 10 balls, reset each innings), `COUNTER` (the line and length that answers each shot), `learnUse` (chance of the counter ball: `fieldAdapt` of the difficulty times how sure he is, capped at 75%), `recentShots` (the field follows only recent shots). Glue in `main.js` (`shotMem`, `learnOn`, `prepareDelivery`, `applySetting`); `V8OFF=learn` restores v8.25 exactly. |
+| `src/main.js` | **v8.32.** The game loop (`tick`, `frame`), start-up, pointer and button wiring, and the debug hook `window.__cricket`. About 300 lines; `test/split.test.js` stops it growing. Nothing imports it. |
+| `src/game/context.js`, `src/game/view/ground.js` | **v8.32.** Everything that runs at load, in order: renderer, lights, players, ball, page wiring, starting values. `ground.js` (scene, ground, pitch, rope) depends only on libraries. |
+| `src/game/state.js` | **v8.32.** `S`, the changeable state shared by the files under `src/game/`, including the game state (`menu`, `toss`, `intro`, `aim`, `runup`, `bowling`, `pass`, `hit`, `run`, `result`, `review`, `pick`, `outro`, `finished`). Find where a field starts by searching for `S.name =`. |
+| `src/game/flow/` | **v8.32.** `matchflow` (menu, toss, intro, over break), `matchsetup`, `session` (`setState`, run log, input log), `results`, `practice` (nets, challenges), `panels` (tutorial, help, report, pause), `controls`. |
+| `src/game/play/` | **v8.32.** `delivery` (bowler pick, aim, release), `batting` (AI batter, swing), `ballplay` (physics, finishing a delivery), `fieldingstep` (the hit, fielding, running), `review` (DRS), `sim`. |
+| `src/game/view/` | **v8.32.** `camera`, `frame` (per-frame steps), `environment` (quality, light, crowd), `replaycontrol`. These feature files hold functions only: nothing may run at load. |
+| `src/ai/learn.js` | **v8.26, pure.** The AI bowler learns your scoring shots: `ShotMemory` (scoring shots by type, half-life 10 balls, reset each innings), `COUNTER` (the line and length that answers each shot), `learnUse` (chance of the counter ball: `fieldAdapt` of the difficulty times how sure he is, capped at 75%), `recentShots` (the field follows only recent shots). Glue in `src/game/` (`shotMem`, `learnOn`, `prepareDelivery`, `applySetting`); `V8OFF=learn` restores v8.25 exactly. |
 | `src/match/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
-| `src/modes/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/main.js`; the screen is in `src/menu/ui.js`. |
+| `src/modes/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/game/flow/results.js`; the screen is in `src/menu/ui.js`. |
 | `src/modes/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. |
-| `src/match/sim.js`, `src/fielding/cover.js` | **v8.20, pure.** `sim.js`: when a sim of the over or innings may start and when it stops; the AI takes both sides in `src/main.js` (`simming`, `requestSim`, `stepSim`), started only by a logged input so replays follow. `cover.js`: who takes a throw at the stumps (visual only; `startCover`, `stepCover`). |
-| `src/modes/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/main.js`. |
+| `src/match/sim.js`, `src/fielding/cover.js` | **v8.20, pure.** `sim.js`: when a sim of the over or innings may start and when it stops; the AI takes both sides in `src/game/play/sim.js` (`simming`, `requestSim`, `stepSim`), started only by a logged input so replays follow. `cover.js`: who takes a throw at the stumps (visual only; `startCover`, `stepCover`). |
+| `src/modes/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/game/flow/practice.js`. |
 | `src/match/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
 | `src/ball/physics.js` | (v8.23: `LOFT_CARRY` caps lofted drives and slogs; `placeSd` is the AI's placement error.) Ball flight with swing/turn, `makeDelivery`, `computeShot` (timing, aim, loft, defend, step-out, edges), `predictLanding`, `runsForFielding`. Pure. |
 | `src/bowling/bowling.js` | Bowler style and arm (v7.7) from the name hash; `pickVariation` (the AI bowler's mix, tilted by his specialty); `userSpinVariation` (v7.7: your Stock / Arm ball / Wrong'un, spin amount and flight); **v8.1:** `userPaceVariation` (Stock / Away / In / Cutter / Slower and an amount), `paceRisk` (line error and length fit), `bowlerGifts` (one specialty and a steadiness per bowler); left-arm orthodox and chinaman; `displayKmh`. Pure. |
@@ -37,7 +42,7 @@
 | `src/match/pressure.js` | **v7.8, pure.** `ballQuality`, `PressureTracker`, `winProbability`, `momentumText`. |
 | `src/bowling/bowlstyle.js` | **v7.12, pure.** Bowling actions from the name (`actionFor`), `roundTheWicket`, `reactionFor`. |
 | `src/players/reactions.js` | **v8.0.3, pure, visual only.** Who reacts how after a dismissal: `batterMood`, `walkStyle`, `fielderWicketMode`, `bowlerWicketStyle`, `groanCrew`. |
-| `src/core/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; `main.js` changes `state` only through `setState`. |
+| `src/core/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; code changes `S.state` only through `setState` (`src/game/flow/session.js`). |
 | `src/core/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
 | `src/render/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
 | `src/batting/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
@@ -69,13 +74,13 @@
 | `src/match/pacing.js` | **v8.2, pure.** `ritualTime` (pre-ball ritual), `momentExtra` (longer holds after a wicket, milestone, four or six), `jitterOf`; Broadcast pace. Deterministic by ball number. |
 | `src/menu/menuinfo.js` | **v8.2, pure.** Ground report, squad report ("Who to watch"), option help text and tips for the three-tab match setup. |
 | `src/fielding/fieldplan.js` | **v8.2, pure.** `tuneField`: the AI captain moves up to two fielders to a batter's weakness (leg slip, short cover, silly point) in the balanced and attacking presets. |
-| `src/umpiring/drs.js`, `src/umpiring/drsview.js` | **v8.5, DRS.** `drs.js` (pure): `trackLbw`, `umpireLbw` (the fallible on-field call), `trackEdge`, `umpireEdge`, `reviewResult`, `offerReview`, `aiReviews`, `edgeTrace`. `drsview.js`: the canvas panel (call, prompt, tracking or edge trace, verdict). The review flow (`beginReview`, `stepReview`, the `review` state) is in `src/main.js`. |
+| `src/umpiring/drs.js`, `src/umpiring/drsview.js` | **v8.5, DRS.** `drs.js` (pure): `trackLbw`, `umpireLbw` (the fallible on-field call), `trackEdge`, `umpireEdge`, `reviewResult`, `offerReview`, `aiReviews`, `edgeTrace`. `drsview.js`: the canvas panel (call, prompt, tracking or edge trace, verdict). The review flow (`beginReview`, `stepReview`, the `review` state) is in `src/game/play/review.js`. |
 | `src/menu/worldmap.js`, `src/menu/mapzoom.js` | **v8.5.** Map outlines and the zoom camera (pure), and the canvas overlay that flies from the country to the city when a ground is picked. |
 | `src/match/powerplay.js` | **v8.3, pure.** `powerplayOvers` (30% of the overs, min 1, none for one over), `inPowerplay`, `powerplayLeft`, `enforceCircle` (at most two fielders outside the 27.4 m circle; the rest come in to 26 m). |
 | `src/match/partnership.js` | **v8.3, pure.** `Partnership` (runs and legal balls between wickets, best stand, milestones at 50/100/150/200), `settleWindow` (0.96 to 1.04 on the hitting window), `partnershipLine`. |
 | `src/match/stats.js` | `MatchStats` (per-batter/bowler figures), `dismissalText`. Pure. |
 | `src/camera/cutscene.js` | `outroCamera(t, kind)` for the innings break, a win, a loss and a tie (v8.0.3); `introStage`, `INTRO_DURATION` (the cards' timing). `introCamera` (the old intro sweep) is no longer used by the game. Pure. |
-| `src/camera/flyover.js` | **v8.31, pure.** `flyoverCamera` (4.5 s past the landmark into the play view, always well inside the rope), `playView`, `landmarkTarget`, `INTRO_HOLD`, `SPLASH_START`. Glue in `main.js` (`beginIntro`, `stepCamera`, `press`) and `src/game/input/keys.js` (any key skips). |
+| `src/camera/flyover.js` | **v8.31, pure.** `flyoverCamera` (4.5 s past the landmark into the play view, always well inside the rope), `playView`, `landmarkTarget`, `INTRO_HOLD`, `SPLASH_START`. Glue in `src/game/` (`beginIntro`, `stepCamera`, `press`) and `src/game/input/keys.js` (any key skips). |
 | `src/stadium/venuesplash.js` | The venue name painted on the outfield during the intro. |
 | `src/scenery/landmarks.js`, `src/scenery/terrain.js`, `src/scenery/rural.js`, `src/scenery/cities.js` | **v8.30, visual only.** A signature landmark per ground, height-field scenery, country grounds, and five kinds of city skyline; used by `src/scenery/backdrop.js` and `src/stadium/stadium.js`. |
 | `src/game/hud/introfill.js` | **v8.31.** `fillIntroCards`: writes the intro's title, weather, openers, line-ups and venue card. |
@@ -137,6 +142,13 @@ v5 design decisions:
 
 #### Where the plan comes from
 The order below was built from several outside reviews on 2026-12-12 and confirmed by Sego. Every suggestion, what was checked in the code, and where each one went: `docs/reviews/2026-12-12-outside-reviews.md`. Read the matching part when you start an item.
+
+#### Untangling after the v8.32 split (not scheduled)
+Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
+1. Make variables that only one file uses (about 35 of 183) private to it.
+2. Group related fields by area (`S.replay`, `S.intro`, `S.camera`), one area at a time.
+3. Give each two-file variable one owner and a function for the other.
+4. Core match state (`state`, `match`, `cfg`) and the import cycles between files: only when a feature needs it.
 
 #### Next items (approved by Sego, 2026-12-14)
 **iOS scope (Sego, 2026-12-15):** playable in iPhone Safari (item 19) is enough for now; the Home Screen web app (v12) and native app (v13) are not wanted yet.
