@@ -7,7 +7,7 @@ The single current handoff. Keep it short and current: replace old state instead
 Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He works directly in this folder in VS Code. Repo `SwagatamSarkar/prime-time-cricket` (local folder `prime-time-cricket`). Read a file before you overwrite it, and do not delete anything he has not asked about.
 
 ## State (2026-12-16)
-- **v8.31.0 is merged to `main`** (PR #35, b642551, 2026-12-16): the opening flyover, the portrait title fix, a 2 s hold before the first run-up, and the v8.30 landmarks, rural grounds and city skylines. Detail in `CHANGELOG.md`.
+- **v8.31.0 is merged to `main`** (PR #35, b642551, 2026-12-16): the opening flyover, the portrait title fix, a 2 s hold before the first run-up, and the v8.30 landmarks, rural grounds and city skylines. Detail in `CHANGELOG.md`. The Pages deploy succeeded.
 - **Earlier:** v8.29.0 and the volume slider, card fix and ground profile (PR #34) are merged and deployed. The slider has not been heard by ear or hand-played.
 - **Repo:** older merged branches `feature/players` and `feature/volume-and-card` are still on the remote.
 - **iOS (Sego, 2026-12-15):** item 19 (playable in iPhone Safari) is enough for now.
@@ -26,7 +26,7 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - **Later 'broadcast' release** (not scheduled; Sego picked all four): delivery speed readout, replay package (roadmap 7, 9, 10), between-overs graphics (8), cable-cam on sixes (the camera is sim-affecting, so check what is logged).
 
 ## Next: start here
-**v8.32 is tech debt only (Sego, 2026-12-16):** folders, then the `main.js` split, on branch `feature/split-main`. Plan: `docs/plans/v8.32-split-main.md`; no code has moved yet. Start at step 1 of its Steps. Later, nothing scheduled: (a) more player work, body only; (b) the `?toon` outline decision.
+**v8.32 is tech debt only (Sego, 2026-12-16):** on branch `feature/split-main`. The folders, the move to `S` and the `main.js` split are committed and pushed; 625 tests and the build pass and the game loads. Left (`docs/plans/v8.32-split-main.md`): the browser gates on the new code, the new balance reference, docs and version, Sego's hand-play. Later, nothing scheduled: (a) more player work, body only; (b) the `?toon` outline decision.
 
 The split replaces the 2026-12-15 decision to stop it: the outside review puts it first, and the aim is maintainability. Browser checks run once, after all the code has moved. Untangling the shared state comes later.
 
