@@ -12,11 +12,12 @@ import { createTouchLayer } from './touchlayer.js';
 import { createPadLayer } from './padlayer.js';
 import { createPadNav } from './padnav.js';
 import { createPadLabels } from './padlabels.js';
+import { createPadSound } from './padsound.js';
 
 export function createKeys(ctx) {
   const { lat, sound, menu } = ctx; // objects main.js never reassigns
   let ignoreKu = null;
-  createPadNav(); createPadLabels(); createPadLayer(); // v9.2: Xbox pad, as key events
+  createPadSound(); createPadNav(); createPadLabels(); // the sound card first: it must see A before the focus ring takes it createPadLayer(); // v9.2: Xbox pad, as key events
   createTouchLayer(); // v8.36: Casual touch (phones only; it does nothing unless body.touch-only)
   window.addEventListener('keydown', (e) => {
     if (ignoreKu === e.key) { if (e.repeat) { e.preventDefault(); return; } ignoreKu = null; } // a key that was taken stays taken until it is let go (a replay has no key-up for it)

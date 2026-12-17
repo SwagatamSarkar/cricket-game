@@ -7,6 +7,7 @@
 - **Menus:** a D-pad focus ring (`src/game/input/padnav.js`, pure `src/core/padnav.js`) on the menu screens, ground picker, nets card, Controls, Pause and both result cards. A clicks, B closes the picker, bumpers switch tabs. Held directions repeat in menus.
 - **TV layout:** while a pad is in use (`body.pad-on`, set by the first press, cleared by a mouse move or key press) the screens are 1.2 times larger with 4% safe margins, and `<kbd>` hints name pad buttons (`padlabels.js`). Hints with no pad key (digits, O, K...) are hidden. Not done: key names inside prose or canvas text.
 - **Controls panel (H / View):** opens on an "Xbox pad" page in pad mode, listing every button and what has no pad key.
+- **Press A for sound:** a card at the bottom of the screen while a pad is in use and audio is not running (`padsound.js`). A calls `sound.init()`; if the browser still blocks sound the card says to click it or press a key. Whether a pad press counts as a user gesture is not known until the console test.
 - **No clipboard on Xbox:** Copy link, the save code box and Copy bug report are hidden while a pad is in use.
 - **Softer crowd bed (from Sego's phone notes):** it sounded like static. The bed is now darker (nothing above about 650 Hz), quieter and swells slowly. Event cheers unchanged. Heard by nobody yet.
 - **Not verified:** WebGL speed and audio unlock on an Xbox (a pad press may not unlock Web Audio); a real pad's button layout.

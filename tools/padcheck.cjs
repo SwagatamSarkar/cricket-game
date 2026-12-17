@@ -27,6 +27,9 @@ const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  '
   check(await page.evaluate(() => [...document.querySelectorAll('#menu kbd')].some((k) => k.textContent === 'A' && k.dataset.kbd === 'Space')), 'the Space hint reads A in pad mode');
   const hid = await page.evaluate(() => ['m-copylink', 'helpReport'].map((id) => { const e = document.getElementById(id); return e ? getComputedStyle(e).display : 'missing'; }));
   check(hid.every((d) => d === 'none'), 'share link and bug report are hidden on pad: ' + hid);
+  await page.waitForTimeout(700);
+  const snd = await page.evaluate(() => ({ shown: !document.getElementById('padsound').hidden, state: __cricket.sound?.ctx?.state ?? 'none' }));
+  check(snd.shown === (snd.state !== 'running'), 'the sound card shows exactly when audio is not running: ' + JSON.stringify(snd));
   if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/pad-home.png' });
   const before = await screen();
   await tap(0); // A

@@ -852,6 +852,8 @@
     body.pad-on #m-copylink, body.pad-on .srow.save, body.pad-on #helpReport { display: none !important; }
     #help .htabs .padtab { display: none; } body.pad-on #help .htabs .padtab { display: block; }
     body.pad-on #help .htabs button[data-tab="bat"], body.pad-on #help .htabs button[data-tab="bowl"], body.pad-on #help .htabs button[data-tab="more"] { opacity: 0.7; }
+    #padsound { position: fixed; left: 50%; bottom: calc(5vh + var(--sab)); transform: translateX(-50%); z-index: 300; padding: 12px 22px; border-radius: 14px; background: rgba(10,24,18,0.94); border: 1px solid var(--accent, #7be0a0); color: #fff; font: 700 18px system-ui, sans-serif; text-align: center; cursor: pointer; }
+    #padsound[hidden] { display: none; } #padsound span { display: block; font: 500 13px system-ui, sans-serif; opacity: 0.8; margin-top: 4px; } #padsound span:empty { display: none; }
 </style>
 </head>
 <body>
