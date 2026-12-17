@@ -39,6 +39,3 @@ Touch controls are on the way. Until then a phone can only look around the menus
 - **how smooth it was**: the frame rate if you can see it (press **L** with a keyboard), otherwise "smooth", "a bit choppy" or "slideshow", and **any lag** between a press and what happened;
 - whether the menus and buttons fit the screen, and whether anything is cut off by the notch or the bottom bar.
 
----
-*Maintainer's note (delete before sharing):*
-- [ ] **Measure the frame rate on one real phone** (press **L** on a Bluetooth keyboard) and write it in `PROJECT_STATE.md`. The Playwright pass (`tools/mobile.cjs`) cannot tell you touch feel, frame rate or memory.
