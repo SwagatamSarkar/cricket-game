@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&seed=7&notutorial`;
 const OUT = process.env.OUT || '.';
-const SIZES = [{ name: 'landscape', width: 844, height: 390 }, { name: 'portrait', width: 390, height: 844 }].filter((s) => !process.env.ONLY || s.name === process.env.ONLY);
+const SIZES = [{ name: 'landscape', width: 844, height: 390 }, { name: 'portrait', width: 390, height: 844 }].filter((s) => !process.env.ONLY || s.name === process.env.ONLY); // ONLY=touch runs just the v8.36 touch pass
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const problems = [];
 const note = (size, what) => { problems.push(`${size}: ${what}`); console.log('PROBLEM', size, what); };
@@ -46,7 +46,7 @@ async function run(browser, sz) {
   // the title
   await page.evaluate(() => window.__cricket.menu.go('splash')); await page.waitForTimeout(2500);
   await shot('title');
-  if (!(await page.locator('.sp-touch').isVisible())) note(sz.name, 'title: the touch note is not visible'); else if (!/coming soon/.test(await page.locator('.sp-touch').innerText())) note(sz.name, 'title: wrong touch note text');
+  if (!(await page.locator('.sp-touch').isVisible())) note(sz.name, 'title: the touch note is not visible'); else if (!/Casual/.test(await page.locator('.sp-touch').innerText())) note(sz.name, 'title: wrong touch note text');
   // a real touch scroll of the home screen must move it (a touch-action mistake would block it)
   await page.evaluate(() => window.__cricket.menu.go('home')); await page.waitForTimeout(400);
   const cdp = await ctx.newCDPSession(page);
@@ -113,9 +113,116 @@ async function run(browser, sz) {
   await ctx.close();
 }
 
+// v8.36: the touch pass. Real touches (CDP) at 844x390: taps, swipes, a held Defend, the pitch strip and the buttons, then the recorded log is
+// replayed in the page and must give the same fingerprint. Skipped with ONLY=portrait. Touch FEEL and frame rate are still a real phone's job.
+async function touchPass(browser) {
+  const name = 'touch';
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push('page error: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text() + (m.location().url || ''))) errors.push('console error: ' + m.text()); });
+  const shot = (n) => page.screenshot({ path: path.join(OUT, `touch-${n}.png`) });
+  const cdp = await ctx.newCDPSession(page);
+  const pt = (x, y, id = 1) => ({ x, y, id });
+  const touch = (type, pts = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  const wait = (ms) => page.waitForTimeout(ms);
+  const tap = async (x, y) => { await touch('touchStart', [pt(x, y)]); await wait(25); await touch('touchEnd'); };
+  const swipe = async (x, y, dx, dy) => { await touch('touchStart', [pt(x, y)]); await wait(15); await touch('touchMove', [pt(x + dx * 0.4, y + dy * 0.4)]); await wait(15); await touch('touchMove', [pt(x + dx, y + dy)]); await wait(15); await touch('touchEnd'); };
+  const centre = (sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+  const tapSel = async (sel) => { const [x, y] = await centre(sel); await tap(x, y); };
+  const step = (n) => page.evaluate((k) => window.__cricket.stepTicks(k), n);
+  const st = () => page.evaluate(() => window.__cricket.state);
+  const bodyHas = (c) => page.evaluate((k) => document.body.classList.contains(k), c);
+  const visible = (sel) => page.locator(sel).isVisible();
+  const fpMod = await import('file://' + path.resolve(__dirname, '..') + '/src/core/eventlog.js');
+  const bad = (what) => note(name, what);
+  const until = async (pred, what, n = 5, limit = 3000) => { for (let i = 0; i < limit; i++) { if (await page.evaluate(pred)) return true; await step(n); } bad(`timed out: ${what}`); return false; };
+  const fit = async (label, sels) => { const out = await page.evaluate((l) => l.flatMap((s) => [...document.querySelectorAll(s)].filter((e) => getComputedStyle(e).display !== 'none').map((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 ? `${s} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}` : null; }).filter(Boolean)), sels); for (const o of out) bad(`${label}: ${o} is off the 844x390 screen`); };
+  // fresh page, one match: returns the log
+  const playMatch = async (decision, body) => {
+    await page.goto(BASE); await page.waitForFunction(() => window.__cricket && window.__cricket.menu, null, { timeout: 120000 }); await wait(500);
+    if (!(await bodyHas('touch-only'))) bad('body.touch-only is not set on the emulated phone');
+    await page.evaluate((dec) => { const d = window.__cricket.dbg; d.paused = true; d.fx = false; d.toss = { userWins: true, decision: dec }; window.__cricket.start({ user: 'IND', opp: 'AUS', overs: 2, time: 'day', difficulty: 'medium', venue: 'london', weather: 'clear', camera: 'classic' }, { seed: 41 }); }, decision);
+    await until(() => ['toss', 'intro'].includes(window.__cricket.state), 'the toss', 5, 400);
+    await body();
+    return page.evaluate(() => window.__cricket.lastLog);
+  };
+  const toLive = async () => { // pass the toss and intro with the keyboard (the same Space a laptop uses)
+    for (let i = 0; i < 40 && !['bowling', 'runup', 'aim', 'pick'].includes(await st()); i++) { const s = await st(); if (s === 'toss' || s === 'intro') await page.keyboard.press(' '); await step(30); }
+  };
+
+  // ---- one full match: bat two overs by touch (tap, swipe right, swipe left, swipe up, a held Defend), then bowl two overs by touch (strip, pace, Release)
+  const countOf = (log, t) => (log.inputs || []).filter((e) => e[1] === 'tch' && e[2][0] === t).length;
+  const log = await playMatch('bat', async () => {
+    await toLive();
+    let swings = 0, releases = 0, shotsDone = {};
+    const seq = ['tap', 'right', 'left', 'up', 'defend', 'tap', 'upright', 'left'];
+    for (let guard = 0; guard < 6000; guard++) {
+      const s = await st();
+      if (await page.evaluate(() => window.__cricket.match && window.__cricket.match.isOver && window.__cricket.state === 'finished')) break;
+      if (s === 'pick' || s === 'toss' || s === 'intro' || s === 'finished') { await page.keyboard.press(' '); await step(20); continue; }
+      if (s === 'review') { await page.keyboard.press('r'); await step(10); continue; }
+      if (s === 'aim') {
+        await wait(160); // the layer syncs its buttons ten times a second
+        if (!shotsDone.aim) {
+          shotsDone.aim = true; await shot('bowl-aim');
+          for (const [sel, label] of [['#tRelease', 'Release'], ['#tStrip', 'pitch strip']]) if (!(await visible(sel))) bad(`bowl: the ${label} is not showing`);
+          if (!(await visible('#tPace')) && !(await visible('#tSpin'))) bad('bowl: no pace or spin button is showing');
+          for (const sel of ['#cue', '#hintkey', '#bowlpanel .bp-bar']) if (await visible(sel)) bad(`bowl: ${sel} still shows on a phone`);
+          await fit('bowl controls', ['#tRelease', '#tStrip', '#tPace', '#tSpin', '#bowlpanel', '#tCoach']);
+          const ph = await page.evaluate(() => document.getElementById('bowlpanel').getBoundingClientRect().height);
+          if (ph > 60) bad(`bowl: the release meter panel is ${Math.round(ph)} px tall`);
+          await tap(420, 200); await step(5); if ((await st()) !== 'aim') bad('bowl: a tap on the pitch view released the ball');
+        }
+        const [sx, sy] = await centre('#tStrip');
+        await tap(sx + ((releases * 37) % 60) - 30, sy + ((releases * 53) % 100) - 50); await step(2);
+        if (releases % 2 === 0) { if (await visible('#tPace')) await tapSel('#tPace'); else if (await visible('#tSpin')) await tapSel('#tSpin'); }
+        await step(3 + (releases * 7) % 40); if (releases === 1) await shot('bowl-set');
+        await tapSel('#tRelease'); releases++; await step(5);
+        if ((await st()) === 'aim') bad('bowl: Release did not bowl');
+        continue;
+      }
+      const live = await page.evaluate(() => ({ ok: window.__cricket.state === 'bowling' && !document.body.classList.contains('user-bowling') && window.__cricket.ball.z > -5.4 }));
+      if (s === 'bowling' && live.ok) {
+        await wait(0);
+        const g = seq[swings % seq.length]; swings++;
+        if (swings === 1) { await wait(160); await shot('bat-ready'); const v = { defend: await visible('#tDefend'), cue: await visible('#cue'), rel: await visible('#tRelease'), hint: await visible('#hintkey') }; if (!v.defend) bad('bat: the Defend button is not showing'); if (v.cue) bad('bat: the batting timing cue still covers the screen'); if (v.rel) bad('bat: the Release button shows while batting'); if (v.hint) bad('bat: the keyboard hint shows on a phone'); await fit('bat controls', ['#tDefend', '#tCoach']); }
+        if (g === 'tap') await tap(420, 250);
+        else if (g === 'right') await swipe(380, 250, 90, 10);
+        else if (g === 'left') await swipe(460, 250, -90, 10);
+        else if (g === 'up') await swipe(420, 280, 5, -90);
+        else if (g === 'upright') await swipe(380, 280, 70, -70);
+        else if (g === 'defend') { const [dx, dy] = await centre('#tDefend'); await touch('touchStart', [pt(dx, dy, 2)]); await wait(30); await touch('touchStart', [pt(dx, dy, 2), pt(420, 250, 1)]); await wait(120); await touch('touchEnd'); }
+        await step(30); continue;
+      }
+      await step(s === 'bowling' ? 3 : 15);
+    }
+    console.log('swings', swings, 'releases', releases);
+    if (swings < 6) bad(`bat: only ${swings} balls were swung at`);
+    if (releases < 3) bad(`bowl: only ${releases} balls were released`); // the chase can end early
+  });
+  await shot('end');
+  for (const t of ['down', 'up', 'tap', 'swipe', 'strip', 'btn']) if (!countOf(log, t)) bad(`log: no '${t}' touch entries`);
+  console.log('log touch entries:', ['down', 'up', 'tap', 'swipe', 'strip', 'btn'].map((t) => `${t} ${countOf(log, t)}`).join(', '), '· balls', log.balls.length, '· inputs', log.inputs.length, '· result', log.result && log.result.text);
+  { const i = (log.inputs || []).findIndex((e) => e[1] === 'pd'); if (i >= 0) { console.log('first pd at input', i, 'of', log.inputs.length, JSON.stringify(log.inputs.slice(Math.max(0, i - 3), i + 3))); bad('log: a plain pointer press was logged, so a touch took the old swing path'); } }
+  await replayCheck(page, log, fpMod, 'touch match', bad, wait);
+  if (errors.length) for (const e of errors.slice(0, 5)) bad(e);
+  await ctx.close();
+}
+// Replay a recorded touch log in the page; the per-ball records and result must give the same fingerprint, as for the keyboard.
+async function replayCheck(page, log, fpMod, label, bad, wait) {
+  const want = fpMod.fingerprint(log);
+  const got = await page.evaluate(async (l) => { const c = window.__cricket, d = c.dbg; d.noRender = true; d.stepsPerTick = 60; d.paused = false; const r = c.startReplay(l); const t0 = Date.now(); while (Date.now() - t0 < 120000 && !c.replayDone) await new Promise((x) => setTimeout(x, 200)); return { r, done: c.replayDone ? { fp: c.replayDone.fingerprint, ticks: c.replayDone.ticks } : null }; }, log);
+  if (!got.done) { bad(`${label}: the replay did not finish ${JSON.stringify(got.r)}`); return; }
+  console.log(`${label} replay: ${got.done.fp === want ? 'same' : 'DIFFERENT'} fingerprint (${want}), ticks ${got.done.ticks} v ${log.ticks}${got.done.ticks === log.ticks ? '' : ' (the live match renders and the replay does not; the fingerprint is the gate)'}`);
+  if (got.done.fp !== want) bad(`${label}: the replayed touch match differs from the live one`);
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   for (const sz of SIZES) { try { await run(browser, sz); } catch (e) { note(sz.name, 'crashed: ' + e.message.split('\n')[0]); } }
+  if (!process.env.ONLY || process.env.ONLY === 'touch') { try { await touchPass(browser); } catch (e) { note('touch', 'crashed: ' + e.message.split('\n')[0]); } }
   await browser.close();
   console.log(problems.length ? `${problems.length} problem(s)` : 'PASS: nothing threw, the rotate card and touch note behave, the checked panels fit');
   process.exit(problems.length ? 1 : 0);

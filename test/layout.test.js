@@ -21,5 +21,5 @@ test('touch-only needs a coarse pointer and no fine one', () => {
   assert.equal(touchOnly({ coarse: true, anyFine: true, maxTouchPoints: 5 }), false);
   assert.equal(touchOnly({ coarse: false, anyFine: true, maxTouchPoints: 0 }), false);
   assert.equal(touchOnly({}), false);
-  assert.match(TOUCH_SOON, /coming soon/);
+  assert.match(TOUCH_SOON, /Casual/);
 });

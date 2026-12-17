@@ -13,7 +13,7 @@ export function syncLayout() {
     document.body.classList.toggle('rotate-needed', need);
     if (need) { for (const k of Object.keys(keys)) keys[k] = false; } else S.last = performance.now();
   }
-  const only = touchOnly({ coarse, anyFine: fine, maxTouchPoints: navigator.maxTouchPoints });
+  const only = /[?&]touch\b/.test(location.search) || touchOnly({ coarse, anyFine: fine, maxTouchPoints: navigator.maxTouchPoints }); // v8.36: ?touch forces it, for desktop testing
   if (only !== document.body.classList.contains('touch-only')) document.body.classList.toggle('touch-only', only);
 }
 export function startLayoutWatch() {

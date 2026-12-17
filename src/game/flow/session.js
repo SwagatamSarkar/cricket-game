@@ -33,7 +33,7 @@ export function beginRun(mode, c, extra = {}) {
   const seed = extra.seed != null ? extra.seed : sp != null && !S.urlSeedUsed ? (S.urlSeedUsed = true, toSeed(sp)) : randomSeed();
   seedRandom(seed);
   S.botRand = forkRng(seed, 'bot');
-  S.simTick = 0; S.simTimers = []; S.acc = 0;
+  S.simTick = 0; S.simTimers = []; S.acc = 0; S.touchDefend = false;
   for (const k of Object.keys(keyRel)) delete keyRel[k]; // release times are sim time, which has just restarted
   const r = rand(); // exactly one draw whether or not the venue is 'random', so a replay stays in step
   const cfgOut = { ...c, user: currentTeamId(c.user), opp: currentTeamId(c.opp), venue: resolveVenue(normalizeVenue(c.venue), () => r) };

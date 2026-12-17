@@ -17,4 +17,4 @@ export function rotateNeeded({ w, h, touch, inMenu }) {
  */
 export const touchOnly = ({ coarse, anyFine, maxTouchPoints }) => !!coarse && !anyFine && (maxTouchPoints ?? 1) > 0;
 
-export const TOUCH_SOON = 'Touch controls are coming soon';
+export const TOUCH_SOON = 'Phone play is Casual: tap to swing, swipe to aim'; // v8.36: the name is kept; the note no longer says "coming soon"

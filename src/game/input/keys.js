@@ -8,10 +8,12 @@ import { $ } from '../hud/hud.js';
 import { actionOf, slotOf, heldKeyOf, lineStep } from '../../core/input.js';
 import { stepIntent } from '../../batting/intent.js';
 import { nextCamera, mirrorsKeys } from '../../camera/broadcast.js';
+import { createTouchLayer } from './touchlayer.js';
 
 export function createKeys(ctx) {
   const { lat, sound, menu } = ctx; // objects main.js never reassigns
   let ignoreKu = null;
+  createTouchLayer(); // v8.36: Casual touch (phones only; it does nothing unless body.touch-only)
   window.addEventListener('keydown', (e) => {
     if (ignoreKu === e.key) { if (e.repeat) { e.preventDefault(); return; } ignoreKu = null; } // a key that was taken stays taken until it is let go (a replay has no key-up for it)
     const a = actionOf(e.key), k = e.key.toLowerCase(); // v8.24: `a` is what the key asks for (src/core/input.js); `k` only goes to the tables that keep their own keys (drsKey)

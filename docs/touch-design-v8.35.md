@@ -102,3 +102,11 @@ See the HTML file. Common rules, from the v8.34 phone pass:
 4. Touch layer: Defend, pace, spin, Release, pitch strip, coach text; hide keyboard chrome.
 5. Layout fixes from section 5 for the three 390px leftovers.
 6. Phone pass (`tools/mobile.cjs`) extended to tap and swipe; then Sego's hand-play on an iPhone.
+
+## v8.36 as built (changes from this design)
+
+- **Loft is an upward swipe**, not a swipe past 90 px: a swipe commits at the 24 px dead zone, so its length is not known in time. Up (30 degrees or more above horizontal) lofts; up and sideways is a lofted shot to that side.
+- **Tap on the pads** drives (`classifyShot` flicks only with the leg-side aim); swipe left to flick. `TAP_ASSIST` in `touchshot.js` is the one-row fix, off.
+- **Batting cue hidden on phones** (the ball marker is the cue); the bowling panel keeps only its release meter, placed left of the strip.
+- **Phone zoom** (`PHONE_ZOOM`, `?pzoom=`): a tighter picture on phones, added after hand-play said the players looked small. Landscape stays; portrait was considered and rejected (the fixed 72 degree horizontal view would make players about half the size).
+- Not built: Advance, left-handed layout, Easy window default, back-dating, and the three 390 px layout fixes of section 5.

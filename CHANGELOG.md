@@ -1,5 +1,32 @@
 # Changelog
 
+## v8.36.0: Casual touch controls (2026-12-17)
+Phones can now play a match: **Casual**, landscape only. Built from `docs/touch-design-v8.35.md`. **Sim-neutral for the keyboard:** the keyboard path is unchanged and all 15 fingerprints are identical (no touch entry appears in them).
+
+### Batting
+- **Tap** the pitch view to swing (the game picks the shot from the ball). **Swipe left or right** to aim (the same as A and D; the Broadcast camera mirror applies, because touch goes through `heldKeyOf`). **Swipe up**, alone or with a side, to loft (the same as W). **Hold Defend** (bottom left) and tap to defend (the same as S). Advance is not in Casual.
+- A swipe commits the moment it leaves a 24 px dead zone; a tap commits on lift or after 70 ms of hold. The judged swing instant is the recognition instant (not back-dated); the log holds the touch-down tick as well, so the question can be answered from phone playtests.
+- **Change from the design:** loft is an upward swipe, not "a swipe longer than 90 px". A swipe commits at 24 px, when its length is not yet known, so length cannot decide loft. The design said to drop loft if it confused people; hand-play decides.
+- A plain tap on a ball on the pads drives it (the design said flick: `classifyShot` flicks only with the leg-side aim). Swipe left to flick. A one-row assist exists (`TAP_ASSIST`, off).
+
+### Bowling
+- A **pitch strip** (tap for line and length together, drag to fine-tune), one **Pace** button (slow, medium, fast; spinners get a **Spin** button instead) and a big **Release** button. A tap on the pitch view while bowling does nothing. Every control steps the same `aimStep` values as the keys.
+
+### Screen space
+- On a phone the **batting timing cue is hidden** (the ball marker is the cue) and the **bowling panel shrinks to its slim release meter**. The keyboard hints and key caps are hidden, the batting timing text is hidden, and the verdict text moves under the scoreboard. A one-time coach line shows on the first batting ball and the first bowling ball.
+- **Tighter camera on phones** (`PHONE_ZOOM` 0.75, about a third larger players; `?pzoom=0.5..1` to retune). A draw-time change of the field of view only: no sim, no camera position, no log. The ball-by-ball replay does not use it yet.
+- The title note now says "Phone play is Casual".
+
+### Logging
+- New log kind **`tch`**: `[type, x, y, dx, dy, ms]` with type `down | up | tap | swipe | strip | btn` (layout in `src/core/touch.js`). Replay runs the committed ones (`tap`, `swipe`, `strip`, `btn`) through the same function as the live touch (`applyTouch`); raw `down` and `up` are analysis only. `MAX_INPUTS` is 30000 (was 20000). The bug report gains a "Touch:" line (count and the last committed entries) only when a run has touch entries.
+
+### Code
+- Pure and tested: `src/batting/touchshot.js` (flags from a gesture), `src/batting/gesture.js` (the recogniser), `src/core/touch.js` (entries, strip cell, pace cycle, summary). Game side: `src/game/input/touchact.js` (what a committed touch does, shared by live and replay) and `touchlayer.js` (pointers, buttons, strip, coach; started from `createKeys`). `?touch` forces touch mode on a desktop, for testing. `main.js` is unchanged.
+- `tools/mobile.cjs` now also plays a whole match with real touches (taps, swipes, a held Defend, the strip, the buttons, a stray tap) and replays it; the replay's fingerprint must equal the live one (`ONLY=touch` runs just that).
+
+### Not done (by decision)
+- Advance (stepping out) in Casual, a left-handed thumb layout, the Easy timing window on phones, back-dating the swing: all wait for phone playtests. The three 390 px layout leftovers of v8.34 (innings and new-batter cards over the scoreboard, the wagon card over the result card, the result card and nets panel scrolling) were **not** changed; the touch layer moved only the timing text. Nothing was measured on a real phone.
+
 ## v8.34.0: playtest-ready (2026-12-17)
 A release to make the game ready to hand to friends and family (mostly on phones) and to make their feedback usable. **Sim-neutral:** no gameplay change; all 15 fingerprints identical.
 

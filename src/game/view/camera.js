@@ -16,7 +16,7 @@ import { endIntro } from '../flow/matchflow.js';
 import { showScorecard } from '../flow/results.js';
 import { menuOrbit } from '../../menu/matchday.js';
 import { drawScene, followShadow, menuReduced, updateCrowd } from './environment.js';
-import { AIM_LOOK, fovForAspect, hitCameraTarget } from '../../camera/framing.js';
+import { AIM_LOOK, fovForAspect, hitCameraTarget, phoneZoom } from '../../camera/framing.js';
 import { updateCue } from '../play/ballplay.js';
 import { captureBall } from './replaycontrol.js';
 
@@ -218,11 +218,11 @@ export function renderFrame(now, dt, rawDt, fo, doRender) {
     // camera shake and punch ride on top of the camera for this frame only, so they never feed back into its easing
     const sx = fo ? fo.shake[0] : 0, sy = fo ? fo.shake[1] : 0, zoom = fo ? fo.zoom : 0;
     if (sx || sy) { camera.position.x += sx; camera.position.y += sy; }
-    const fov0 = camera.fov;
-    if (zoom > 0) { camera.fov = fov0 - zoom; camera.updateProjectionMatrix(); }
+    const fov0 = camera.fov, pz = document.body.classList.contains('touch-only') ? (S.phoneZoom ??= phoneZoom(location.search)) : 1; // v8.36: phones draw a tighter picture (visual only)
+    if (zoom > 0 || pz !== 1) { camera.fov = fov0 * pz - zoom; camera.updateProjectionMatrix(); }
     followShadow();
     drawScene();
-    if (zoom > 0) { camera.fov = fov0; camera.updateProjectionMatrix(); }
+    if (zoom > 0 || pz !== 1) { camera.fov = fov0; camera.updateProjectionMatrix(); }
     if (sx || sy) { camera.position.x -= sx; camera.position.y -= sy; }
   }
   if (!dbg.noRender && doRender) {

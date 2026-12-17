@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.34.0 "playtest-ready" (see `CHANGELOG.md`; on `feature/playtest-ready` until its PR is merged). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.36.0 "Casual touch controls" (see `CHANGELOG.md`; on `feature/touch-controls-v8.36` until its PR is merged; v8.35 was the design spike, docs only). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-17. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -47,6 +47,7 @@
 | `src/core/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; code changes `S.state` only through `setState` (`src/game/flow/session.js`). |
 | `src/core/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). **v8.34:** `deviceLines` adds frame time (average and p99), quality tier and whether it changed, pixel ratio, screen and window size, touch and gamepad; the user agent was already there. Old reports still read. `tools/replay-report.cjs` plays one back. |
 | `src/core/esc.js`, `src/core/layout.js`, `src/game/view/layout.js` | **v8.34.** `esc` is the one HTML escape (all five characters; every page-writing file uses it). `layout.js` (pure): `rotateNeeded` (touch, upright, in play), `touchOnly`. The view file reads the window and pointer, shows the rotate card, and `tick` waits while it shows. |
+| `src/batting/touchshot.js`, `src/batting/gesture.js`, `src/core/touch.js`, `src/game/input/touchact.js`, `src/game/input/touchlayer.js` | **v8.36.** Casual touch. Pure: `touchFlags` (a gesture to aim, loft, defend; never picks the shot), the `Recogniser` (24 px dead zone, 70 ms hold, swipe direction and upward loft), the `tch` entry layout, strip cell and pace cycle. Game side: `applyTouch` (shared by live touch and replay, goes through `press()`, `aimStep()` and the held keys with the Broadcast mirror) and the DOM layer (pitch swipe surface, Defend, Pace or Spin, strip, Release, coach). `PHONE_ZOOM` and `phoneZoom()` are in `src/camera/framing.js` (draw-time only). |
 | `src/match/boundaryrate.js` | **v8.34, pure.** Sego's boundary rate: `countBall` (legal balls he batted in real matches, leaving out sims, nets, challenges and replays), `boundaryRate`, `rateText`. The record keeps `faced` and `bounds`; the home record panel shows the rate. |
 | `src/render/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
 | `src/batting/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
@@ -161,7 +162,7 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 
 1. **v8.34 "playtest-ready" (this release; sim-neutral, all 15 fingerprints identical):** richer bug report, phone and Xbox start tier, one `esc()`, phone basics (viewport, gestures, safe areas, rotate card, short-screen layout, one Nets card on the home screen), Sego's boundary rate (item 3), and `docs/PLAYTEST.md` (item 24).
 2. **v8.35 touch design spike:** a short design doc and a layout at 844x390 and 390x844; no sim changes. The only phone mode for the rollout is **Casual**: tap to swing, swipe direction to aim, the game picks the shot from the ball and the swipe, timing still sets quality; phone bowling is simplified (tap line and length, one pace choice, one release tap). Full controls on phones come later.
-3. **v8.36 Casual touch controls (item 19):** match, bowling, menus, toss, tournaments and nets playable on a phone. Every touch input is logged, so replays and bug reports match.
+3. **v8.36 Casual touch controls (item 19; built, awaiting Sego's phone hand-play):** batting by tap and swipe, bowling by strip, pace and Release, every touch input logged (`tch`), a tighter phone camera. Open for the next release from his notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, the tap-on-pads assist, the phone zoom value.
 4. **Share links (item 27),** validated against the registries, so a friend opens one link on a phone. (Daily seed, item 26, rides with it.)
 5. **A playtest wave,** on phones first, then laptops.
 6. **Gamepad and controller-navigable menus (Xbox),** then the "broadcast" release, decided by the feedback.
@@ -188,7 +189,7 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 | 15 | Highlights reel | 1.25 | 10 | Plays the key balls after a match |
 | 16 | Signature buildings for about 10 grounds (**later**) | 1.25 | 13 | Sego recognises them |
 | 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
-| 19 | Casual touch controls for phones (v8.35 design spike, then v8.36; the minimal part of v11) | 1.75 | | A full match, bowling, menus, toss, tournaments and nets on a real phone in landscape; every touch input logged; HUD and menus fit at 844 by 390 |
+| 19 | Casual touch controls for phones (**built v8.36**, awaiting phone hand-play; the 390 px layout fixes are still open; the minimal part of v11) | 1.75 | | A full match, bowling, menus, toss, tournaments and nets on a real phone in landscape; every touch input logged; HUD and menus fit at 844 by 390 |
 | 20 | Hard balance | 2 | 2, 3, 14 | Better timing and bowling clearly pay |
 | 21 | Tournament (championship mode, below) (**built v8.33**: World Cup and all six franchise leagues, standings, saved; awards, player stats and a World Cup Qualifier are not built) | 2 | | A season finishes and is saved |
 | 22 | High quality tier (**later**) | 3 | | Looks different from Standard and holds 60 fps |
