@@ -6,7 +6,7 @@ import { padOn } from './padlayer.js';
 
 export function createPadLabels() {
   const apply = (on) => {
-    document.querySelectorAll('kbd').forEach((k) => {
+    document.querySelectorAll('kbd:not(.pk)').forEach((k) => {
       if (on) {
         if (!('kbd' in k.dataset)) k.dataset.kbd = k.textContent;
         const p = padLabel(k.dataset.kbd);

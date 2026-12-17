@@ -1,5 +1,16 @@
 # Changelog
 
+## v9.2.0: Xbox pad (2026-12-17)
+**Sim-neutral: pad presses are real key events, so they are logged as `kd`/`ku` and replay like keys.** 726 tests; `node tools/padcheck.cjs` drives a fake pad through the menu, pause and help. **Not yet tried on a real pad or an Xbox.**
+
+- **Pad map:** the Gamepad API ("standard" mapping) is polled each frame (`src/game/input/padlayer.js`, pure map in `src/core/pad.js`). A confirms, B backs out, X is Review, Y is Field, bumpers are Q and E, triggers are Z and X, View is Controls, Menu is Pause, stick clicks are Shift and Camera; the D-pad and left stick are the arrows. Same controls as the keyboard.
+- **Menus:** a D-pad focus ring (`src/game/input/padnav.js`, pure `src/core/padnav.js`) on the menu screens, ground picker, nets card, Controls, Pause and both result cards. A clicks, B closes the picker, bumpers switch tabs. Held directions repeat in menus.
+- **TV layout:** while a pad is in use (`body.pad-on`, set by the first press, cleared by a mouse move or key press) the screens are 1.2 times larger with 4% safe margins, and `<kbd>` hints name pad buttons (`padlabels.js`). Hints with no pad key (digits, O, K...) are hidden. Not done: key names inside prose or canvas text.
+- **Controls panel (H / View):** opens on an "Xbox pad" page in pad mode, listing every button and what has no pad key.
+- **No clipboard on Xbox:** Copy link, the save code box and Copy bug report are hidden while a pad is in use.
+- **Softer crowd bed (from Sego's phone notes):** it sounded like static. The bed is now darker (nothing above about 650 Hz), quieter and swells slowly. Event cheers unchanged. Heard by nobody yet.
+- **Not verified:** WebGL speed and audio unlock on an Xbox (a pad press may not unlock Web Audio); a real pad's button layout.
+
 ## v9.1.0: Touch polish (2026-12-17)
 **Layout only: the sim is untouched** (718 tests; the emulated phone pass passes and its touch replay matches). **Not yet seen on a real phone.** The daily match changes today because its seed includes the build number.
 

@@ -25,6 +25,8 @@ const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  '
   await tap(15); await tap(13);
   const f2 = await focus(); check(!!f2, 'the ring moves: ' + f2);
   check(await page.evaluate(() => [...document.querySelectorAll('#menu kbd')].some((k) => k.textContent === 'A' && k.dataset.kbd === 'Space')), 'the Space hint reads A in pad mode');
+  const hid = await page.evaluate(() => ['m-copylink', 'helpReport'].map((id) => { const e = document.getElementById(id); return e ? getComputedStyle(e).display : 'missing'; }));
+  check(hid.every((d) => d === 'none'), 'share link and bug report are hidden on pad: ' + hid);
   if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/pad-home.png' });
   const before = await screen();
   await tap(0); // A
@@ -40,9 +42,14 @@ const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  '
   await page.evaluate(() => { const c = window.__cricket; c.dbg.skipIntro = true; c.dbg.toss = { userWins: true, decision: 'bat' }; });
   await page.mouse.move(10, 10);
   await tap(15); await tap(0); // Play match is the first stop; A clicks it
+  let tossSeen = false;
   for (let i = 0; i < 60; i++) { // get into play: A skips the toss card and the intro, ticks are stepped by hand
     const st = await page.evaluate(() => { window.__cricket.stepTicks(30); return window.__cricket.state; });
     if (st === 'runup' || st === 'bowling') break;
+    if (st === 'toss' && !tossSeen) { // the toss card: the ring must land on a call button
+      await tap(15); tossSeen = await page.evaluate(() => !!document.querySelector('#toss .pad-focus'));
+      if (tossSeen) { check(true, 'the ring works on the toss card'); await tap(0); continue; }
+    }
     if (st === 'toss' || st === 'intro') await tap(0);
   }
   console.log('state', await page.evaluate(() => window.__cricket.state));
@@ -56,6 +63,7 @@ const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  '
   // the controls panel: View opens it, the ring works in it, B closes it
   await tap(8); await page.waitForTimeout(300);
   check(await page.evaluate(() => document.getElementById('help').classList.contains('open')), 'View opens the controls panel');
+  check(await page.evaluate(() => document.querySelector('#help .pane.on').dataset.pane === 'pad' && document.querySelector('#help .pane.on kbd.pk').textContent === 'A'), 'the controls panel opens on the Xbox pad page');
   await tap(15);
   check(await page.evaluate(() => !!document.querySelector('#help .pad-focus')), 'the ring is in the controls panel: ' + await focus());
   await tap(1); await page.waitForTimeout(300);

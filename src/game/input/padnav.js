@@ -10,9 +10,9 @@ const BASE = 'button, select, input, [role="button"]:not([tabindex="-1"]), [tabi
 
 export function createPadNav() {
   let cur = null;
-  // the topmost screen the ring works on: the picker, nets card, help, pause, the result cards, then the menu. The how-to-play
+  // the topmost screen the ring works on: the picker, nets card, help, pause, the result cards, the toss, then the menu. The how-to-play
   // cards (#tut) are left alone: A, B and the D-pad already step, skip and go back there.
-  const LAYERS = ['#vp.open', '#netspick.open', '#help.open', '#pause.open', '#overlay.show', '#result.show'];
+  const LAYERS = ['#vp.open', '#netspick.open', '#help.open', '#pause.open', '#overlay.show', '#result.show', '#toss.show'];
   const root = () => {
     if (document.querySelector('#tut.open')) return null;
     for (const q of LAYERS) { const el = document.querySelector(q); if (el) return el; }

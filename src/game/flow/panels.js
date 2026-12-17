@@ -35,7 +35,8 @@ export function setHelp(on) {
   if (on) { syncHelpMarker(); $('helpReportNote').textContent = 'Something wrong? Press this while it is on screen.'; $('helpReportText').hidden = true; }
   $('help').classList.toggle('open', on);
   // open on the tab that matches what you are doing: nets, bowling, or batting
-  if (on) helpTab(S.state === 'menu' ? 'bat' : S.practiceOn ? (S.practiceMode === 'bowl' ? 'bowl' : 'bat') : S.state === 'aim' || S.state === 'pick' || !S.userBatting ? 'bowl' : 'bat');
+  if (on && document.body.classList.contains('pad-on')) helpTab('pad'); // v9.2: on an Xbox the panel opens on the pad page
+  else if (on) helpTab(S.state === 'menu' ? 'bat' : S.practiceOn ? (S.practiceMode === 'bowl' ? 'bowl' : 'bat') : S.state === 'aim' || S.state === 'pick' || !S.userBatting ? 'bowl' : 'bat');
 }
 export function toggleHelp() { setHelp(!S.helpOpen); }
 export function syncHelpMarker() { document.querySelectorAll('#helpMarker button').forEach((b) => { const on = b.dataset.v === helpMarkerNow(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }

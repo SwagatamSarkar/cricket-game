@@ -1,6 +1,6 @@
-# Prime Time Cricket v9.1.0
+# Prime Time Cricket v9.2.0
 
-**Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard, or Casual touch controls on a phone held sideways: tap to swing, swipe to aim)
+**Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard, an Xbox controller in Edge, or Casual touch controls on a phone held sideways: tap to swing, swipe to aim)
 
 **T20-style cricket in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite) with a full match against an AI that learns how you score. Nothing to install, no account, nothing sent anywhere. All players are fictional.
 
