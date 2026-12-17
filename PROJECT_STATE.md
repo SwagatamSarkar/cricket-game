@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v9.0.0 "Share links, daily match, phone follow-ups" (see `CHANGELOG.md`; the next release is v9.1.0 touch polish). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v9.1.0 "Touch polish" (see `CHANGELOG.md`; the next release is v9.2.0 Xbox gamepad and controller menus). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-17. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -167,7 +167,7 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 3. **v8.36 Casual touch controls (item 19; built, awaiting Sego's phone hand-play):** batting by tap and swipe, bowling by strip, pace and Release, every touch input logged (`tch`), a tighter phone camera. Open for the next release from his notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, the tap-on-pads assist, the phone zoom value.
 4. **v8.37 broadcast cosmetics (this release; display only, sim-neutral; the last v8.x):** Manhattan and worm charts (an "Overs" tab beside the wagon wheel in the result card and pause panel; a small worm on the between-overs card), a pressure bar on the striker's card, reduced-motion handling for the over card. The km/h readout already existed (top pill at release and bounce) and is unchanged.
 5. **v9.0 "share" (built 2026-12-17; desktop hand-played, phone not):** share links and the daily match (`src/modes/share.js`), the replay phone zoom, `TAP_ASSIST` on, and the first phone-note fixes (Menu, Pause, Stance, Field, Full screen, Defend latch, Review button, device-specific hints).
-6. **v9.1 touch polish,** from his phone notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, `PHONE_ZOOM`, a Next challenge button on the touch result card, a Full button in the menus, and whatever his phone play of v9.0 finds.
+6. **v9.1 touch polish (built 2026-12-17, layout parts only; phone not hand-played),** from his phone notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, `PHONE_ZOOM`, a Next challenge button on the touch result card, a Full button in the menus, and whatever his phone play of v9.0 finds.
 7. **v9.2 gamepad and controller-navigable menus (Xbox; Sego, 2026-12-17),** TV layout and button prompts.
 8. **v9.3 playtest wave,** on phones first, then laptops; fixes from it; then the "broadcast" release, decided by the feedback. Later items stay parked.
 

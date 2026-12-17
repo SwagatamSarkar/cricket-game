@@ -1,5 +1,16 @@
 # Changelog
 
+## v9.1.0: Touch polish (2026-12-17)
+**Layout only: the sim is untouched** (718 tests; the emulated phone pass passes and its touch replay matches). **Not yet seen on a real phone.** The daily match changes today because its seed includes the build number.
+
+- **Result card on phones:** two tabs, Summary and Details (wagon wheel, pitch map, overs, scorecards), so it fits 390 px without scrolling.
+- **Nets on phones:** batting nets in three pages (Pace, Line, Length; Type and Hints; Shot) with a More button.
+- **Cards clear of the scoreboard:** the innings title card, over card and Get ready card sit lower and show one at a time; the live wagon card hides while the result card shows; the coach line wraps into the centre gap; the New batter strip clears the Stance button.
+- **Phone buttons:** a Full pill in the menu header (where fullscreen exists); the version, Day and Sound pills are hidden during phone play (they sat under Menu, Pause and Full). The Next challenge button already worked; its hint now says "Tap Next challenge to go on."
+- **Desktop is best:** the phone title note and `docs/PLAYTEST.md` say the game plays best in a desktop browser with a keyboard.
+- **Not built (sim-touching, later):** Advance for spin, left-handed layout, Easy window on phones, back-dating the swing, `PHONE_ZOOM` tuning.
+- **Roadmap:** Xbox (gamepad and controller menus) is v9.2; the playtest wave is v9.3.
+
 ## v9.0.0: Share links, daily match, phone follow-ups (2026-12-17)
 **Sim-neutral for the keyboard: all 15 fingerprints identical.** 718 tests. Touch input changed in one place (the tap assist, below); a touch match and its replay reach the same fingerprint. **Not hand-played on a real phone** (Sego tried desktop only).
 
