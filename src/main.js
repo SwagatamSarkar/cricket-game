@@ -210,7 +210,7 @@ hud.btnMute.addEventListener('click', toggleMute);
 hud.btnTime.addEventListener('click', cycleTime);
 $('btn-again').addEventListener('click', () => { sound.ui(true); if (S.challenge) retryChallenge(); else startSecondInnings(); });
 $('btn-next').addEventListener('click', () => { sound.ui(true); playNextChallenge(); });
-for (const [id, mode] of [['simOver', 'over'], ['simInn', 'innings']]) $(id).addEventListener('click', (e) => { e.currentTarget.blur(); sound.ui(); requestSim(mode); }); // blur: Space must not press it again
+for (const [id, mode] of [['simOver', 'over'], ['simFive', 'five'], ['simTen', 'ten'], ['simInn', 'innings']]) $(id).addEventListener('click', (e) => { e.currentTarget.blur(); sound.ui(); requestSim(mode); }); // blur: Space must not press it again
 $('btn-teams').addEventListener('click', () => { sound.ui(); goMenu(); });
 $('btn-rematch').addEventListener('click', () => { sound.ui(true); rematch(); });
 $('btn-teams2').addEventListener('click', () => { sound.ui(); goMenu(); });

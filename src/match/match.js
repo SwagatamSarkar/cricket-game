@@ -19,7 +19,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // fieldAdapt    : how strongly the AI re-sets its field to where the user scores, 0..1
 export const DIFFICULTIES = {
   easy:   { id: 'easy',   label: 'Easy',   aiTimingSigma: 0.42, aiAggression: 0.35, bowlError: 0.6,  userWindow: 1.2,  fieldSkill: 0.85, fieldAdapt: 0,    aiPower: 1.02 },
-  medium: { id: 'medium', label: 'Medium', aiTimingSigma: 0.30, aiAggression: 0.5,  bowlError: 1.0,  userWindow: 1.0,  fieldSkill: 1.0,  fieldAdapt: 0.35, aiPower: 0.96 },
+  medium: { id: 'medium', label: 'Medium', aiTimingSigma: 0.30, aiAggression: 0.5,  bowlError: 1.0,  userWindow: 1.0,  fieldSkill: 1.0,  fieldAdapt: 0.55, aiPower: 0.96 },
   hard:   { id: 'hard',   label: 'Hard',   aiTimingSigma: 0.21, aiAggression: 0.62, bowlError: 1.25, userWindow: 0.88, fieldSkill: 1.1,  fieldAdapt: 0.8,  aiPower: 0.88 },
 };
 export const DIFFICULTY_IDS = ['easy', 'medium', 'hard'];

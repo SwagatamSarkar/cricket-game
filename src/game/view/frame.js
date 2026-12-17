@@ -80,7 +80,7 @@ export function stepBowler(dt) {
   if (S.state === 'menu' || S.state === 'toss') bowler.position.set(0, -60, 0); // bowler is off stage while choosing teams
   else if (bp) bowler.position.lerpVectors(bowlerStart, BOWLER_RELEASE, bowlerAnim.rootP(bp.p ?? 1, S.bowlerKind));
   bowlerAnim.update(dt, { kind: S.bowlerKind, ...(bp || (S.state === 'runup' || S.state === 'menu' || S.state === 'intro' || S.state === 'aim' || S.state === 'pick' || S.state === 'toss'
-    ? { state: 'runup', p: runP, idle: S.state === 'runup' && S.ritualLeft > 0 }
+    ? { state: 'runup', p: runP, idle: S.state !== 'runup' || S.ritualLeft > 0 } // v8.33: at his mark (not jogging on the spot) in the intro and while you pick or aim
     : { state: 'after', tAfter: S.releaseT, take: S.cover && S.cover.bowler ? S.cover.take : 0 })) });
 }
 // tick phase: bots, sim, AI swing, batters, keeper, fielders and umpire; returns whether the ball is in play

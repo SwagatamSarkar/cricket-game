@@ -23,7 +23,7 @@ Other commands:
 1. Pick a league (International, or Indian, Australian, English, Caribbean, South African or New Zealand T20), your team, an opponent, overs (2/5/10/20), difficulty (Easy/Medium/Hard) and time of day (**Change setup**). Your record is shown on the home screen.
    **Ball marker** (On by default; also switched in the H panel during play) shows where the ball will bounce when you bat, and your target and spread when you bowl. **Motion: Reduced** halves camera shake and flashes.
 2. Press **Play match** or Space. **Toss:** call heads (**1**) or tails (**2**). If you win, choose bat (**1**) or bowl (**2**); if the AI wins it chooses.
-> **v8.24 to v8.26 checks:** `node tools/fingerprints.cjs` (all 14 must match; `V8OFF=learn` runs them with a switch off, to prove it restores the reference; `WRITE=1` records a new reference, only for an intended change) and `node tools/balancecheck.cjs`. Both need `npm run build && npx vite preview --port 5199`. Never rebuild `dist` while either runs.
+> **v8.24 to v8.26 checks:** `node tools/fingerprints.cjs` (all 15 must match; `V8OFF=learn` runs them with a switch off, to prove it restores the reference; `WRITE=1` records a new reference, only for an intended change) and `node tools/balancecheck.cjs`. Both need `npm run build && npx vite preview --port 5199`. Never rebuild `dist` while either runs.
 
 3. **Batting** (first or second): swing with **Space** or click when the ball arrives. Hold **W** to loft, hold **A/D** to aim leg/off. Early timing goes leg side, late goes off side. Hold **S** to defend, hold **Shift** to step down the pitch (power, but you can be stumped). After each ball the readout shows how many milliseconds early or late you were, and after a poor one which shots suited it. **v8.23:** Settings, **How to play each shot**, lists every shot with its keys, footwork and the ball it suits (new: leg glance, square drive, back-foot punch, scoop over the keeper).
 4. **Bowling** (the AI bats): before each ball pick a line with **A/D** (Leg, Middle, Off) and a length with **S/W** (Yorker, Full, Good, Short), or click the buttons; a ring on the pitch shows the target. Press **Space** to bowl. Your bowler's BWL rating and the difficulty decide how far the ball strays.
@@ -33,8 +33,13 @@ Other commands:
 
 ## Series and the save code
 **Series** on the home screen: pick both teams and best of 3 or 5, then ground, time, weather, overs and difficulty before each match (**Space** plays it). After a match, **Space** or **Esc** returns to the series screen. **Abandon series** asks for a second click.
-**Sim:** between balls of a match, **O** (or **Sim over**) plays out the over and **I** the rest of the innings, with the AI batting and bowling for both sides. **Space** or **Esc** stops it after the ball in progress.
-**Save code** is at the bottom of **Settings**: **Copy my save code**, or paste one and **Load the pasted code**. Clearing site data removes the series and record, so keep a copy.
+**Sim:** between balls of a match, **O** (or **Sim over**) plays out the over, **J** the next 5 overs and **K** the next 10 (those two buttons show only when more overs than that are left), and **I** the rest of the innings, with the AI batting and bowling for both sides. **Space** or **Esc** stops it after the ball in progress.
+**Save code** is at the bottom of **Settings**: **Copy my save code**, or paste one and **Load the pasted code**. It holds the record, challenge progress, the series and the tournament. Clearing site data removes them, so keep a copy.
+
+## Tournaments
+**Tournament** on the home screen. Pick **World Cup** (16 sides in four groups of four; the top two of each go to a Super stage of two groups of four, then semi-finals and the final) or **League** (one of the six franchise leagues: one table, then semi-finals and a final), your team, the overs (the same in every match) and, for the cup, the **host country**: its grounds are shared out over the matches and the semi-finals and final go to the biggest. A league plays at each franchise's home ground. A side outside the sixteen best can still enter the cup and takes the last place.
+Before each of your matches choose the time of day and the difficulty; **Space** plays it. **Sim my match** decides it from the ratings, **Sim to the end** finishes everything (two clicks), **Abandon tournament** deletes the saved tournament (two clicks) and changes nothing else. Other sides' matches are decided from their ratings with their own seeded stream, so they do not depend on what you play. A match you leave part way starts again from the toss. Points: 2 for a win, 1 each for a tie, then net run rate; a tied knockout goes to a super over. One tournament and one series can be saved at once.
+Rules are in `src/modes/tournament.js` (pure; only the setup, seed and your results are saved, under `cricket-tournament-v1`; everything else is rebuilt), the glue in `src/game/flow/tournament.js`, the screen text in `src/menu/tournamentview.js`. With `?seed=N` in the address a new tournament has the same draw and results every time (the `tournament-match` fingerprint uses it).
 
 ## One-over challenges
 **Challenges** on the home screen lists ten one-over goals. Pick one; after it, **Space** retries from the same setup, **N** goes to the next one if you passed, **Esc** returns to the list. The list and pass rules are in `src/modes/challenges.js`.
@@ -46,7 +51,7 @@ and `stadium.celebrate('six'|'four'|'wicket'|'innings', {x,z})`.
 v5 additions: `match` (the `Match`), `record`, `userBatting`, `ai` (the AI batter's plan for the current ball), `chase` (the chase line text),
 `userShots`, `aimSel` and `launch()` (the user's line/length choice and bowling).
 `startChallenge(id)`, `challenge` and `challengeResult` (v8.17) start and read a one-over challenge.
-`series` (v8.19) is the saved series; `cover` (v8.20) is who is taking the current throw; `heldGap` is how far a taken ball is from the hand holding it.
+`series` (v8.19) is the saved series and `tournament` (v8.33) the saved tournament; `cover` (v8.20) is who is taking the current throw; `heldGap` is how far a taken ball is from the hand holding it.
 
 ## Headless checks (optional)
 Playwright's Chromium (`npx playwright install chromium`) is used for smoke tests and screenshots. Launch with

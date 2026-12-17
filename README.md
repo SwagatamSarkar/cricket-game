@@ -1,4 +1,4 @@
-# Prime Time Cricket v8.32.0
+# Prime Time Cricket v8.33.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; touch controls are planned)
 
@@ -21,12 +21,13 @@
 - **The details:** powerplay, decision reviews (DRS), run-outs, byes, left-handers and a super over for ties.
 
 ### Modes
-- International plus six franchise T20 leagues (Indian, Australian, English, Caribbean, South African, New Zealand).
+- **Tournaments:** a 16-side World Cup (four groups, a Super stage, semi-finals, final) held in a host country you pick, or a franchise league (one table, then semi-finals and a final). You play your side's matches; the other sides' results come from their ratings. Saved in the browser and in the save code.
+- Twenty international sides plus six franchise T20 leagues (Indian, Australian, English, Caribbean, South African, New Zealand).
 - Matches of 2, 5, 10 or 20 overs on Easy, Medium or Hard, with your record saved.
-- Best-of-3 or 5 series, ten one-over challenges, nets practice, and sim an over or an innings.
+- Best-of-3 or 5 series, ten one-over challenges, nets practice, and sim an over, 5 or 10 overs, or the rest of the innings.
 
 ### Atmosphere
-- **72 fictional grounds in 25 countries**, each with its own stadium and skyline: mountains, harbours, lighthouses, towers and more.
+- **80 fictional grounds in 30 countries**, each with its own stadium and skyline: mountains, harbours, lighthouses, towers and more.
 - **A living sky:** birds, aircraft or a blimp, boats and road traffic; day, dusk and night, with weather.
 - **TV presentation:** venue and line-up cards, replays, wagon wheel and pitch map, commentary ticker and crowd audio.
 - **Players with their own habits:** different stances, follow-throughs, running styles, builds and kit.
@@ -75,7 +76,7 @@ Press **H** in a match for the full panel (it pauses the game). The essentials:
 | P | Pause (shows the wagon wheel and pitch map) |
 | G | Show or hide the live wagon wheel and pitch map |
 | N | Next challenge, after you pass one |
-| O / I | Sim the over / the rest of the innings (between balls) |
+| O / J / K / I | Sim the over / the next 5 overs / the next 10 overs / the rest of the innings (between balls) |
 | Esc | Back to the menu (stops a sim first) |
 
 Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.

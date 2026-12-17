@@ -10,7 +10,7 @@ import { CONTACT_Z } from '../../ball/physics.js';
 import { SWING_CONTACT } from '../../batting/timing.js';
 import { planAI, prepareDelivery, startSwing } from './batting.js';
 import { windowFor } from '../../camera/broadcast.js';
-import { newSim } from '../../match/sim.js';
+import { newSim, simOversUseful } from '../../match/sim.js';
 import { endReady } from '../flow/matchflow.js';
 import { $ } from '../hud/hud.js';
 
@@ -80,6 +80,7 @@ export function stopSim() {
 export function stepSim() {
   const bar = $('simbar'), on = !S.simming && simReady();
   if (bar.classList.contains('show') !== on) bar.classList.toggle('show', on);
+  if (on) for (const [id, mode] of [['simFive', 'five'], ['simTen', 'ten']]) $(id).hidden = !simOversUseful(mode, innings.legalBalls, innings.ballsPerOver, S.match.maxOvers);
   if (!S.simming) return;
   if (S.state === 'pick') confirmPick(); // the AI's choice is already selected
   else if (S.state === 'aim') { S.deliveryNote = null; prepareDelivery(null, null); }

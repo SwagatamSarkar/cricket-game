@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { overEnd, newSim, simReached, canSim } from '../src/match/sim.js';
+import { overEnd, newSim, simReached, canSim, simOversUseful } from '../src/match/sim.js';
 
 test('sim: an over ends at the next multiple of the over length', () => {
   assert.equal(overEnd(0, 6), 6);
@@ -24,4 +24,18 @@ test('sim: only between balls of a match', () => {
   assert.ok(!at('runup', { swung: true }));
   assert.ok(!at('result', { inningsOver: true }));
   assert.ok(!canSim({ inMatch: false, state: 'aim' }));
+});
+
+test('v8.33: sim 5 or 10 overs stops that many overs on, counting the over being bowled', () => {
+  assert.equal(newSim('five', 8, 6).until, 12 + 24);       // mid over 2: the end of it, then four more
+  assert.equal(newSim('ten', 0, 6).until, 60);
+  assert.equal(newSim('five', 12, 6).until, 18 + 24);      // between overs: the over about to start counts
+  assert.ok(!simReached(newSim('five', 8, 6), 35) && simReached(newSim('five', 8, 6), 36));
+  assert.equal(newSim('nonsense', 0, 6), null);
+});
+test('v8.33: the 5 and 10 over buttons show only when more overs than that are left', () => {
+  assert.equal(simOversUseful('five', 0, 6, 5), false);    // a 5-over innings: the innings sim is the same thing
+  assert.equal(simOversUseful('five', 0, 6, 10), true);
+  assert.equal(simOversUseful('ten', 24, 6, 20), true);
+  assert.equal(simOversUseful('ten', 66, 6, 20), false);   // 9 overs left
 });

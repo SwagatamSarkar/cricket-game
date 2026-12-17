@@ -238,3 +238,16 @@ test('normalize never throws, and drops results that do not fit', () => {
   const store = { getItem: () => '{bad json', setItem() {}, removeItem() {} };
   assert.equal(loadTournament(store), null);
 });
+
+test('every franchise league plays out: one table, top four to the semi-finals, a champion', () => {
+  for (const league of ['ipl', 'aus', 'eng', 'car', 'saf', 'nzl']) {
+    const sides = teamsOf(league), n = sides.length;
+    const t = simToEnd(newTournament({ kind: 'league', league, user: sides[2].id, seed: 6 }));
+    assert.ok(t.done && t.teams.includes(t.champion), league);
+    assert.equal(fixturesOf(t, 'league').length, (n * (n - 1)) / 2, league);
+    assert.equal(fixturesOf(t, 'semis').length, 2); assert.equal(fixturesOf(t, 'final').length, 1);
+    for (const f of fixturesOf(t, 'league')) assert.equal(f.venue, homeOf(f.home), `${league} ${f.id}`);
+    assert.match(t.name, /^Prime Time /);
+  }
+  assert.equal(new Set(['ipl', 'aus', 'eng', 'car', 'saf', 'nzl'].map((l) => newTournament({ kind: 'league', league: l, user: teamsOf(l)[0].id, seed: 1 }).name)).size, 6);
+});

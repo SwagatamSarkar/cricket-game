@@ -651,18 +651,20 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     tnArmed = null;
     rest.textContent = 'Sim to the end'; end.textContent = t && t.done ? 'Close' : 'Abandon tournament';
     if (!t) {
-      if (!tdraft) tdraft = { kind: 'cup', user: leagueOf(cfg.user) === 'intl' ? cfg.user : 'IND', host: 'India', overs: cfg.overs };
+      if (!tdraft) tdraft = { kind: 'cup', league: 'ipl', user: leagueOf(cfg.user) === 'intl' ? cfg.user : 'IND', host: 'India', overs: cfg.overs };
       const cup = tdraft.kind === 'cup';
-      const sides = cup ? teamsOf('intl') : teamsOf('ipl');
+      const sides = cup ? teamsOf('intl') : teamsOf(tdraft.league);
       if (!sides.some((x) => x.id === tdraft.user)) tdraft.user = sides[0].id;
       const inField = !cup || cupField(tdraft.user).includes(tdraft.user);
       $('#m-tn').innerHTML = '<div class="setlist">' +
         '<div class="srow"><div><b>Competition</b><small>The cup has 16 sides in four groups, a Super stage, semi-finals and a final. The league is one table, then semi-finals and a final.</small></div><div id="m-tn-kind" class="seg"></div></div>' +
+        (cup ? '' : `<div class="srow"><div><b>League</b><small>${LEAGUE_COMPETITION[tdraft.league]}: one table, then semi-finals and a final. Each match is at the home side's ground.</small></div><select id="m-tn-league" class="sel">${Object.keys(LEAGUE_COMPETITION).map((l) => `<option value="${l}" ${l === tdraft.league ? 'selected' : ''}>${LEAGUE_LABEL[l]}</option>`).join('')}</select></div>`) +
         `<div class="srow"><div><b>Your team</b>${cup && !inField ? '<small>Not among the sixteen best sides: you would take the last place.</small>' : ''}</div><select id="m-tn-user" class="sel">${sides.map((x) => `<option value="${x.id}" ${x.id === tdraft.user ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>` +
         (cup ? `<div class="srow"><div><b>Host country</b><small>Matches are spread over its grounds, the semi-finals and final on the biggest.</small></div><select id="m-tn-host" class="sel">${CUP_HOSTS.map((h) => `<option ${h === tdraft.host ? 'selected' : ''}>${h}</option>`).join('')}</select></div>` : '') +
         '<div class="srow"><div><b>Overs</b><small>The same in every match.</small></div><div id="m-tn-overs" class="seg"></div></div></div>';
-      seg($('#m-tn-kind'), [['cup', CUP_NAME.replace('Prime Time ', '')], ['ipl', LEAGUE_COMPETITION.ipl.replace('Prime Time ', '')]], tdraft.kind, (v) => { tdraft.kind = v; tdraft.user = v === 'cup' ? 'IND' : 'MUM'; renderTournament(); });
+      seg($('#m-tn-kind'), [['cup', 'World Cup'], ['league', 'League']], tdraft.kind, (v) => { tdraft.kind = v; tdraft.user = v === 'cup' ? 'IND' : teamsOf(tdraft.league)[0].id; renderTournament(); });
       seg($('#m-tn-overs'), OVERS_CHOICES.map((n) => [n, String(n)]), tdraft.overs, (v) => { tdraft.overs = Number(v); renderTournament(); });
+      if (!cup) $('#m-tn-league').onchange = (e) => { tdraft.league = e.target.value; tdraft.user = teamsOf(tdraft.league)[0].id; renderTournament(); };
       $('#m-tn-user').onchange = (e) => { tdraft.user = e.target.value; renderTournament(); };
       if (cup) $('#m-tn-host').onchange = (e) => { tdraft.host = e.target.value; };
       for (const sel of $('#m-tn').querySelectorAll('select')) sel.onkeydown = (e) => e.stopPropagation();

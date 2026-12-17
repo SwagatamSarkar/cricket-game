@@ -151,6 +151,7 @@
     #stance.show { opacity: 0.9; }
     #simbar { position: absolute; right: 16px; top: 58px; display: none; gap: 6px; z-index: 6; }
     #simbar.show { display: flex; }
+    #simbar button[hidden] { display: none; }
     #simbar button { padding: 6px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; pointer-events: auto; text-align: right; }
     #simcard { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(520px, 90vw); padding: 20px; border-radius: 16px; background: rgba(5,10,22,0.94); border: 1px solid var(--line); text-align: center; display: none; z-index: 20; }
     #simcard .k { font: 800 13px system-ui, sans-serif; letter-spacing: 3px; color: var(--team, #ffd23f); }
@@ -745,7 +746,7 @@
     <div id="lower"><div class="k" id="lowerK"></div><div class="t" id="lowerT"></div><div class="s" id="lowerS"></div><div class="c" id="lowerC"></div></div>
     <div id="controls" class="panel min"></div>
     <div id="bowlpanel"></div>
-    <div id="simbar"><button type="button" id="simOver">Sim over <kbd>O</kbd></button><button type="button" id="simInn">Sim innings <kbd>I</kbd></button></div>
+    <div id="simbar"><button type="button" id="simOver">Sim over <kbd>O</kbd></button><button type="button" id="simFive">Sim 5 overs <kbd>J</kbd></button><button type="button" id="simTen">Sim 10 overs <kbd>K</kbd></button><button type="button" id="simInn">Sim innings <kbd>I</kbd></button></div>
     <div id="simcard" role="status"><div class="k">SIMULATING</div><div class="big" id="simscore"></div><div class="hint">Space or Esc stops after this ball</div></div>
     <div id="freehit">FREE HIT</div>
     <div id="nethint" aria-hidden="true"></div>
@@ -812,7 +813,7 @@
         </section>
         <section data-pane="more" class="pane">
           <dl>
-            <dt><kbd>O</kbd> / <kbd>I</kbd></dt><dd>Sim the over, or the rest of the innings: the AI plays both sides. Between balls of a match; <kbd>Space</kbd> or <kbd>Esc</kbd> stops it.</dd>
+            <dt><kbd>O</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>I</kbd></dt><dd>Sim the over, the next 5 or 10 overs (when that many are left), or the rest of the innings: the AI plays both sides. Between balls of a match; <kbd>Space</kbd> or <kbd>Esc</kbd> stops it.</dd>
             <dt><kbd>Esc</kbd></dt><dd>Back to the menu (in the nets: leave the nets).</dd>
             <dt><kbd>P</kbd></dt><dd>Pause or resume.</dd>
             <dt><kbd>G</kbd></dt><dd>Show or hide the live wagon wheel and pitch map after each ball. Pause (<kbd>P</kbd>) shows the full charts.</dd>

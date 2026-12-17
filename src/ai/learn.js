@@ -3,7 +3,8 @@
 // sets his field to where those recent shots went (`recentShots`). No randomness and no rendering here: the caller draws
 // from the sim's `rand` only when a counter is wanted. The memory is rebuilt from logged inputs, so replays match.
 export const HALF_LIFE = 10;      // balls: a scoring shot counts half as much ten balls later
-export const NOTICE_HEAT = 1.2;   // heat of the top shot below which nothing is noticed
+export const NOTICE_HEAT = 0.9;   // heat of the top shot below which nothing is noticed (v8.33: was 1.2, so one six now registers)
+export const NOTICE_SPAN = 2.0;   // heat above NOTICE_HEAT at which he is fully sure (v8.33: was 2.8, so two sixes in a row make him certain)
 export const FIELD_MIN_W = 0.3;   // a shot still counts for the field while its weight is above this (about 17 balls)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -43,7 +44,7 @@ export class ShotMemory {
     let top = null, total = 0;
     for (const [type, v] of Object.entries(h)) { total += v; if (!top || v > top.v) top = { type, v }; }
     if (!top || top.v < NOTICE_HEAT) return null;
-    const level = clamp((top.v - NOTICE_HEAT) / 2.8, 0, 1) * clamp((top.v / total - 0.3) / 0.4, 0, 1);
+    const level = clamp((top.v - NOTICE_HEAT) / NOTICE_SPAN, 0, 1) * clamp((top.v / total - 0.3) / 0.4, 0, 1);
     return level > 0 ? { type: top.type, level } : null;
   }
   /** Landing points of the scoring shots (two runs or more) that still count, for the field. */

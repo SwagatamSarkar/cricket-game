@@ -12,7 +12,7 @@ test('the venue splash lies on the outfield, inside the boundary and clear of th
 });
 test('the splash fades in, holds, and is gone well before play', () => {
   assert.equal(splashAlpha(0), 0);
-  assert.equal(splashAlpha(2), 1);
+  assert.equal(splashAlpha(1), 1);
   assert.equal(splashAlpha(SPLASH_END), 0);
   assert.ok(SPLASH_END < INTRO_DURATION);
 });
