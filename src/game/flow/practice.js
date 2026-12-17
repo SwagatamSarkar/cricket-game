@@ -56,7 +56,7 @@ export function finishChallenge(res, log) {
   hud.msg.textContent = `${S.challenge.title} · ${goalText(S.challenge)}`;
   $('cardHi').innerHTML = [['Runs', `${innings.runs}/${innings.wickets}`], ['Fours', innings.fours], ['Sixes', innings.sixes], ['Tries', entry ? entry.tries : 0], ['Passed', `${passedCount} of ${CHALLENGES.length}`]]
     .map(([k, v], i) => `<div style="animation-delay:${0.7 + i * 0.08}s">${k}<b>${v}</b></div>`).join('');
-  hud.stats.textContent = passed ? (nextChallenge(S.challenge.id) ? pick(document.body.classList.contains('touch-only'), 'Press N for the next one.', 'Open Challenges for the next one.') : 'That was the last one on the list.') : 'A retry starts from the same setup.';
+  hud.stats.textContent = passed ? (nextChallenge(S.challenge.id) ? pick(document.body.classList.contains('touch-only'), 'Press N for the next one.', 'Tap Next challenge to go on.') : 'That was the last one on the list.') : 'A retry starts from the same setup.';
   $('btn-again').innerHTML = 'Try again <kbd>Space</kbd>';
   $('btn-teams').innerHTML = 'Challenges <kbd>Esc</kbd>';
   $('btn-next').hidden = !(passed && nextChallenge(S.challenge.id));
@@ -88,7 +88,7 @@ function showNets() {
     : dual('<b>Bowling nets</b> <kbd>1</kbd>-<kbd>5</kbd> bowler · <kbd>Q</kbd>/<kbd>E</kbd> pace · <kbd>A</kbd>/<kbd>D</kbd> line · <kbd>W</kbd>/<kbd>S</kbd> length · <kbd>Space</kbd> release · <kbd>H</kbd> controls · <kbd>Esc</kbd> leave', '<b>Bowling nets</b> tap the strip for line and length · Pace · Release · Menu to leave');
 }
 export function hideNets() {
-  document.body.classList.remove('practice'); S.netsHtml = ''; if (netsEl) netsEl.innerHTML = '';
+  document.body.classList.remove('practice'); S.netsHtml = ''; S.netsPage = 1; if (netsEl) netsEl.innerHTML = '';
   netsCage.visible = false;
   for (const f of allFielders) f.anim.rig.setVisible(true);
   umpire.rig.setVisible(true);
@@ -96,14 +96,18 @@ export function hideNets() {
 export function renderNets() {
   if (!S.practiceOn || !netsEl) return;
   const row = (k, title) => `<div class="nt-row"><span>${title}</span><div class="seg">${MACHINE_OPTIONS[k].map((v) => `<button data-m="${k}:${v}" class="${S.practiceMachine[k] === v ? 'on' : ''}">${MACHINE_LABELS[k][v]}</button>`).join('')}</div></div>`;
-  const html =
-    `<div class="nt-head"><b>Nets</b><small>${S.practiceMode === 'bat' ? 'batting' : 'bowling'} · no score, no wickets</small></div>` +
-    (S.practiceMode === 'bat' ? row('pace', 'Pace') + row('line', 'Line') + row('length', 'Length') + row('type', 'Type')
-      + `<div class="nt-row"><span>Shot</span><div class="seg">${FORCE_SHOTS.map((v) => `<button data-f="${v}" class="${S.practiceForce === v ? 'on' : ''}">${v === 'auto' ? 'Auto' : SHOT_LABEL[v]}</button>`).join('')}</div></div>`
-      + `<div class="nt-row"><span>Hints</span><div class="seg"><button data-h="on" class="${coach.enabled ? 'on' : ''}">On</button><button data-h="off" class="${coach.enabled ? '' : 'on'}">Off</button></div></div>`
-      + '<div class="nt-note">Takes effect from the next ball. Shot: Auto plays what your keys and the ball call for; pick one to force it.</div>'
-      : `<div class="nt-row"><span>Hints</span><div class="seg"><button data-h="on" class="${coach.enabled ? 'on' : ''}">On</button><button data-h="off" class="${coach.enabled ? '' : 'on'}">Off</button></div></div><div class="nt-note">Spread ring and pitch map are always on. A new bowler can be chosen every 6 balls.</div>`) +
-    `<button class="btn" id="ntExit">Leave nets <kbd>Esc</kbd></button>`;
+  const hints = `<div class="nt-row"><span>Hints</span><div class="seg"><button data-h="on" class="${coach.enabled ? 'on' : ''}">On</button><button data-h="off" class="${coach.enabled ? '' : 'on'}">Off</button></div></div>`;
+  const shotRow = `<div class="nt-row"><span>Shot</span><div class="seg">${FORCE_SHOTS.map((v) => `<button data-f="${v}" class="${S.practiceForce === v ? 'on' : ''}">${v === 'auto' ? 'Auto' : SHOT_LABEL[v]}</button>`).join('')}</div></div>`;
+  const note = '<div class="nt-note">Takes effect from the next ball. Shot: Auto plays what your keys and the ball call for; pick one to force it.</div>';
+  const head = `<div class="nt-head"><b>Nets</b><small>${S.practiceMode === 'bat' ? 'batting' : 'bowling'} · no score, no wickets</small></div>`;
+  const exit = `<button class="btn" id="ntExit">Leave nets <kbd>Esc</kbd></button>`;
+  const twoPages = S.practiceMode === 'bat' && document.body.classList.contains('touch-only'); // v9.1: a phone 390 px high shows the batting nets in two pages, not one that scrolls
+  const pg = S.netsPage === 2 || S.netsPage === 3 ? S.netsPage : 1;
+  const html = twoPages
+    ? head + (pg === 1 ? row('pace', 'Pace') + row('line', 'Line') + row('length', 'Length') : pg === 2 ? row('type', 'Type') + hints : shotRow) + `<button class="btn" data-pg="${pg === 3 ? 1 : pg + 1}">${pg === 3 ? '‹ First page' : `More ${pg}/3 ›`}</button>` + exit
+    : head +
+    (S.practiceMode === 'bat' ? row('pace', 'Pace') + row('line', 'Line') + row('length', 'Length') + row('type', 'Type') + shotRow + hints + note
+      : hints + '<div class="nt-note">Spread ring and pitch map are always on. A new bowler can be chosen every 6 balls.</div>') + exit;
   // v6.6: renderScore() calls this every frame in the nets; rebuilding identical HTML detached the buttons between
   // mouse-down and mouse-up, so clicks on the nets panel could be lost. Only touch the DOM when something changed.
   if (html === S.netsHtml && netsEl.firstChild) return;

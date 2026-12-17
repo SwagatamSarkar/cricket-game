@@ -787,6 +787,24 @@
       .mode kbd { top: 8px; right: 8px; }
     }
   
+    /* v9.1: layout leftovers at 390 px high (touch design section 5). The Details tab only exists on a phone; elsewhere the card is as before. */
+    #rtabs { display: none; }
+    body.touch-only.can-full.in-menu #btn-full { display: inline-block; }
+    @media (max-height: 480px) {
+      body.touch-only #rtabs { display: flex; gap: 6px; margin: 0 0 6px; }
+      body.touch-only #rtabs button { flex: 1; min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: #fff; font: 700 13px system-ui, sans-serif; }
+      body.touch-only #rtabs button.on { background: rgba(255,226,122,0.2); border-color: #ffe27a; color: #ffe27a; }
+      body.touch-only #rcard.rp1 :is(#rChartSum, #rChartBox, #rCards), body.touch-only #rcard.rp2 :is(#rKick, #rHead, #rSub, #rInn, #rTiles, #rRec) { display: none; }
+      /* one broadcast card at a time, clear of the scoreboard strip and the top-right buttons */
+      #splash2 { top: 46%; padding: 8px 28px 8px 18px; } #splash2 .t { font-size: 24px; } #splash2 .s { font-size: 12px; }
+      body:has(#overcard.show) #splash2, body:has(#lower.show) #splash2 { display: none; }
+      body.touch-only #overcard { top: 54%; width: min(480px, 60vw); padding: 10px 16px 8px; }
+      body.touch-only #banner { top: 36%; }
+      body.touch-only:not(.in-menu) #topright { display: none; } /* the version, Day and Sound pills sat under the Menu, Pause and Full buttons */
+      body.touch-only #lower { left: calc(96px + var(--sal)); }
+      body:has(#result.show) #liveChart, body:has(#overlay.show) #liveChart { display: none !important; }
+    }
+
     /* v8.36: Casual touch controls (phones: body.touch-only). The canvas fills the screen; only the controls respect the safe areas.
        The keyboard chrome goes, the batting cue (the ball marker is the cue on a phone) goes, the bowling panel shrinks to its release meter. */
     #touch { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 6; touch-action: none; }
@@ -815,7 +833,7 @@
     body.t-aim #tStrip { display: block; }
     #tDot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,0.9); pointer-events: none; }
     #tStrip .tl { position: absolute; left: 0; right: 0; top: -17px; text-align: center; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.8; }
-    #tCoach { position: absolute; top: calc(60px + var(--sat)); left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 12px; background: rgba(12, 20, 34, 0.75); border: 1px solid var(--line); font-size: 14px; font-weight: 600; opacity: 0; transition: opacity 0.25s; white-space: nowrap; }
+    #tCoach { position: absolute; top: calc(60px + var(--sat)); left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 12px; background: rgba(12, 20, 34, 0.75); border: 1px solid var(--line); font-size: 14px; font-weight: 600; opacity: 0; transition: opacity 0.25s; white-space: normal; text-align: center; width: min(330px, max(200px, 100vw - 640px)); box-sizing: border-box; }
     #tCoach.show { opacity: 1; }
     body.touch-only :is(#hintkey, #controls, #cue, kbd) { display: none !important; }
     body.touch-only:not(.user-bowling) #timing { display: none; }
@@ -852,6 +870,7 @@
       <span id="ver">v5</span>
       <button class="pill" id="btn-time" title="Cycle day / dusk / night (T)">Day</button>
       <button class="pill" id="btn-mute" title="Mute (M)">Sound on</button>
+      <button class="pill" id="btn-full" title="Full screen" hidden>Full</button>
     </div>
     <div id="fxflash"></div>
     <div id="nets"></div>
@@ -1024,6 +1043,7 @@
     </div>
     <div id="result">
       <div id="rcard">
+        <div id="rtabs"><button type="button" data-rp="1" class="on">Summary</button><button type="button" data-rp="2">Details</button></div>
         <div id="rKick"></div>
         <h1 id="rHead"></h1>
         <p id="rSub"></p>

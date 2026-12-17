@@ -4,7 +4,7 @@ Thanks for trying it. It is a cricket game that runs in your browser: no install
 
 **Play:** https://swagatamsarkar.github.io/prime-time-cricket/
 
-On a laptop you need a keyboard. On a phone, hold it sideways for a match: tap to swing, swipe left or right to aim, swipe up to lift, hold Defend and tap to defend; when you bowl, tap the strip for line and length, then Release.
+The game plays best in a desktop browser with a keyboard (full controls, the best frame rate). On a phone, hold it sideways for a match: tap to swing, swipe left or right to aim, swipe up to lift, hold Defend and tap to defend; when you bowl, tap the strip for line and length, then Release.
 
 ## Playing in two minutes
 1. Press any key on the title, then **Play match** (or press **Space**). Pick heads or tails (**1** or **2**).

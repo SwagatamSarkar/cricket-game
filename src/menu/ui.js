@@ -109,7 +109,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
       <div class="sp-title" aria-label="Prime Time Cricket">${TITLE.split(' ').map((w) => `<span class="sp-w">${[...w].map((ch) => `<span class="sp-l">${ch}</span>`).join('')}</span>`).join('')}</div>
       <div class="sp-line"><i></i></div>
       <div class="sp-tag">Fictional players · Real rivalries</div>
-      <div class="sp-touch">Phone play is Casual: tap to swing, swipe to aim. Turn the phone sideways for a match.</div>
+      <div class="sp-touch">Phone play is Casual: tap to swing, swipe to aim. Turn the phone sideways for a match.<br>The game plays best in a desktop browser with a keyboard; a phone gives the simpler Casual controls.</div>
       <div id="spIos">For full screen on iPhone: tap Share, then Add to Home Screen, and open the game from its icon.</div>
       <div class="sp-load"><div class="sp-bar"><i id="m-sp-bar"></i></div><div class="sp-prompt" id="m-sp-prompt">Loading</div></div>
       <div class="sp-ver">${VERSION_LABEL}</div>

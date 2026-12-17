@@ -131,7 +131,7 @@ v5 design decisions:
 - The chasing AI does not visibly slog at the end.
 - Balance, feel and most looks are only approved by Sego's hand-play; bots cannot do it. Audio mix is untuned.
 - Frame rate: one short M2 reading (Kolkata, Standard, 60 fps).
-- Awards and player stats do not exist for tournaments; a tied knockout you play is given a winner from the tournament seed unless the match plays its own super over. Keyboard on laptops and Casual touch controls on phones (v8.36, landscape; not yet hand-played on a real phone); no gamepad until v9.3. Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
+- Awards and player stats do not exist for tournaments; a tied knockout you play is given a winner from the tournament seed unless the match plays its own super over. Keyboard on laptops and Casual touch controls on phones (v8.36, landscape; not yet hand-played on a real phone); no gamepad until v9.2. Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
 - New batters pop in (no walk-on). Partnership length is not modelled.
 - The Cricsheet data licence was not verified: do not ship real-player data without checking.
 
@@ -168,8 +168,8 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 4. **v8.37 broadcast cosmetics (this release; display only, sim-neutral; the last v8.x):** Manhattan and worm charts (an "Overs" tab beside the wagon wheel in the result card and pause panel; a small worm on the between-overs card), a pressure bar on the striker's card, reduced-motion handling for the over card. The km/h readout already existed (top pill at release and bounce) and is unchanged.
 5. **v9.0 "share" (built 2026-12-17; desktop hand-played, phone not):** share links and the daily match (`src/modes/share.js`), the replay phone zoom, `TAP_ASSIST` on, and the first phone-note fixes (Menu, Pause, Stance, Field, Full screen, Defend latch, Review button, device-specific hints).
 6. **v9.1 touch polish,** from his phone notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, `PHONE_ZOOM`, a Next challenge button on the touch result card, a Full button in the menus, and whatever his phone play of v9.0 finds.
-7. **v9.2 playtest wave,** on phones first, then laptops; fixes from it.
-8. **v9.3 gamepad and controller-navigable menus (Xbox),** then the "broadcast" release, decided by the feedback. Later items stay parked.
+7. **v9.2 gamepad and controller-navigable menus (Xbox; Sego, 2026-12-17),** TV layout and button prompts.
+8. **v9.3 playtest wave,** on phones first, then laptops; fixes from it; then the "broadcast" release, decided by the feedback. Later items stay parked.
 
 **Later (parked, not scheduled):** High quality tier (item 22), Career (item 23), signature buildings (item 16), richer crowd audio (item 11), more scenery.
 
