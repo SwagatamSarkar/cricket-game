@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatReport, parseReport, noteError, END, MAX_ERRORS } from '../src/core/bugreport.js';
+import { formatReport, parseReport, noteError, deviceLines, END, MAX_ERRORS } from '../src/core/bugreport.js';
 import { EventLog } from '../src/core/eventlog.js';
 
 const info = { version: 'v9.9.9', build: 'abc1234', when: '2026-12-12T00:00:00Z', browser: 'Test', screen: '800x600 @2', graphics: 'auto (standard)', query: '', state: 'bowling', tick: 420, camera: 'broadcast', errors: [] };
@@ -72,4 +72,34 @@ test('a report sent before the rename, headed "Arcade Cricket", still loads', as
   const r = await parseReport(old);
   assert.equal(r.ok, true, r.error);
   assert.deepEqual(r.log, log);
+});
+
+const device = { avgMs: 16.74, p99Ms: 31.2, frames: 3600, tier: 'low', tierStart: 'standard', tierChanges: ['standard to low'], pixelRatio: 1.5, dpr: 3, screen: '844x390', window: '844x340', touch: true, gamepad: false };
+
+test('device lines carry frame time, tier, pixel ratio, sizes, touch and gamepad as plain text', () => {
+  const t = deviceLines(device).join('\n');
+  assert.match(t, /avg 16\.7 ms, p99 31\.2 ms, over the last 3600 frames/);
+  assert.match(t, /Quality tier: low, changed during the session \(started standard; standard to low\)/);
+  assert.match(t, /Pixel ratio: 1\.50 used of 3\.00/);
+  assert.match(t, /Screen: 844x390 · window 844x340/);
+  assert.match(t, /Touch: yes · gamepad connected: no/);
+});
+
+test('device lines say "not changed" for a steady tier and "unknown" for missing values', () => {
+  assert.match(deviceLines({ ...device, tierChanges: [] }).join('\n'), /low, not changed during the session/);
+  const t = deviceLines({}).join('\n');
+  assert.match(t, /avg unknown ms, p99 unknown ms, over the last 0 frames/);
+  assert.match(t, /Touch: unknown · gamepad connected: unknown/);
+});
+
+test('the report holds the device lines and the user agent, and an old-style report (no device) still reads back', async () => {
+  const log = makeLog();
+  const withDev = await formatReport({ ...info, browser: 'Mozilla/5.0 (Xbox; Xbox One) Edge', device }, log);
+  assert.match(withDev, /Browser: Mozilla\/5\.0 \(Xbox; Xbox One\) Edge/);
+  assert.match(withDev, /Frame time: avg 16\.7 ms/);
+  assert.deepEqual((await parseReport(withDev)).log, log);
+  const old = await formatReport(info, log);
+  assert.doesNotMatch(old, /Frame time:/);
+  assert.deepEqual((await parseReport(old)).log, log);
+  assert.equal((await parseReport(old)).build, 'abc1234');
 });

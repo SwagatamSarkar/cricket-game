@@ -13,6 +13,7 @@ import { addMatch, saveSeries, scoreLine, seriesState } from '../../modes/series
 import { inTournament, recordTournamentMatch } from './tournament.js';
 import { saveTournament } from '../../modes/tournament.js';
 import { newMatch, setupSides, startMatch } from './matchsetup.js';
+import { newTally } from '../../match/boundaryrate.js';
 import { applyResult, difficultyOf, resultText, saveRecord, winPercent } from '../../match/match.js';
 import { saveProgress } from '../../modes/challenges.js';
 import { finishReplay } from '../view/replaycontrol.js';
@@ -165,8 +166,9 @@ function finalizeMatch() {
   const theirs = S.match.innings.find((i) => i.side === 'opp');
   S.record = applyResult(S.record, {
     outcome: res.outcome, overs: S.cfg.overs, userBest: mine.runs, userRuns: mine.runs, oppRuns: theirs.runs,
-    opp: S.cfg.opp, difficulty: S.cfg.difficulty, when: new Date().toISOString(), venue: S.loadedVenue,
+    opp: S.cfg.opp, difficulty: S.cfg.difficulty, when: new Date().toISOString(), venue: S.loadedVenue, faced: S.batTally.faced, bounds: S.batTally.bounds,
   });
+  S.batTally = newTally();
   saveRecord(store, S.record);
   if (!S.replaying && inSeries()) {
     S.series = addMatch(S.series, { outcome: res.outcome, userRuns: mine.runs, userWickets: mine.wickets, oppRuns: theirs.runs, oppWickets: theirs.wickets, overs: S.cfg.overs, difficulty: S.cfg.difficulty, venue: S.loadedVenue });

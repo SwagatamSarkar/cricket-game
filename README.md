@@ -1,4 +1,4 @@
-# Prime Time Cricket v8.33.0
+# Prime Time Cricket v8.34.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard only; touch controls are planned)
 
@@ -36,8 +36,11 @@
 - Players, stadiums, crowd, skylines, kit and sound are all generated in code. No third-party model or sound file ships.
 - Every match is seeded and can be replayed exactly (`?seed=N`, `?replay=last`), which also makes bug reports reproducible.
 
+## Playtesting with friends
+Sending it to someone? Give them [docs/PLAYTEST.md](docs/PLAYTEST.md): how to play, a ten-item checklist, how to send feedback, and a section for phones.
+
 ## Found a bug?
-While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/prime-time-cricket/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser and window size, and the keys and clicks of that match. Nothing is sent anywhere by the game.
+While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/prime-time-cricket/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser, window size, frame time, graphics level, whether you have touch or a controller, and the keys and clicks of that match. Nothing is sent anywhere by the game.
 
 ## Docs
 
@@ -46,6 +49,7 @@ While it is still on screen, press **H**, then **Copy bug report**, paste the te
 - `docs/reviews/`: outside reviews and where each suggestion went
 - `docs/archive/`: older handoffs, shipped roadmap phases and old changelog entries
 - `QUICKSTART.md`: install, run, debug hooks, tools
+- `docs/PLAYTEST.md`: how to play and send feedback, for friends and family
 - `CHANGELOG.md`: version history, newest first
 - `ASSET_MANIFEST.md`: every shipped asset and its licence status
 - `LICENSE`: all rights reserved

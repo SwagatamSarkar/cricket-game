@@ -1,4 +1,5 @@
 // Split out of main.js (v8.32): starting a match, setting the two sides and settings.
+import { newTally } from '../../match/boundaryrate.js';
 import { S } from '../state.js';
 import { SPOT_FAR, SPOT_NEAR, WICKETS, aiCaptain, allFielders, batters, bowlerAnim, dbg, fielders, innings, keeper, learnOn, lefty, ppNow, ppOff, recorder, shotMem } from '../context.js';
 import { autoPreset, fieldSetting } from '../../fielding/fielding.js';
@@ -146,7 +147,7 @@ export function newMatch(c) {
   S.match = new Match({ user: S.cfg.user, opp: S.cfg.opp, overs: S.cfg.overs, difficulty: S.cfg.difficulty, maxWickets: WICKETS, superOver: true });
 }
 export function startMatch(c0, opts = {}) {
-  recorder.reset(); S.replayWarm = false; S.autoReplayPending = false; if (S.ballReplay) endBallReplay();
+  S.batTally = newTally(); recorder.reset(); S.replayWarm = false; S.autoReplayPending = false; if (S.ballReplay) endBallReplay();
   const c = beginRun('match', c0, opts);
   fadeThrough(() => { newMatch(c); enterToss(); });
 }

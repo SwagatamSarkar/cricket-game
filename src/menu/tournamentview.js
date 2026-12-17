@@ -3,7 +3,7 @@ import { teamById, flagDataURL } from '../players/teams.js';
 import { venueById } from '../stadium/venues.js';
 import { STAGE_LABEL, currentStage, fixturesOf, tablesFor, userStatus, userFixture, stageOrder, isUserFixture } from '../modes/tournament.js';
 
-const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { esc } from '../core/esc.js';
 export const teamName = (id) => (teamById(id) ? teamById(id).name : String(id));
 const flag = (id) => (teamById(id) ? `<img src="${flagDataURL(id)}" alt="" />` : '');
 const groundText = (id) => { const v = venueById(id); return v ? `${v.city}, ${v.country}` : ''; };

@@ -66,8 +66,7 @@ export const setupSummary = ({ user = '', opp = '', overs = 5, difficulty = 'med
 
 export const MODE_CARDS = [
   { id: 'quick', title: 'Quick match', blurb: 'Play with your last setup', key: 'Space' },
-  { id: 'nets-bat', title: 'Nets: batting', blurb: 'Face a ball machine you set up. No score, no wickets.' },
-  { id: 'nets-bowl', title: 'Nets: bowling', blurb: 'Practise your line, length and release.' },
+  { id: 'nets', title: 'Nets', blurb: 'Practise batting against a ball machine, or bowling. No score.' },
   { id: 'series', title: 'Series', blurb: 'Best of 3 or 5 against one team.' },
   { id: 'tournament', title: 'Tournament', blurb: 'World Cup or a T20 league: groups, then knockouts.' },
   { id: 'challenges', title: 'Challenges', blurb: 'One over, one goal. Ten to pass.' },

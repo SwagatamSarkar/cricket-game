@@ -1,6 +1,6 @@
 // Split out of main.js (v8.32): everything else that runs at load: renderer, lights, players, ball, page wiring and starting values.
 import { S } from './state.js';
-import { QUALITY, autoPick, newAutoState, normalizeQuality, normalizeTier, pixelRatioFor } from '../render/quality.js';
+import { QUALITY, autoPick, newAutoState, normalizeQuality, normalizeTier, pixelRatioFor, isMobileUa } from '../render/quality.js';
 import * as THREE from 'three';
 import { createGlGuard, showNoWebGL } from '../render/glguard.js';
 import { applyTime, applyTimeMix, loadVenue, setCrowdDetail, setQualitySetting } from './view/environment.js';
@@ -86,14 +86,15 @@ S.qualitySetting = normalizeQuality(qUrl || (() => { try { return window.localSt
 export const gpuInfo = (() => {
   let renderer = '';
   try { const gl = document.createElement('canvas').getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''; } catch {}
-  return { renderer, cores: navigator.hardwareConcurrency, memoryGB: navigator.deviceMemory, mobile: /Mobi|Android|iPhone|iPad/.test(navigator.userAgent) };
+  return { renderer, cores: navigator.hardwareConcurrency, memoryGB: navigator.deviceMemory, mobile: isMobileUa(navigator.userAgent), xbox: /Xbox/i.test(navigator.userAgent) };
 })();
 S.tier = S.qualitySetting === 'auto' ? autoPick(gpuInfo) : normalizeTier(S.qualitySetting);
+S.tierStart = S.tier; S.tierChanges = [];
 S.renderer = undefined;
 try { S.renderer = new THREE.WebGLRenderer({ antialias: QUALITY[S.tier].antialias }); } catch (err) { showNoWebGL(); throw err; }
 // A lost context pauses the game (tick checks `blocked`); what was rendered into textures has to be drawn again.
 export const glGuard = createGlGuard(S.renderer.domElement, { onRestored: () => { S.envRT = null; applyTimeMix(...S.lastMix); S.replayWarm = false; } });
-S.renderer.setPixelRatio(pixelRatioFor(S.tier, window.devicePixelRatio));
+S.renderer.setPixelRatio(pixelRatioFor(S.tier, window.devicePixelRatio, gpuInfo.mobile));
 S.renderer.setSize(window.innerWidth, window.innerHeight);
 // v7.0 lighting pass: Khronos neutral tone mapping keeps kit and flag colours true while rolling off the bright sun on
 // grass and sky, so highlights stop clipping to flat white. Exposure is nudged up a little to match the old brightness.
@@ -167,7 +168,7 @@ export function applyCrowdDetail() {
 applyCrowdDetail();
 setCharacterDetail(QUALITY[S.tier].detail);
 S.autoState = newAutoState();
-export const perfStats = new FrameStats(240), lat = new LatencyTracker();
+export const perfStats = new FrameStats(240), sessionStats = new FrameStats(3600), lat = new LatencyTracker();
 S.perfOn = false, S.perfAt = 0;
 // v8.10: the sun's shadow box follows where the camera looks (snapped to 8 m so the shadow edges do not swim), so fielders near the rope
 // have shadows too. The light keeps its direction; only the box moves.
@@ -398,6 +399,7 @@ S.ai = null, S.aiIntentNow = 0.5;                  // AI batter's plan for the c
 S.aiProfileNow = null;                           // v7.9: the AI batter's style profile (src/ai/ai.js)
 export const shotMem = new ShotMemory();   // v8.26: which of your shots scored, fading with the balls (the AI bowler learns from it)
 S.learnNoted = new Set();         // shot types he has already been said to notice this innings
+S.batTally = { faced: 0, bounds: 0 }; // v8.34
 S.userShots = [];                                // where the user has been scoring (drives the AI field)
 S.queued = false;                                // a screen transition is already under way
 S.toss = { stage: 'idle' }, S.tossTimers = [];

@@ -1,7 +1,7 @@
 import './game/view/ground.js';
 import './game/context.js';
 import { scene } from './game/view/ground.js';
-import { CAM_HOME, aiCaptain, badChanges, ball, ballMesh, batters, bowlerAnim, camera, chaseLine, coach, dbg, errorLog, fade, fielders, fx, fxOn, fxr, glGuard, hidePitchMap, holdPoint, innings, keeper, keyRel, keys, lat, logStorage, markerOn, menu, mood, netsEl, order, perfEl, perfStats, post, recorder, runners, setupHist, shadowCam, showTiming, simNow, simStep, sound, spreadRing, stats, tutSeen, umpire, urlParams } from './game/context.js';
+import { CAM_HOME, aiCaptain, badChanges, ball, ballMesh, batters, bowlerAnim, camera, chaseLine, coach, dbg, errorLog, fade, fielders, fx, fxOn, fxr, glGuard, hidePitchMap, holdPoint, innings, keeper, keyRel, keys, lat, logStorage, markerOn, menu, mood, netsEl, order, perfEl, perfStats, sessionStats, post, recorder, runners, setupHist, shadowCam, showTiming, simNow, simStep, sound, spreadRing, stats, tutSeen, umpire, urlParams } from './game/context.js';
 import { $, hud } from './game/hud/hud.js';
 import { BUILD_ID, VERSION_LABEL } from './core/version.js';
 import { applySetting, resetFielders, startMatch } from './game/flow/matchsetup.js';
@@ -23,7 +23,7 @@ import { noteError } from './core/bugreport.js';
 import { goMenu, skipIntro, tossAct } from './game/flow/matchflow.js';
 import { canPause } from './menu/screens.js';
 import { logInput, updateButtons } from './game/flow/session.js';
-import { createKeys } from './game/input/keys.js';
+import { createKeys } from './game/input/keys.js'; import { startLayoutWatch } from './game/view/layout.js';
 import { FLY_SECONDS } from './camera/flyover.js';
 import { cycleTime, press, toggleMute } from './game/flow/controls.js';
 import { drsKey } from './game/play/review.js';
@@ -38,12 +38,12 @@ import { connectProfile } from './render/connect.js';
 import { loadLog } from './core/eventlog.js';
 
 scene.add(spreadRing.mesh);
-$('ver').textContent = VERSION_LABEL;
+$('ver').textContent = VERSION_LABEL; startLayoutWatch();
 document.body.classList.add('in-menu');
 applySetting('pace');
 resetFielders();
 function tick(now, forcedDt = 0, doRender = true) {
-  if (glGuard.blocked) { S.last = now; return; }
+  if (glGuard.blocked || S.rotateBlock) { S.last = now; return; } // v8.34: an upright phone in play waits behind the rotate card
   // v7.0: replayed inputs arrive before anything else, so a replay can un-pause itself
   if (S.replayer) deliverReplay();
   if (!S.tutOpen) { // v8.6: the first-run cards open at the start of your first batting or bowling ball (never in the nets, a replay or a headless run)
@@ -104,7 +104,7 @@ function frame(now) {
     // only decides how many steps are due. Only the last step of a frame is drawn.
     const wall = Math.min(100, now - S.lastWall); S.lastWall = now;
     S.frameMs += (wall - S.frameMs) * 0.05;
-    perfStats.push(wall);
+    perfStats.push(wall); sessionStats.push(wall);
     S.simAcc = Math.min(0.25, S.simAcc + paceWall(wall, simStep() * 1000) / 1000); // v8.1.3: a frame near one step counts as one step (src/render/framepace.js)
     const step = simStep();
     let n = 0;
