@@ -65,6 +65,12 @@
     "inputs": 0,
     "ticks": 37307
   },
+  "tournament-match": {
+    "fp": "628aaedb",
+    "balls": 65,
+    "inputs": 0,
+    "ticks": 43785
+  },
   "nets-bat": {
     "fp": "3c451ebb",
     "balls": 18,

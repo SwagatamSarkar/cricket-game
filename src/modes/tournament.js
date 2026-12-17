@@ -19,7 +19,7 @@ import { homeTeamFor } from '../stadium/crowd.js';
 export const TOURNAMENT_KEY = 'cricket-tournament-v1';
 export const CUP_SIZE = 16;
 export const POINTS = { win: 2, tie: 1 };
-export const OVERS_CHOICES = [5, 10, 20];
+export const OVERS_CHOICES = [2, 5, 10, 20];
 
 /** Invented names. The cup is international; a league names its own competition. */
 export const CUP_NAME = 'Prime Time World Cup';
@@ -319,6 +319,16 @@ export function recordUser(src, fixtureId, result) {
   const t = clone(src);
   t.fixtures.find((f) => f.id === fixtureId).result = r;
   t.userResults.push({ id: fixtureId, result: r });
+  return settle(t);
+}
+
+/** Plays the user's next match instantly from the ratings, as any other side's match is played, and goes on. */
+export function simUser(src) {
+  const next = userFixture(src);
+  if (!next) return src;
+  const t = clone(src), f = t.fixtures.find((x) => x.id === next.id);
+  sim(t, f);
+  t.userResults.push({ id: f.id, result: f.result });
   return settle(t);
 }
 

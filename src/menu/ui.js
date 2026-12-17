@@ -3,6 +3,8 @@ import { VERSION_LABEL } from '../core/version.js';
 import { DIFFICULTY_IDS, difficultyOf, winPercent } from '../match/match.js';
 import { CHALLENGES, goalText } from '../modes/challenges.js';
 import { SERIES_LENGTHS, seriesState, scoreLine } from '../modes/series.js';
+import { CUP_HOSTS, CUP_NAME, LEAGUE_COMPETITION, OVERS_CHOICES, cupField, userFixture } from '../modes/tournament.js';
+import { activeHTML, teamName as tnTeamName } from './tournamentview.js';
 import { readSaveCode, saveSummary } from '../modes/savecode.js';
 import { nextScreen, menuKeyAction, splashModel, setupSummary, MODE_CARDS } from './screens.js';
 import { QUALITY_SETTINGS, QUALITY_LABEL } from '../render/quality.js';
@@ -48,7 +50,7 @@ import { COMMENTARY_SETTINGS, COMMENTARY_LABEL, normalizeCommentary } from '../a
 import { canFade, normalizeFade } from '../weather/daynight.js';
 import { groundReport, squadReport, OPTION_HELP, weatherHelp, tipAt, TIPS } from './menuinfo.js';
 
-export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, onChallenge, getProgress, getSeries, onSeriesNew, onSeriesPlay, onSeriesEnd, getSaveData, getSaveCode, onImport, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
+export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, onHelp, onChallenge, getProgress, getSeries, onSeriesNew, onSeriesPlay, onSeriesEnd, getTournament, onTournamentNew, onTournamentPlay, onTournamentSim, onTournamentSimRest, onTournamentEnd, getSaveData, getSaveCode, onImport, sound, getRecord, getQuality, onQuality, getCrowdDetail, onCrowdDetail, getCamera, onCamera }) {
   const root = document.getElementById('menu');
   const saved = store.get() || {};
   // v8.6: International or franchise sides (v8.12: three franchise leagues); both teams come from the chosen league (saved settings from before it are international)
@@ -84,6 +86,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
 
   const ICON = {
     series: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 7h18v10a9 9 0 0 1-18 0zM15 10H8c0 7 3 10 8 10M33 10h7c0 7-3 10-8 10M24 26v8M16 41h16M19 34h10v7H19z"/></svg>',
+    tournament: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M7 24h34M24 7c-8 8-8 26 0 34M24 7c8 8 8 26 0 34"/></svg>',
     quick: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14"/><path d="M13 17c6 3 6 11 0 14M35 17c-6 3-6 11 0 14"/></svg>',
     'nets-bat': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
     'nets-bowl': '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="30" r="9"/><path d="M8 12l12 8M6 22l10 4M12 5l6 11"/></svg>',
@@ -115,7 +118,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
             <div class="q-teams"><img id="m-q-a" alt="" /><span>v</span><img id="m-q-b" alt="" /></div>
             <div class="q-info"><span class="mt">Quick match</span><span class="q-sum" id="m-q-sum"></span></div>
             <div class="q-btns"><div id="m-qleague" class="seg" role="group" aria-label="Team type"></div><select id="m-qvenue" class="sel venue-sel" aria-label="Ground"></select><button id="m-play" class="play">Play match <kbd>Space</kbd></button><button id="m-setup" class="seg-btn">Change setup</button></div>
-          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('series', 'm-series')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
+          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('series', 'm-series')}${modeBtn('tournament', 'm-tournament')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
         </div>
         <div id="m-record" class="rec"></div>
       </section>
@@ -188,6 +191,16 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
         </div>
         <div class="sr-foot"><button id="m-sr-play" class="play"></button><button id="m-sr-end" type="button" class="seg-btn"></button></div>
         <div class="sr-note">Other options (pace, DRS, camera and so on) are the ones in Match setup and Settings. A match you leave part way starts again from the toss. To move a series to another browser, use the save code in Settings.</div>
+      </section>
+      <section class="scr scr-tournament">
+        <div class="shead"><button class="back" id="m-back-tournament">&larr; Back</button><h1>Tournament</h1></div>
+        <div id="m-tn"></div>
+        <div class="setlist" id="m-tn-opts">
+          <div class="srow"><div><b>Time of day</b><small>The ground, the overs and your opponent are set by the fixture.</small></div><div id="m-tn-time" class="seg"></div></div>
+          <div class="srow"><div><b>Difficulty</b></div><div id="m-tn-diff" class="seg"></div></div>
+        </div>
+        <div class="tn-foot"><button id="m-tn-play" class="play"></button><button id="m-tn-sim" type="button" class="seg-btn"></button><button id="m-tn-rest" type="button" class="seg-btn"></button><button id="m-tn-end" type="button" class="seg-btn"></button></div>
+        <div class="sr-note">Other sides' matches are decided from their ratings. A match you leave part way starts again from the toss. One tournament and one series can run side by side. To move a tournament to another browser, use the save code in Settings.</div>
       </section>
       <section class="scr scr-challenges">
         <div class="shead"><button class="back" id="m-back-challenges">&larr; Back</button><h1>One-over challenges</h1></div>
@@ -395,7 +408,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   function renderOptions() {
     for (const el of [$('#m-overs'), $('#m-sr-overs')]) seg(el, [[2, '2'], [5, '5'], [10, '10'], [20, '20']], cfg.overs, (v) => { cfg.overs = Number(v); persist(); renderOptions(); renderRecord(); });
     seg($('#m-fade'), [['off', 'Off'], ['on', 'On']], normalizeFade(cfg.fade), (v) => { cfg.fade = normalizeFade(v); persist(); renderOptions(); });
-    for (const el of [$('#m-diff'), $('#m-sr-diff')]) seg(el, DIFFICULTY_IDS.map((id) => [id, difficultyOf(id).label]), cfg.difficulty, (v) => { cfg.difficulty = v; persist(); renderOptions(); renderRecord(); });
+    for (const el of [$('#m-diff'), $('#m-sr-diff'), $('#m-tn-diff')]) seg(el, DIFFICULTY_IDS.map((id) => [id, difficultyOf(id).label]), cfg.difficulty, (v) => { cfg.difficulty = v; persist(); renderOptions(); renderRecord(); });
     // v7.4: the Ground picker lives on the Quick match card, in Match setup and in Settings; all three stay in step
     document.querySelectorAll('select.venue-sel').forEach((sel) => {
       if (!sel.options.length) {
@@ -423,7 +436,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
         sel.nextElementSibling.innerHTML = v ? `<b>${v.city}</b><small>${v.country}</small><i>▾</i>` : '<b>Random ground</b><small>surprise me</small><i>▾</i>';
       }
     });
-    for (const el of [$('#m-time'), $('#m-sr-time')]) seg(el, [['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']], cfg.time, (v) => {
+    for (const el of [$('#m-time'), $('#m-sr-time'), $('#m-tn-time')]) seg(el, [['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']], cfg.time, (v) => {
       cfg.time = v; persist(); renderOptions(); onPreview?.(v);
     });
     { // v8.1.1: only the weather this ground allows (any, when the ground is random: it is cut down to what the draw allows at the start)
@@ -631,6 +644,54 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     onSeriesEnd?.(); draft = null; renderSeries();
   };
 
+  // ---- v8.33: tournaments (src/modes/tournament.js). The game owns the saved tournament; this screen starts it, shows it and plays each fixture.
+  let tdraft = null, tnArmed = null;
+  function renderTournament() {
+    const t = getTournament?.(), play = $('#m-tn-play'), sim = $('#m-tn-sim'), rest = $('#m-tn-rest'), end = $('#m-tn-end');
+    tnArmed = null;
+    rest.textContent = 'Sim to the end'; end.textContent = t && t.done ? 'Close' : 'Abandon tournament';
+    if (!t) {
+      if (!tdraft) tdraft = { kind: 'cup', user: leagueOf(cfg.user) === 'intl' ? cfg.user : 'IND', host: 'India', overs: cfg.overs };
+      const cup = tdraft.kind === 'cup';
+      const sides = cup ? teamsOf('intl') : teamsOf('ipl');
+      if (!sides.some((x) => x.id === tdraft.user)) tdraft.user = sides[0].id;
+      const inField = !cup || cupField(tdraft.user).includes(tdraft.user);
+      $('#m-tn').innerHTML = '<div class="setlist">' +
+        '<div class="srow"><div><b>Competition</b><small>The cup has 16 sides in four groups, a Super stage, semi-finals and a final. The league is one table, then semi-finals and a final.</small></div><div id="m-tn-kind" class="seg"></div></div>' +
+        `<div class="srow"><div><b>Your team</b>${cup && !inField ? '<small>Not among the sixteen best sides: you would take the last place.</small>' : ''}</div><select id="m-tn-user" class="sel">${sides.map((x) => `<option value="${x.id}" ${x.id === tdraft.user ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>` +
+        (cup ? `<div class="srow"><div><b>Host country</b><small>Matches are spread over its grounds, the semi-finals and final on the biggest.</small></div><select id="m-tn-host" class="sel">${CUP_HOSTS.map((h) => `<option ${h === tdraft.host ? 'selected' : ''}>${h}</option>`).join('')}</select></div>` : '') +
+        '<div class="srow"><div><b>Overs</b><small>The same in every match.</small></div><div id="m-tn-overs" class="seg"></div></div></div>';
+      seg($('#m-tn-kind'), [['cup', CUP_NAME.replace('Prime Time ', '')], ['ipl', LEAGUE_COMPETITION.ipl.replace('Prime Time ', '')]], tdraft.kind, (v) => { tdraft.kind = v; tdraft.user = v === 'cup' ? 'IND' : 'MUM'; renderTournament(); });
+      seg($('#m-tn-overs'), OVERS_CHOICES.map((n) => [n, String(n)]), tdraft.overs, (v) => { tdraft.overs = Number(v); renderTournament(); });
+      $('#m-tn-user').onchange = (e) => { tdraft.user = e.target.value; renderTournament(); };
+      if (cup) $('#m-tn-host').onchange = (e) => { tdraft.host = e.target.value; };
+      for (const sel of $('#m-tn').querySelectorAll('select')) sel.onkeydown = (e) => e.stopPropagation();
+      $('#m-tn-opts').hidden = true;
+      play.innerHTML = 'Start tournament <kbd>Space</kbd>';
+      sim.hidden = rest.hidden = end.hidden = true;
+      return;
+    }
+    const live = !t.done && !!userFixture(t);
+    $('#m-tn').innerHTML = activeHTML(t).replace(/(<table class="tn-table">[\s\S]*)$/, (m) => `<div class="tn-tables">${m}</div>`);
+    $('#m-tn-opts').hidden = !live;
+    play.innerHTML = t.done ? 'New tournament <kbd>Space</kbd>' : live ? 'Play match <kbd>Space</kbd>' : 'Finish tournament <kbd>Space</kbd>';
+    sim.hidden = !live; sim.textContent = 'Sim my match';
+    rest.hidden = t.done; end.hidden = false;
+  }
+  function tournamentGo() {
+    const t = getTournament?.();
+    sound?.init(); sound?.ui(true);
+    if (!t) { onTournamentNew?.(tdraft); tdraft = null; renderTournament(); return; }
+    if (t.done) { onTournamentEnd?.(); tdraft = null; renderTournament(); return; }
+    if (!userFixture(t)) { onTournamentSimRest?.(); renderTournament(); return; }
+    persist(); onTournamentPlay?.({ ...cfg });
+  }
+  const armed = (key, el, text, run) => { if (tnArmed !== key) { tnArmed = key; el.textContent = text; return; } tnArmed = null; run(); renderTournament(); };
+  $('#m-tn-play').onclick = tournamentGo;
+  $('#m-tn-sim').onclick = () => { sound?.ui(); onTournamentSim?.(); renderTournament(); };
+  $('#m-tn-rest').onclick = () => { sound?.ui(); armed('rest', $('#m-tn-rest'), 'Click again to sim everything', () => onTournamentSimRest?.()); };
+  $('#m-tn-end').onclick = () => { sound?.ui(); armed('end', $('#m-tn-end'), 'Click again to abandon it', () => { onTournamentEnd?.(); tdraft = null; }); };
+
   // ---- v8.19: the save code (src/modes/savecode.js). Loading one replaces what is here, after showing both.
   {
     const box = $('#m-code'), note = (t) => { $('#m-code-note').textContent = t; };
@@ -657,7 +718,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     $('#m-code-no').onclick = () => { sound?.ui(); cancel(); };
     $('#m-code-yes').onclick = () => {
       if (!pending) return;
-      sound?.ui(true); onImport?.(pending); cancel(); box.value = ''; draft = null; renderRecord(); note('Loaded.');
+      sound?.ui(true); onImport?.(pending); cancel(); box.value = ''; draft = null; tdraft = null; renderRecord(); note('Loaded.');
     };
   }
 
@@ -678,10 +739,11 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     if (screen === 'home') { renderHome(); renderRecord(); }
     if (screen === 'challenges') renderChallenges();
     if (screen === 'series') renderSeries();
+    if (screen === 'tournament') renderTournament();
     if (screen === 'leagues') renderLeagues();
     if (screen !== 'splash') cancelAnimationFrame(splashRaf);
   };
-  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } if (screen === 'challenges') renderChallenges(); if (screen === 'series') renderSeries(); if (screen === 'leagues') renderLeagues(); };
+  const setScreen = (name) => { screen = name === 'splash' ? 'splash' : name; root.dataset.screen = screen; document.body.classList.toggle('splashing', screen === 'splash'); if (screen === 'home') { renderHome(); renderRecord(); } if (screen === 'challenges') renderChallenges(); if (screen === 'series') renderSeries(); if (screen === 'tournament') renderTournament(); if (screen === 'leagues') renderLeagues(); };
   const splashLetters = [...root.querySelectorAll('.sp-l')];
   function splashFrame(now) {
     if (screen !== 'splash') return;
@@ -704,6 +766,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   $('#m-back-challenges').onclick = () => { sound?.ui(); go('back'); };
   $('#m-series').onclick = () => { sound?.init(); sound?.ui(); go('series'); };
   $('#m-back-series').onclick = () => { sound?.ui(); go('back'); };
+  $('#m-tournament').onclick = () => { sound?.init(); sound?.ui(); go('tournament'); };
+  $('#m-back-tournament').onclick = () => { sound?.ui(); go('back'); };
   $('#m-back-setup').onclick = () => { sound?.ui(); go('back'); };
   $('#m-back-settings').onclick = () => { sound?.ui(); go('back'); };
 
@@ -724,7 +788,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
       if (screen === 'setup' && ['1', '2', '3'].includes(key)) { setTab(['teams', 'ground', 'rules'][+key - 1]); sound?.ui(); return true; }
       const a = menuKeyAction(screen, key);
       if (a === 'continue') { if (splashDone) { sound?.init(); sound?.ui(true); go('continue'); } return true; }
-      if (a === 'play') { if (screen === 'series') seriesGo(); else start(); return true; }
+      if (a === 'play') { if (screen === 'series') seriesGo(); else if (screen === 'tournament') tournamentGo(); else start(); return true; }
       if (a === 'back') { sound?.ui(); go('back'); return true; }
       return false;
     },

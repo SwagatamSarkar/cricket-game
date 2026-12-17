@@ -178,12 +178,13 @@ function showMenu() {
   hud.intro.classList.remove('show');
   hud.banner.classList.remove('show');
   hud.lower.classList.remove('show');
-  const wasChallenge = !!S.challenge, wasSeries = !!(S.cfg && S.cfg.series && !practiceWas);
+  const wasChallenge = !!S.challenge, wasSeries = !!(S.cfg && S.cfg.series && !practiceWas), wasTournament = !!(S.cfg && S.cfg.tournament && !practiceWas);
   $('splash2').classList.remove('show');
   S.challenge = null; S.challengeResult = null;
   menu.show();
   if (wasChallenge) menu.go('challenges');
   else if (wasSeries) menu.go('series');
+  else if (wasTournament) menu.go('tournament');
 }
 export function goMenu() { fadeThrough(showMenu); }
 function beginIntro() {

@@ -269,7 +269,7 @@ window.__cricket = {
   skipIntro, showScorecard, stats,
   get match() { return S.match; },
   get heldGap() { return S.ballHeld ? ballMesh.position.distanceTo(S.ballHeld.anim.heldAt(holdPoint)) : null; },
-  get record() { return S.record; }, get series() { return S.series; },
+  get record() { return S.record; }, get series() { return S.series; }, get tournament() { return S.tournament; },
   get userBatting() { return S.userBatting; },
   get cover() { return S.cover && { far: S.cover.pl.targetFar, bowler: S.cover.bowler, keeper: S.cover.mesh === keeper.mesh, thrower: S.cover.pl.f === keeper ? 'keeper' : 'field', t: S.cover.t, due: S.cover.due, set: S.cover.set, took: S.cover.took, over: !!S.cover.pl.res.over, returned: !!S.cover.pl.res.over && S.cover.took && !S.cover.back, gap: Math.hypot(S.cover.spot.x - S.cover.mesh.position.x, S.cover.spot.z - S.cover.mesh.position.z) }; },
   get ai() { return S.ai; },

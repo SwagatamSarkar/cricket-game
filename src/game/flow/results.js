@@ -10,6 +10,8 @@ import { $, hud } from '../hud/hud.js';
 import { finishChallenge } from './practice.js';
 import { mountCharts } from '../../hud/chartpanel.js';
 import { addMatch, saveSeries, scoreLine, seriesState } from '../../modes/series.js';
+import { inTournament, recordTournamentMatch } from './tournament.js';
+import { saveTournament } from '../../modes/tournament.js';
 import { newMatch, setupSides, startMatch } from './matchsetup.js';
 import { applyResult, difficultyOf, resultText, saveRecord, winPercent } from '../../match/match.js';
 import { saveProgress } from '../../modes/challenges.js';
@@ -153,8 +155,8 @@ export function startSeriesMatch(conf) {
   startMatch({ ...conf, user: S.series.user, opp: S.series.opp, series: S.series.id });
 }
 export function importSave(data) {
-  S.record = data.record; S.challengeProgress = data.progress; S.series = data.series;
-  saveRecord(store, S.record); saveProgress(store, S.challengeProgress); saveSeries(store, S.series);
+  S.record = data.record; S.challengeProgress = data.progress; S.series = data.series; S.tournament = data.tournament;
+  saveRecord(store, S.record); saveProgress(store, S.challengeProgress); saveSeries(store, S.series); saveTournament(store, S.tournament);
 }
 // Full time: record the result, then fill the result card.
 function finalizeMatch() {
@@ -170,6 +172,7 @@ function finalizeMatch() {
     S.series = addMatch(S.series, { outcome: res.outcome, userRuns: mine.runs, userWickets: mine.wickets, oppRuns: theirs.runs, oppWickets: theirs.wickets, overs: S.cfg.overs, difficulty: S.cfg.difficulty, venue: S.loadedVenue });
     saveSeries(store, S.series);
   }
+  recordTournamentMatch(res);
   if (S.runLog) { saveRunLog({ ...res, user: mine.runs, opp: theirs.runs, text: `${res.outcome} ${mine.runs}-${theirs.runs}` }); if (S.replaying) finishReplay(); }
   fillResult(res);
   if (res.outcome === 'lost') sound.groan(); else sound.cheer(1);
@@ -189,8 +192,10 @@ function fillResult(res) {
     if (st.over) $('rKick').textContent = st.winner === 'user' ? 'SERIES WON' : st.winner === 'opp' ? 'SERIES LOST' : 'SERIES DRAWN';
     $('rSub').textContent += ` · ${scoreLine(S.series, names)}`;
   }
-  $('btn-rematch').innerHTML = (!forSeries ? 'Rematch' : seriesState(S.series).over ? 'Series result' : 'Next match') + ' <kbd>Space</kbd>';
-  $('btn-teams2').innerHTML = (S.cfg.series ? 'Back to series' : 'Main menu') + ' <kbd>Esc</kbd>';
+  const forCup = inTournament();
+  if (forCup) $('rSub').textContent += ` · ${S.tournament.name}`;
+  $('btn-rematch').innerHTML = (forCup ? 'Continue' : !forSeries ? 'Rematch' : seriesState(S.series).over ? 'Series result' : 'Next match') + ' <kbd>Space</kbd>';
+  $('btn-teams2').innerHTML = (forCup ? 'Back to tournament' : S.cfg.series ? 'Back to series' : 'Main menu') + ' <kbd>Esc</kbd>';
   $('rInn').innerHTML = S.match.innings.map((inn, i) => {
     const winner = res.winner === inn.side;
     const label = i === 0 ? 'Batted first' : `Chased ${S.match.target}`;
@@ -245,7 +250,7 @@ export function startSecondInnings() {
 }
 export function rematch() {
   if (S.state !== 'finished' || !S.match.isOver || S.queued) return;
-  if (S.cfg.series) { S.queued = true; goMenu(); return; } // v8.19: the series screen picks the next ground
+  if (S.cfg.series || S.cfg.tournament) { S.queued = true; goMenu(); return; } // v8.19: the series screen picks the next ground; v8.33: the tournament screen shows the table
   S.queued = true;
   endRun();
   const c = beginRun('match', S.cfg); // a rematch is a new run with its own seed and log
