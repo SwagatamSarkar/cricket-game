@@ -842,6 +842,18 @@
     body.touch-only.t-aim #bowlpanel :is(.bp-bar, .mlab) { display: none; }
     body.touch-only.t-aim #bowlpanel .bp-meter { margin-top: 0; }
     body.touch-only.t-aim #bowlpanel .mtrack { height: 16px; }
+    /* v9.2: Xbox pad focus ring (menus and the ground picker) */
+    body.pad-on .pad-focus { outline: 4px solid var(--accent, #7be0a0) !important; outline-offset: 3px; border-radius: 8px; box-shadow: 0 0 0 7px rgba(123,224,160,0.25); position: relative; z-index: 2; }
+    /* v9.2: TV layout while a pad is in use: screens a step larger, 4% safe margins, hints name pad buttons (src/game/input/padlabels.js) */
+    body.pad-on { --sat: max(env(safe-area-inset-top, 0px), 4vh); --sab: max(env(safe-area-inset-bottom, 0px), 4vh); --sal: max(env(safe-area-inset-left, 0px), 4vw); --sar: max(env(safe-area-inset-right, 0px), 4vw); }
+    body.pad-on #menu, body.pad-on #result, body.pad-on #overlay, body.pad-on #pause, body.pad-on #help, body.pad-on #tut, body.pad-on #netspick, body.pad-on #vp, body.pad-on #toss { zoom: 1.2; }
+    body.pad-on kbd.pad-nokey { display: none; }
+    /* v9.2: no clipboard or keyboard on an Xbox: share link, save code copy/paste and the bug report are hidden while a pad is in use */
+    body.pad-on #m-copylink, body.pad-on .srow.save, body.pad-on #helpReport { display: none !important; }
+    #help .htabs .padtab { display: none; } body.pad-on #help .htabs .padtab { display: block; }
+    body.pad-on #help .htabs button[data-tab="bat"], body.pad-on #help .htabs button[data-tab="bowl"], body.pad-on #help .htabs button[data-tab="more"] { opacity: 0.7; }
+    #padsound { position: fixed; left: 50%; bottom: calc(5vh + var(--sab)); transform: translateX(-50%); z-index: 300; padding: 12px 22px; border-radius: 14px; background: rgba(10,24,18,0.94); border: 1px solid var(--accent, #7be0a0); color: #fff; font: 700 18px system-ui, sans-serif; text-align: center; cursor: pointer; }
+    #padsound[hidden] { display: none; } #padsound span { display: block; font: 500 13px system-ui, sans-serif; opacity: 0.8; margin-top: 4px; } #padsound span:empty { display: none; }
 </style>
 </head>
 <body>
@@ -913,6 +925,7 @@
           <button role="tab" data-tab="bat" class="on">Batting</button>
           <button role="tab" data-tab="bowl">Bowling</button>
           <button role="tab" data-tab="more">Nets &amp; general</button>
+          <button role="tab" data-tab="pad" class="padtab">Xbox pad</button>
         </div>
         <section data-pane="bat" class="pane on">
           <dl>
@@ -963,6 +976,21 @@
             <p class="hn">Trying more costs accuracy: a bigger swing or a slower ball strays further from your line, and it only works at the right length (swing wants a full ball, a cutter the good length or shorter). Each bowler has a specialty, shown under the meter, along with a hint about the batter. After each ball you get a verdict (excellent to gift) and where it pitched against your aim.</p>
             <p class="hn">Faster is less accurate and risks no-balls. Pressing the release too late can overstep: a no-ball and a free hit for the batter.</p>
           </details>
+        </section>
+        <section data-pane="pad" class="pane">
+          <dl>
+            <dt>Left stick / D-pad</dt><dd>Menus: move the green ring. Batting: footwork and shot direction (the keyboard W, A, S, D). Bowling: line and length.</dd>
+            <dt><kbd class="pk">A</kbd></dt><dd>Confirm. Bowl and release, swing the bat, skip a card, press the focused button.</dd>
+            <dt><kbd class="pk">B</kbd></dt><dd>Back: close a card or panel, leave to the menu, stop a sim.</dd>
+            <dt><kbd class="pk">X</kbd></dt><dd>Review: ask for a DRS review, or watch the ball again.</dd>
+            <dt><kbd class="pk">Y</kbd></dt><dd>Fielding radar while batting; the field setting while you bowl.</dd>
+            <dt><kbd class="pk">LB</kbd> / <kbd class="pk">RB</kbd></dt><dd>Batting stance (Defend, Balanced, Attack), or bowling pace. In menus: previous and next tab.</dd>
+            <dt><kbd class="pk">LT</kbd> / <kbd class="pk">RT</kbd></dt><dd>Bowling: ball type, and spin or swing amount.</dd>
+            <dt>Left stick click</dt><dd>Hold for the modifier (loft, dive, run), like Shift.</dd>
+            <dt>Right stick click</dt><dd>Camera: Classic or Broadcast.</dd>
+            <dt><kbd class="pk">Menu</kbd> / <kbd class="pk">View</kbd></dt><dd>Pause, and this panel.</dd>
+            <dt>Not on the pad</dt><dd>Sim over and sim innings, mute, time of day, the live charts, the frame-time overlay, share links, save codes and the bug report. Use a keyboard for those.</dd>
+          </dl>
         </section>
         <section data-pane="more" class="pane">
           <dl>

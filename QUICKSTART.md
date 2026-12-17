@@ -87,3 +87,6 @@ A match for a script: `__cricket.start({...})`, then wait until `__cricket.match
 - Screenshots and contact sheets: the scripts in `tools/`.
 
 Per-release modules and debug hooks: `docs/archive/QUICKSTART_release_notes.md`.
+
+## Xbox pad (v9.2)
+Plug in or pair a pad and press a button: the page switches to pad mode (larger screens, A/B/X/Y hints, no clipboard features). A mouse move or key press switches back. `node tools/padcheck.cjs` (preview server on 5199) drives a fake pad through the menu, pause and help. Map: `src/core/pad.js`.
