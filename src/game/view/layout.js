@@ -15,6 +15,10 @@ export function syncLayout() {
   }
   const only = /[?&]touch\b/.test(location.search) || touchOnly({ coarse, anyFine: fine, maxTouchPoints: navigator.maxTouchPoints }); // v8.36: ?touch forces it, for desktop testing
   if (only !== document.body.classList.contains('touch-only')) document.body.classList.toggle('touch-only', only);
+  // v9.0: iPhone Safari cannot make a page full screen, only a home-screen web app can; other phones and iPad can use the Fullscreen API
+  const ios = /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !window.matchMedia('(display-mode: standalone)').matches;
+  document.body.classList.toggle('ios-browser', ios);
+  document.body.classList.toggle('can-full', !!(document.fullscreenEnabled && document.documentElement.requestFullscreen));
 }
 export function startLayoutWatch() {
   S.rotateBlock = false;

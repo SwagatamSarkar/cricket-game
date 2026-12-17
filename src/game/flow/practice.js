@@ -1,4 +1,5 @@
 // Split out of main.js (v8.32): one-over challenges and the nets.
+import { dual, pick } from '../../core/hints.js';
 import { CHALLENGES, challengeById, challengeTarget, goalText, nextChallenge, recordAttempt, saveProgress } from '../../modes/challenges.js';
 import { allFielders, coach, endRun, innings, menu, netsCage, netsEl, progressNow, recorder, showBanner, sound, store, umpire } from '../context.js';
 import { S } from '../state.js';
@@ -55,7 +56,7 @@ export function finishChallenge(res, log) {
   hud.msg.textContent = `${S.challenge.title} · ${goalText(S.challenge)}`;
   $('cardHi').innerHTML = [['Runs', `${innings.runs}/${innings.wickets}`], ['Fours', innings.fours], ['Sixes', innings.sixes], ['Tries', entry ? entry.tries : 0], ['Passed', `${passedCount} of ${CHALLENGES.length}`]]
     .map(([k, v], i) => `<div style="animation-delay:${0.7 + i * 0.08}s">${k}<b>${v}</b></div>`).join('');
-  hud.stats.textContent = passed ? (nextChallenge(S.challenge.id) ? 'Press N for the next one.' : 'That was the last one on the list.') : 'A retry starts from the same setup.';
+  hud.stats.textContent = passed ? (nextChallenge(S.challenge.id) ? pick(document.body.classList.contains('touch-only'), 'Press N for the next one.', 'Open Challenges for the next one.') : 'That was the last one on the list.') : 'A retry starts from the same setup.';
   $('btn-again').innerHTML = 'Try again <kbd>Space</kbd>';
   $('btn-teams').innerHTML = 'Challenges <kbd>Esc</kbd>';
   $('btn-next').hidden = !(passed && nextChallenge(S.challenge.id));
@@ -83,8 +84,8 @@ function showNets() {
   umpire.rig.setVisible(false);
   const hint = document.getElementById('nethint');
   if (hint) hint.innerHTML = S.practiceMode === 'bat'
-    ? '<b>Batting nets</b> <kbd>Space</kbd> swing · <kbd>A</kbd>/<kbd>D</kbd> aim · <kbd>W</kbd> loft · <kbd>S</kbd> defend · <kbd>Q</kbd>/<kbd>E</kbd> stance · <kbd>H</kbd> controls · <kbd>Esc</kbd> leave'
-    : '<b>Bowling nets</b> <kbd>1</kbd>-<kbd>5</kbd> bowler · <kbd>Q</kbd>/<kbd>E</kbd> pace · <kbd>A</kbd>/<kbd>D</kbd> line · <kbd>W</kbd>/<kbd>S</kbd> length · <kbd>Space</kbd> release · <kbd>H</kbd> controls · <kbd>Esc</kbd> leave';
+    ? dual('<b>Batting nets</b> <kbd>Space</kbd> swing · <kbd>A</kbd>/<kbd>D</kbd> aim · <kbd>W</kbd> loft · <kbd>S</kbd> defend · <kbd>Q</kbd>/<kbd>E</kbd> stance · <kbd>H</kbd> controls · <kbd>Esc</kbd> leave', '<b>Batting nets</b> tap to swing · swipe to aim · swipe up to loft · Defend · Stance · Menu to leave')
+    : dual('<b>Bowling nets</b> <kbd>1</kbd>-<kbd>5</kbd> bowler · <kbd>Q</kbd>/<kbd>E</kbd> pace · <kbd>A</kbd>/<kbd>D</kbd> line · <kbd>W</kbd>/<kbd>S</kbd> length · <kbd>Space</kbd> release · <kbd>H</kbd> controls · <kbd>Esc</kbd> leave', '<b>Bowling nets</b> tap the strip for line and length · Pace · Release · Menu to leave');
 }
 export function hideNets() {
   document.body.classList.remove('practice'); S.netsHtml = ''; if (netsEl) netsEl.innerHTML = '';

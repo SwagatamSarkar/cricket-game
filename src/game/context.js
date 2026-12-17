@@ -1,4 +1,5 @@
 // Split out of main.js (v8.32): everything else that runs at load: renderer, lights, players, ball, page wiring and starting values.
+import { dual } from '../core/hints.js';
 import { S } from './state.js';
 import { QUALITY, autoPick, newAutoState, normalizeQuality, normalizeTier, pixelRatioFor, isMobileUa } from '../render/quality.js';
 import * as THREE from 'three';
@@ -559,7 +560,7 @@ export const errorLog = []; // the last few errors, for the bug report
   window.addEventListener('unhandledrejection', (e) => show(e.reason && e.reason.message || e.reason)); }
 const replayTag = document.createElement('div');
 replayTag.id = 'replaytag';
-replayTag.innerHTML = '<span class="rt-dot"></span><b>REPLAY</b><small>last ball · Space to skip</small>';
+replayTag.innerHTML = '<span class="rt-dot"></span><b>REPLAY</b><small>last ball · ' + dual('Space to skip', 'tap to skip') + '</small>';
 const replayFrame = document.createElement('div'); // cinematic bars, a red edge and a big corner watermark so a replay can never be mistaken for live play
 replayFrame.id = 'replayframe';
 replayFrame.innerHTML = '<i class="rf-top"></i><i class="rf-bot"></i><span class="rf-mark">REPLAY</span>';

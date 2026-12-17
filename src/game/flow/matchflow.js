@@ -1,4 +1,5 @@
 // Split out of main.js (v8.32): menu, toss, intro, over break and the get-ready card.
+import { dual } from '../../core/hints.js';
 import { S } from '../state.js';
 import { CAM_HOME, READY_BEAT, aiCaptain, aimMarker, batters, bcLook, bcPos, camLook, camera, commentaryOn, dbg, dropLowerQueue, endRun, envIntro, fillIntro, fx, fxr, gfxOn, hatTrick, hidePitchMap, holdLower, innings, landMarker, menu, order, ppOff, renderDrsInfo, renderScore, resetScoreBump, runners, say, setupHist, shadowCam, shotMem, showCard, simCancel, sound, spreadRing, stand, stats, tossBtn, tossLater, visualCam } from '../context.js';
 import { $, hud } from '../hud/hud.js';
@@ -253,7 +254,7 @@ export function beginOverBreak() {
     `<div class="row">${sum.maiden ? 'MAIDEN' : `${sum.runs} run${sum.runs === 1 ? '' : 's'}`}${sum.wickets ? ` · ${sum.wickets} wicket${sum.wickets > 1 ? 's' : ''}` : ''}</div>` +
     (bs && S.curBowler ? `<div class="row">${S.curBowler.short}  ${bs.wickets}-${bs.runs} (${oversFromBalls(bs.balls)})</div>` : '') + chase +
     overWorm(n) +
-    `<div class="hint">Space to continue</div><div class="bar"><i id="obbar"></i></div>`;
+    `<div class="hint">${dual('Space to continue', 'Tap to continue')}</div><div class="bar"><i id="obbar"></i></div>`;
   document.body.classList.toggle('reduce-motion', S.cfg.motion === 'reduced'); // v8.37: no slide or fade on the card
   $('overcard').classList.add('show');
   if (commentaryOn()) say(overLine({ over: n, runs: sum.runs, wickets: sum.wickets, maiden: sum.maiden, score: { runs: innings.runs, wickets: innings.wickets }, need, balls: innings.maxOvers * innings.ballsPerOver - innings.legalBalls }));
@@ -279,12 +280,12 @@ function beginReady() {
     ? `<div class="k">ONE-OVER CHALLENGE · GET READY</div>` +
       `<div class="row"><b>${S.challenge.title}</b></div><div class="row">${goalText(S.challenge)}</div>` +
       `<div class="row">Openers: ${op[0].short} &amp; ${op[1].short} · facing ${S.curBowler ? S.curBowler.short : S.fieldingTeam.name}</div>` +
-      `<div class="hint" id="readyhint">Press Space to start now</div>`
+      `<div class="hint" id="readyhint">${dual('Press Space to start now', 'Tap to start now')}</div>`
     : `<div class="k">${S.match.inSuper ? 'SUPER OVER' : '2ND INNINGS'} · GET READY</div>` +
     `<div class="big">${S.match.target}<small>to win</small></div>` +
     `<div class="row">${S.battingTeam.name} need ${S.match.target} from ${balls} balls</div>` +
     `<div class="row">Openers: ${op[0].short} &amp; ${op[1].short} · facing ${S.curBowler ? S.curBowler.short : S.fieldingTeam.name}</div>` +
-    `<div class="hint" id="readyhint">Press Space to start now</div>`;
+    `<div class="hint" id="readyhint">${dual('Press Space to start now', 'Tap to start now')}</div>`;
   $('overcard').classList.add('show');
 }
 // Pressing start hides the card and gives READY_BEAT seconds with the bowler at his mark before he runs in.

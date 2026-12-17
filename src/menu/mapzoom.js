@@ -1,6 +1,7 @@
 // v8.4: the "fly down to the ground" overlay. A flat map starts on a continent view, closes in on the country and then on the
 // city, where a pin drops. Visual only (wall-clock animation in the menu; the sim never runs here). Any key or click skips it.
 // The camera and the outlines are in src/menu/worldmap.js.
+import { dual, pick } from '../core/hints.js';
 import { CONTINENTS, COUNTRIES, MAP_SECONDS, mapView, project } from './worldmap.js';
 import { VENUES, continentOf } from '../stadium/venues.js';
 
@@ -86,7 +87,7 @@ export function playMapZoom(venue, { done = () => {}, reduced = false } = {}) {
   let el = document.getElementById('mz');
   if (!el) {
     el = document.createElement('div'); el.id = 'mz';
-    el.innerHTML = '<canvas width="960" height="540"></canvas><div class="mz-skip">Click or press any key to skip</div>';
+    el.innerHTML = '<canvas width="960" height="540"></canvas><div class="mz-skip">'+dual('Click or press any key to skip', 'Tap to skip')+'</div>';
     document.body.appendChild(el);
   }
   const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');

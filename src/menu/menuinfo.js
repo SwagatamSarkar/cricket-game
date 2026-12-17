@@ -68,7 +68,7 @@ export const OPTION_HELP = {
     broadcast: 'The full TV rhythm: the slowest pace, with the longest build-up and breaks.',
   },
   drs: {
-    on: 'Each side gets one review per innings. An umpire can be wrong: press R to review an lbw or an edge. It is lost if the call stands; umpire\'s call keeps it.',
+    on: 'Each side gets one review per innings. An umpire can be wrong: ask for a review of an lbw or an edge (R on a keyboard, the Review button on a phone). It is lost if the call stands; umpire\'s call keeps it.',
     off: 'The umpire\'s decision is final.',
   },
   gfx: {
