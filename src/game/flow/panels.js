@@ -1,11 +1,12 @@
 // Split out of main.js (v8.32): tutorial cards, help panel, bug report and pause.
-import { badChanges, chartNames, errorLog, helpMarkerNow, holdLower, keys, perfEl, perfStats, sessionStats, tutSeen } from '../context.js';
+import { badChanges, chartNames, innings, errorLog, helpMarkerNow, holdLower, keys, perfEl, perfStats, sessionStats, tutSeen } from '../context.js';
 import { S } from '../state.js';
 import { TUTORIAL, TUTORIAL_KEY, normalizeRole, stepAfter } from '../../modes/tutorial.js';
 import { $ } from '../hud/hud.js';
 import { formatReport } from '../../core/bugreport.js';
 import { BUILD_ID, VERSION_LABEL } from '../../core/version.js';
 import { mountCharts } from '../../hud/chartpanel.js';
+import { overTotals } from '../../hud/overchart.js';
 import { togglePause } from '../../menu/screens.js';
 
 function tutMark(role) { const v = { ...tutSeen(), [role]: true }; S.tutCache = v; try { window.localStorage.setItem(TUTORIAL_KEY, JSON.stringify(v)); } catch {} }
@@ -68,8 +69,8 @@ export async function copyReport() {
   }
 }
 function pauseCharts() { // v8.4: this innings so far, plus the innings already played
-  const done = S.match && !S.challenge ? S.match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })) : [];
-  const now = (S.match && S.battingTeam && S.chartBalls.length) ? [{ label: `${S.battingTeam.id} now`, balls: S.chartBalls, ...chartNames() }] : [];
+  const done = S.match && !S.challenge ? S.match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], overs: inn.log.overs, maxOvers: inn.log.maxOvers, batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })) : [];
+  const now = (S.match && S.battingTeam && S.chartBalls.length) ? [{ label: `${S.battingTeam.id} now`, balls: S.chartBalls, overs: overTotals(innings.history, innings.ballsPerOver), maxOvers: innings.maxOvers, ...chartNames() }] : [];
   mountCharts($('pCharts'), [...done, ...now], { keep: false });
 }
 export function setPaused(on) {

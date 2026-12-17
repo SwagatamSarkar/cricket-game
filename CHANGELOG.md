@@ -1,5 +1,15 @@
 # Changelog
 
+## v8.37.0: Broadcast cosmetics (2026-12-17)
+Display only: **sim-neutral, all 15 fingerprints identical.** The last v8.x release; the next is v9.0.0 (Sego, 2026-12-17).
+
+- **Overs tab** beside the wagon wheel, in the result card, the innings-break card and the pause panel: a Manhattan chart (runs per over, a red dot per wicket) and a worm (running total by over, one line per innings). Totals come from the innings' delivery history (wides and no-ball penalties included), so they match the scorecard. Pure code and tests in `src/hud/overchart.js` and `test/overchart.test.js`.
+- **Between-overs card** gets a small worm (this innings, plus the first innings when chasing). Hidden on screens 520 px high or less.
+- **Pressure bar** on the striker's card (green settled, red under pressure; tooltip), from the existing `PressureTracker`.
+- **Reduced motion:** with Motion set to Reduced, the over card, the delivery pill and the pressure bar no longer fade or slide.
+- The km/h readout already existed (top pill at release and at the bounce) and is unchanged.
+- Docs: version series moves to v9.x; the roadmap in `PROJECT_STATE.md` is rewritten (v9.0 share links and daily seed, v9.1 touch polish, v9.2 playtests, v9.3 gamepad).
+
 ## v8.36.0: Casual touch controls (2026-12-17)
 Phones can now play a match: **Casual**, landscape only. Built from `docs/touch-design-v8.35.md`. **Sim-neutral for the keyboard:** the keyboard path is unchanged and all 15 fingerprints are identical (no touch entry appears in them).
 

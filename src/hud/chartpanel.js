@@ -2,6 +2,7 @@
 import { handOfBalls, wheelPoints, pitchPoints, wheelSVG, pitchSVG, wheelSummary, pitchSummary, indicesOf, legendHTML } from './charts.js';
 
 import { esc } from '../core/esc.js';
+import { manhattanSVG, wormSVG, wormLegend, overChartSummary } from './overchart.js';
 
 /**
  * Mount a chart panel in `el`.
@@ -14,14 +15,34 @@ export function mountCharts(el, sources, { keep = false } = {}) {
   if (!list.length) { el.innerHTML = '<p class="cnone">No balls yet.</p>'; return; }
   let inn = keep && el._inn != null && el._inn < list.length ? el._inn : list.length - 1;
   let bat = 'all', bowl = 'all';
+  const hasOvers = list.some((s) => s.overs && s.overs.length); // v8.37: a second tab with the Manhattan and worm charts
+  let tab = keep && el._tab === 'overs' && hasOvers ? 'overs' : 'shots';
   const draw = () => {
+    el._tab = tab;
     el._inn = inn;
     const src = list[inn];
     const bi = indicesOf(src.balls, 'bat'), wi = indicesOf(src.balls, 'bowl');
     if (bat !== 'all' && !bi.includes(bat)) bat = 'all';
     if (bowl !== 'all' && !wi.includes(bowl)) bowl = 'all';
     const bSel = bat === 'all' ? null : bat, wSel = bowl === 'all' ? null : bowl;
-    el.innerHTML =
+    const tabs = hasOvers ? `<div class="ctabs ctab2"><button type="button" data-tab="shots" class="${tab === 'shots' ? 'on' : ''}">Shots</button><button type="button" data-tab="overs" class="${tab === 'overs' ? 'on' : ''}">Overs</button></div>` : '';
+    const wire = () => {
+      el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; draw(); }));
+      el.querySelectorAll('[data-inn]').forEach((b) => b.addEventListener('click', () => { inn = Number(b.dataset.inn); bat = 'all'; bowl = 'all'; draw(); }));
+      el.querySelectorAll('select, button').forEach((c) => c.addEventListener('keydown', (e) => { if ([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.stopPropagation(); }));
+    };
+    if (tab === 'overs') {
+      const series = list.filter((s) => s.overs && s.overs.length).map((s) => ({ label: s.label, totals: s.overs }));
+      const cur = src.overs || [];
+      const mo = Math.max(0, ...list.map((s) => s.maxOvers || 0));
+      el.innerHTML = tabs +
+        (list.length > 1 ? `<div class="ctabs">${list.map((s, i) => `<button type="button" data-inn="${i}" class="${i === inn ? 'on' : ''}">${esc(s.label)}</button>`).join('')}</div>` : '') +
+        `<div class="ccols"><div class="ccol wide"><div class="chead"><b>Runs per over</b></div>${manhattanSVG(cur, { maxOvers: src.maxOvers || 0 })}<p class="csum">${esc(overChartSummary(cur))}</p></div>` +
+        `<div class="ccol wide"><div class="chead"><b>Worm</b></div>${wormSVG(series, { maxOvers: mo })}${wormLegend(series)}</div></div>`;
+      wire();
+      return;
+    }
+    el.innerHTML = tabs +
       (list.length > 1 ? `<div class="ctabs">${list.map((s, i) => `<button type="button" data-inn="${i}" class="${i === inn ? 'on' : ''}">${esc(s.label)}</button>`).join('')}</div>` : '') +
       `<div class="ccols">` +
       `<div class="ccol"><div class="chead"><b>Wagon wheel</b><select data-bat>` +
@@ -31,12 +52,11 @@ export function mountCharts(el, sources, { keep = false } = {}) {
       `<option value="all">All bowlers</option>${wi.map((i) => `<option value="${i}"${i === bowl ? ' selected' : ''}>${esc(src.bowlNames[i] || `Bowler ${i + 1}`)}</option>`).join('')}</select></div>` +
       `${pitchSVG(pitchPoints(src.balls, wSel), { width: 140, height: 220, hand: handOfBalls(src.balls.filter((b) => b.px != null), 'bowl', wSel) })}<p class="csum">${esc(pitchSummary(src.balls, wSel))}</p></div>` +
       `</div>${legendHTML()}`;
-    el.querySelectorAll('[data-inn]').forEach((b) => b.addEventListener('click', () => { inn = Number(b.dataset.inn); bat = 'all'; bowl = 'all'; draw(); }));
+    wire();
     const sb = el.querySelector('[data-bat]'), sw = el.querySelector('[data-bowl]');
     if (sb) sb.addEventListener('change', () => { bat = sb.value === 'all' ? 'all' : Number(sb.value); draw(); });
     if (sw) sw.addEventListener('change', () => { bowl = sw.value === 'all' ? 'all' : Number(sw.value); draw(); });
-    // the drop-downs are real controls: keep Space and the arrow keys from firing the game's controls (P and Esc still work) while one has focus
-    el.querySelectorAll('select, button').forEach((c) => c.addEventListener('keydown', (e) => { if ([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.stopPropagation(); }));
+    // (wire() above keeps Space and the arrow keys from firing the game's controls while a drop-down or button has focus; P and Esc still work)
   };
   draw();
 }

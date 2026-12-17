@@ -23,6 +23,7 @@ import { STYLE_LABEL, batterProfile } from '../../ai/ai.js';
 import { bowlerGifts, giftText } from '../../bowling/bowling.js';
 import { broadcastHome } from '../../camera/broadcast.js';
 import { lastOverEntries, overSummary } from '../../hud/overbreak.js';
+import { overTotals, wormSVG, wormLegend } from '../../hud/overchart.js';
 import { oversFromBalls } from '../../match/stats.js';
 import { overLine } from '../../audio/commentary.js';
 import { powerplayOvers } from '../../match/powerplay.js';
@@ -227,6 +228,16 @@ export function skipIntro() {
   S.introSkipping = true;
   fadeThrough(endIntro);
 }
+// v8.37: a small worm under the over summary: this innings, and the first innings for comparison when chasing. Totals come from the delivery history.
+function overWorm(n) {
+  if (n < 2) return '';
+  const series = [];
+  const first = S.match.isChase && S.match.innings[0] && S.match.innings[0].log && S.match.innings[0].log.overs;
+  if (first) series.push({ label: S.match.innings[0].log.teamId, totals: first });
+  series.push({ label: first ? `${S.battingTeam.id} now` : S.battingTeam.id, totals: overTotals(innings.history, innings.ballsPerOver) });
+  const mo = Math.max(innings.maxOvers, 1);
+  return `<div class="obworm">${wormSVG(series, { width: 300, height: 96, maxOvers: mo })}${series.length > 1 ? wormLegend(series) : ''}</div>`;
+}
 export function beginOverBreak() {
   S.overBreakOn = true; S.overBreakT = 0; S.overBreakShownFor = innings.legalBalls;
   const sum = overSummary(lastOverEntries(innings.history, innings.ballsPerOver));
@@ -241,7 +252,9 @@ export function beginOverBreak() {
     `<div class="dots">${dots}</div>` +
     `<div class="row">${sum.maiden ? 'MAIDEN' : `${sum.runs} run${sum.runs === 1 ? '' : 's'}`}${sum.wickets ? ` · ${sum.wickets} wicket${sum.wickets > 1 ? 's' : ''}` : ''}</div>` +
     (bs && S.curBowler ? `<div class="row">${S.curBowler.short}  ${bs.wickets}-${bs.runs} (${oversFromBalls(bs.balls)})</div>` : '') + chase +
+    overWorm(n) +
     `<div class="hint">Space to continue</div><div class="bar"><i id="obbar"></i></div>`;
+  document.body.classList.toggle('reduce-motion', S.cfg.motion === 'reduced'); // v8.37: no slide or fade on the card
   $('overcard').classList.add('show');
   if (commentaryOn()) say(overLine({ over: n, runs: sum.runs, wickets: sum.wickets, maiden: sum.maiden, score: { runs: innings.runs, wickets: innings.wickets }, need, balls: innings.maxOvers * innings.ballsPerOver - innings.legalBalls }));
   S.stadium.wave(4);

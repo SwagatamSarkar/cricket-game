@@ -10,6 +10,7 @@ import { beginRun, fadeThrough, saveRunLog, setState } from './session.js';
 import { $, hud } from '../hud/hud.js';
 import { finishChallenge } from './practice.js';
 import { mountCharts } from '../../hud/chartpanel.js';
+import { overTotals } from '../../hud/overchart.js';
 import { addMatch, saveSeries, scoreLine, seriesState } from '../../modes/series.js';
 import { inTournament, recordTournamentMatch } from './tournament.js';
 import { saveTournament } from '../../modes/tournament.js';
@@ -62,7 +63,7 @@ function snapshotInnings() {
     teamId: S.battingTeam.id, teamName: S.battingTeam.name, bowlingTeamName: S.fieldingTeam.name,
     runs: innings.runs, wickets: innings.wickets, oversText: innings.oversText, extras: innings.extras,
     fours: innings.fours, sixes: innings.sixes, runRate: innings.runRate, allOut: innings.wickets >= innings.maxWickets,
-    batRows, bowlRows, charts: S.chartBalls.slice(), ...chartNames(),
+    batRows, bowlRows, charts: S.chartBalls.slice(), overs: overTotals(innings.history, innings.ballsPerOver), maxOvers: innings.maxOvers, ...chartNames(),
     topScorer: top ? { name: S.battingRoster.players[top.idx].short, runs: top.runs, balls: top.balls } : null,
     bestBowler: bb ? { name: S.bowlingRoster.attack[bb.idx].short, wickets: bb.wickets, runs: bb.runs } : null,
   };
@@ -139,7 +140,7 @@ export function fillScorecard(log) {
   }
   $('cardBat').innerHTML = batRowsHTML(log, 0.3);
   $('cardBowl').innerHTML = bowlRowsHTML(log, 0.4);
-  mountCharts($('cardCharts'), [{ label: log.teamName, balls: log.charts, batNames: log.batNames, bowlNames: log.bowlNames }]);
+  mountCharts($('cardCharts'), [{ label: log.teamName, balls: log.charts, overs: log.overs, maxOvers: log.maxOvers, batNames: log.batNames, bowlNames: log.bowlNames }]);
   const tiles = [
     ['Top scorer', log.topScorer ? `${log.topScorer.name} ${log.topScorer.runs}` : '-'],
     ['Best bowler', log.bestBowler ? `${log.bestBowler.name} <span class="nw">${log.bestBowler.wickets}-${log.bestBowler.runs}</span>` : '-'],
@@ -228,7 +229,7 @@ function fillResult(res) {
   const best = S.record.best[String(S.cfg.overs)] || 0;
   $('rRec').innerHTML = `<span>Record</span> <b>P${S.record.played} W${S.record.won} L${S.record.lost} T${S.record.tied}</b> · ${winPercent(S.record)}% · streak ${streak}` +
     ` · best (${S.cfg.overs} ov) <b>${best}</b>${S.record.newBest ? ' <em>new best!</em>' : ''}`;
-  mountCharts($('rCharts'), S.match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })));
+  mountCharts($('rCharts'), S.match.innings.map((inn) => ({ label: inn.log.teamId, balls: inn.log.charts || [], overs: inn.log.overs, maxOvers: inn.log.maxOvers, batNames: inn.log.batNames || [], bowlNames: inn.log.bowlNames || [] })));
   $('rChartSum').innerHTML = S.match.innings.flatMap((inn) => chartTiles(inn.log.charts || [], { batName: (i) => (inn.log.batNames || [])[i] || '', bowlName: (i) => (inn.log.bowlNames || [])[i] || '' }).map(([k, v]) => `<div><b>${inn.log.teamId}</b> · ${k}: ${v}</div>`)).join('');
   $('rCards').innerHTML = S.match.innings.map((inn) =>
     `<details><summary>${inn.log.teamName} scorecard · ${inn.runs}/${inn.wickets}</summary>` +
