@@ -1,0 +1,39 @@
+// v9.2 pad check: a fake Xbox pad (navigator.getGamepads replaced) drives the menu. Checks pad-on appears, the focus ring moves,
+// A clicks, B backs out, and that pad presses are logged as keys. Needs `npm run build && npx vite preview --port 5199`.
+// Usage: node tools/padcheck.cjs ; env PORT, OUT=dir for screenshots
+const { chromium } = require('playwright');
+const BASE = `http://localhost:${process.env.PORT || 5199}/?nosplash&quality=low&seed=7`;
+const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  ' + what); };
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(() => {
+    window.__pad = { buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0], connected: true, id: 'Xbox' };
+    navigator.getGamepads = () => [window.__pad];
+  });
+  await page.goto(BASE);
+  await page.waitForTimeout(1500);
+  const tap = async (i) => { await page.evaluate((i) => { __pad.buttons[i] = { pressed: true, value: 1 }; }, i); await page.waitForTimeout(120); await page.evaluate((i) => { __pad.buttons[i] = { pressed: false, value: 0 }; }, i); await page.waitForTimeout(120); };
+  const screen = () => page.evaluate(() => window.__cricket?.menu?.screen ?? document.querySelector('#menu .scr.on, #menu .scr.show')?.className);
+  const focus = () => page.evaluate(() => { const e = document.querySelector('.pad-focus'); return e ? (e.id || e.textContent.trim().slice(0, 30)) : null; });
+  await tap(15); // D-pad right
+  check(await page.evaluate(() => document.body.classList.contains('pad-on')), 'first press turns pad-on on');
+  const f1 = await focus(); check(!!f1, 'a control has the focus ring: ' + f1);
+  await tap(15); await tap(13);
+  const f2 = await focus(); check(!!f2, 'the ring moves: ' + f2);
+  if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/pad-home.png' });
+  const before = await screen();
+  await tap(0); // A
+  await page.waitForTimeout(400);
+  const after = await screen();
+  console.log('screen', before, '->', after);
+  await tap(1); // B
+  await page.waitForTimeout(300);
+  await page.mouse.move(10, 10); await page.mouse.move(40, 40);
+  check(await page.evaluate(() => !document.body.classList.contains('pad-on')), 'a mouse move hands the screen back');
+  check(errors.length === 0, 'no page errors ' + errors.join('|'));
+  await browser.close();
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

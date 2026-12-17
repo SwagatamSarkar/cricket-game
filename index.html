@@ -842,6 +842,8 @@
     body.touch-only.t-aim #bowlpanel :is(.bp-bar, .mlab) { display: none; }
     body.touch-only.t-aim #bowlpanel .bp-meter { margin-top: 0; }
     body.touch-only.t-aim #bowlpanel .mtrack { height: 16px; }
+    /* v9.2: Xbox pad focus ring (menus and the ground picker) */
+    body.pad-on .pad-focus { outline: 4px solid var(--accent, #7be0a0) !important; outline-offset: 3px; border-radius: 8px; box-shadow: 0 0 0 7px rgba(123,224,160,0.25); position: relative; z-index: 2; }
 </style>
 </head>
 <body>
