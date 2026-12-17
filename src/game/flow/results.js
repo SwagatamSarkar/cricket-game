@@ -1,6 +1,7 @@
 // Split out of main.js (v8.32): innings end, scorecard, match result, series and save import.
 import { S } from '../state.js';
 import { press } from './controls.js';
+import { applyTouch } from '../input/touchact.js';
 import { normalizeCamera } from '../../camera/broadcast.js';
 import { aimMarker, allFielders, ballMesh, batRowsHTML, blob, bowlRowsHTML, bowler, challengeNow, chartNames, dbg, endRun, envOutroSkip, fxr, hidePitchMap, holdLower, inSeries, innings, order, runners, showBanner, sound, stats, store, umpire, wearText } from '../context.js';
 import { dismissalText, oversFromBalls } from '../../match/stats.js';
@@ -36,6 +37,7 @@ export function deliverReplay() {
   for (const [, kind, v] of S.replayer.due(S.simTick)) {
     if (kind === 'kd' || kind === 'ku') window.dispatchEvent(new KeyboardEvent(kind === 'kd' ? 'keydown' : 'keyup', { key: v }));
     else if (kind === 'pd') press();
+    else if (kind === 'tch') applyTouch(v); // v8.36: committed touch gestures and buttons; the raw down and up are ignored inside
     else if (kind === 'cam') S.simCam = normalizeCamera(v);
     else if (kind === 'ck') { const el = document.querySelector(v); if (el) el.click(); }
   }

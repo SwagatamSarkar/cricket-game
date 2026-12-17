@@ -24,6 +24,16 @@ export function fovForAspect(aspect, hfov = HFOV) {
   return clamp(v, FOV_MIN, FOV_MAX);
 }
 
+// v8.36: phones draw a tighter picture so the players are bigger on a 390 px high screen. It scales the vertical field of view at draw
+// time only (src/game/view/camera.js renderFrame): no camera position, no sim, no log. 1 = no change. 0.75 is about a third larger.
+// A phone can try another value with ?pzoom=0.7 in the address (clamped 0.5 to 1); only phones (body.touch-only) use it.
+export const PHONE_ZOOM = 0.75;
+export function phoneZoom(search = '') {
+  const m = /[?&]pzoom=([0-9.]+)/.exec(String(search));
+  const v = m ? Number(m[1]) : NaN;
+  return Number.isFinite(v) ? clamp(v, 0.5, 1) : PHONE_ZOOM;
+}
+
 // Broadcast camera home position (behind the batter, above the stumps).
 export function homePosition() {
   return [0, HOME_HEIGHT, BAT_Z + HOME_BACK];

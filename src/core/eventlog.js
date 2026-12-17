@@ -11,10 +11,10 @@
 
 export const LOG_VERSION = 1;
 export const LOG_KEY = 'cricket-lastlog';
-export const MAX_INPUTS = 20000;  // a long match has a few thousand; this stops a stuck key from filling storage
+export const MAX_INPUTS = 30000;  // a long match has a few thousand; this stops a stuck key from filling storage (v8.36: raised from 20000, raw touch down and up add about two entries a ball)
 export const MAX_BALLS = 2000;
 
-export const INPUT_KINDS = ['kd', 'ku', 'pd', 'ck', 'cam']; // key down, key up, canvas pointer down, click on a button, camera changed (v7.4: Broadcast mirrors A/D, so it is part of the simulation)
+export const INPUT_KINDS = ['kd', 'ku', 'pd', 'ck', 'cam', 'tch']; // key down, key up, canvas pointer down, click on a button, camera changed, v8.36 touch (value layout in src/core/touch.js) (v7.4: Broadcast mirrors A/D, so it is part of the simulation)
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 

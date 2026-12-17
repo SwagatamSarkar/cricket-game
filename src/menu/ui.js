@@ -105,7 +105,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
       <div class="sp-title" aria-label="Prime Time Cricket">${TITLE.split(' ').map((w) => `<span class="sp-w">${[...w].map((ch) => `<span class="sp-l">${ch}</span>`).join('')}</span>`).join('')}</div>
       <div class="sp-line"><i></i></div>
       <div class="sp-tag">Fictional players · Real rivalries</div>
-      <div class="sp-touch">Touch controls are coming soon. A keyboard is needed to play for now.</div>
+      <div class="sp-touch">Phone play is Casual: tap to swing, swipe to aim. Turn the phone sideways for a match.</div>
       <div class="sp-load"><div class="sp-bar"><i id="m-sp-bar"></i></div><div class="sp-prompt" id="m-sp-prompt">Loading</div></div>
       <div class="sp-ver">${VERSION_LABEL}</div>
     </div>

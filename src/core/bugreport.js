@@ -1,6 +1,7 @@
 // The "Copy bug report" text: a few readable lines, then the event log, gzipped and base64 so it fits in a chat message.
 // Pure (no DOM, no three.js). The game builds it (main.js) and tools/replay-report.cjs reads it back.
 import { parseLog } from './eventlog.js';
+import { touchSummary } from './touch.js';
 
 export const BEGIN = '-----BEGIN CRICKET LOG';
 export const END = '-----END CRICKET LOG-----';
@@ -52,6 +53,12 @@ export function deviceLines(d = {}) {
   ];
 }
 
+// v8.36: how many touch entries the run holds and the last few committed ones. Nothing is added for a keyboard-only run.
+function touchLines(log) {
+  const t = touchSummary(log.inputs);
+  return t.total ? [`Touch: ${t.total} entries, ${t.committed} committed; last ${t.last.join(' | ') || 'none'}`] : [];
+}
+
 /** `info` = { version, build, when, browser, screen, graphics, query, state, tick, camera, errors, device }. `log` may be null. */
 export async function formatReport(info, log) {
   const c = log ? log.cfg : null;
@@ -67,6 +74,7 @@ export async function formatReport(info, log) {
     `Now: ${info.state}, tick ${info.tick}, camera ${info.camera}`,
     log ? `Run: ${log.mode}, seed ${log.seed}, ${c.user} v ${c.opp}, ${c.overs} overs, ${c.difficulty}, ${c.venue}, ${c.weather}` : 'Run: no match or nets session since the page loaded',
     log ? `Log: ${log.balls.length} balls, ${log.inputs.length} inputs${log.result && log.result.text ? `, result ${log.result.text}` : ''}${log.truncated ? ' (truncated)' : ''}` : '',
+    ...(log ? touchLines(log) : []),
     info.errors && info.errors.length ? `Errors:\n${info.errors.map((e) => `  ${e}`).join('\n')}` : 'Errors: none',
   ].filter((l, i) => l !== '' || i === 2);
   if (log) lines.push('', await packLog(log));

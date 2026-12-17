@@ -4,7 +4,7 @@ Thanks for trying it. It is a cricket game that runs in your browser: no install
 
 **Play:** https://swagatamsarkar.github.io/prime-time-cricket/
 
-You need a keyboard for now. Phones can open the menus, but touch controls are not built yet.
+On a laptop you need a keyboard. On a phone, hold it sideways for a match: tap to swing, swipe left or right to aim, swipe up to lift, hold Defend and tap to defend; when you bowl, tap the strip for line and length, then Release.
 
 ## Playing in two minutes
 1. Press any key on the title, then **Play match** (or press **Space**). Pick heads or tails (**1** or **2**).
@@ -33,9 +33,10 @@ Plain words are best: what you did, what you expected, what happened. Tell me:
 **For a bug:** while the odd thing is still on screen, press **H**, then **Copy bug report**, paste the text into a message to me, and add a line on what went wrong. Do this before reloading: a reload loses the match. The report holds your game version, browser, window size, how smoothly it ran (frame time), graphics level, whether you have touch or a controller, and the keys you pressed. It holds no name, email or location, and nothing is sent unless you send it.
 
 ## On a phone
-Touch controls are on the way. Until then a phone can only look around the menus, unless it has a Bluetooth keyboard. If you try it anyway, please tell me:
+Phones play **Casual**: tap to swing, swipe to aim. Please tell me:
 - which **phone and browser** (for example iPhone 13, Safari) and the iOS or Android version;
 - that you held it **sideways** (landscape): upright, it asks you to rotate once a match starts;
 - **how smooth it was**: the frame rate if you can see it (press **L** with a keyboard), otherwise "smooth", "a bit choppy" or "slideshow", and **any lag** between a press and what happened;
+- whether **tapping and swiping** did what you meant (a swing that came late, a swipe that read as a tap, a shot that went the wrong way), and whether the players look big enough;
 - whether the menus and buttons fit the screen, and whether anything is cut off by the notch or the bottom bar.
 
