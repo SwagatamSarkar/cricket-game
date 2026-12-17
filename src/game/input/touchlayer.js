@@ -90,7 +90,14 @@ export function createTouchLayer() {
   tap($('tField'), () => key('f'));
   tap($('tPause'), () => key('p')); // the pause panel (wagon wheel, pitch map, Overs tab); P is the only other way in
   tap($('tReview'), () => key('r')); // asks for the review in the DRS window (the R key, logged as a key)
-  tap($('tFull'), () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} });
+  // the result card's two pages (v9.1); the card starts on the summary each time it opens
+  const rcard = $('rcard'), rpage = (n) => { rcard.classList.toggle('rp1', n === 1); rcard.classList.toggle('rp2', n === 2); for (const b of $('rtabs').children) b.classList.toggle('on', +b.dataset.rp === n); };
+  rpage(1);
+  $('rtabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) rpage(+b.dataset.rp); });
+  new MutationObserver(() => { if (!$('result').classList.contains('show')) rpage(1); }).observe($('result'), { attributes: true, attributeFilter: ['class'] });
+  const full = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
+  tap($('tFull'), full);
+  $('btn-full').addEventListener('click', full); // the menu's own Full pill (v9.1)
   button('pace', $('tPace')); button('spin', $('tSpin')); button('release', $('tRelease'));
 
   // ---- the pitch strip: a tap sets line and length together, a drag fine-tunes

@@ -192,7 +192,7 @@ for (const id of ['topright', 'menu', 'overlay', 'hintkey', 'toss', 'result', 'b
 netsEl.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.id === 'ntExit') { sound.ui(); goMenu(); return; }
+  if (b.id === 'ntExit') { sound.ui(); goMenu(); return; } if (b.dataset.pg) { S.netsPage = +b.dataset.pg; sound.ui(); renderNets(); return; }
   if (b.dataset.h) { coach.enabled = b.dataset.h !== 'off'; try { window.localStorage.setItem('cricket-nethints', coach.enabled ? 'on' : 'off'); } catch {} sound.ui(); renderNets(); return; }
   if (b.dataset.f) {
     S.practiceForce = normalizeForce(b.dataset.f);
