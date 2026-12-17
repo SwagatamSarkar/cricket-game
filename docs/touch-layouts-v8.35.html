@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Touch layouts (v8.35 design spike)</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; background: #1b1f24; color: #dfe6ee; margin: 24px; }
+  h1 { font-size: 20px; } h2 { font-size: 15px; margin: 28px 0 8px; color: #9fd3a8; }
+  .row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; } figcaption { margin-top: 6px; color: #9aa7b4; max-width: 844px; }
+  .f { position: relative; background: linear-gradient(#2d5a7a 0 38%, #3d7a45 38%); outline: 1px solid #556; overflow: hidden; }
+  .land { width: 844px; height: 390px; } .port { width: 390px; height: 844px; }
+  .safe { position: absolute; border: 1px dashed #e8c14a; opacity: .7; }
+  .pitch { position: absolute; left: 50%; top: 40%; width: 70px; height: 190px; margin-left: -35px; background: #c9b27a; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); opacity: .8; }
+  .el { position: absolute; background: rgba(20,24,30,.82); border: 1px solid #8ab; color: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; }
+  .score { left: 50%; transform: translateX(-50%); top: 6px; width: 300px; height: 44px; }
+  .card { background: rgba(40,60,90,.9); }
+  .big { border-radius: 50%; background: #b3382c; font-weight: 700; }
+  .def { border-radius: 50%; background: #2c5ab3; }
+  .zone { position: absolute; border: 2px dashed #7fd; color: #7fd; display: flex; align-items: center; justify-content: center; font-size: 13px; border-radius: 14px; }
+  .strip { background: rgba(201,178,122,.35); border-color: #c9b27a; }
+  .dot { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #ffd23f; left: 60%; top: 40%; }
+  .lbl { position: absolute; font-size: 11px; color: #ffd; }
+</style></head><body>
+<h1>Touch layouts (v8.35 design spike)</h1>
+<p>Frames are drawn at real size (844x390 and 390x844 CSS px). Dashed yellow = safe area (iPhone landscape: about 48 px at the sides, 21 px at the bottom; portrait: 47 px top, 34 px bottom). Dashed teal = a touch surface. Design only: nothing here is built yet. See <a href="touch-design-v8.35.md" style="color:#9fd3a8">touch-design-v8.35.md</a>.</p>
+
+<h2>1. Landscape 844x390: batting (Casual)</h2>
+<div class="row"><figure>
+  <div class="f land">
+    <div class="safe" style="left:48px;right:48px;top:0;bottom:21px"></div>
+    <div class="pitch"></div>
+    <div class="el score">Scoreboard strip (top 56 px reserved)</div>
+    <div class="el" style="right:56px;top:8px;width:44px;height:44px">Menu</div>
+    <div class="el" style="right:106px;top:8px;width:44px;height:44px">Sound</div>
+    <div class="zone" style="left:130px;right:130px;top:64px;bottom:40px">Swipe surface: tap = swing, swipe left or right = aim, long swipe = loft</div>
+    <div class="el def" style="left:60px;bottom:30px;width:72px;height:72px">Hold to<br>defend</div>
+    <div class="el card" style="left:50%;transform:translateX(-50%);top:58px;width:240px;height:34px">Transient cards sit here, one at a time</div>
+    <div class="el card" style="left:50%;transform:translateX(-50%);bottom:28px;width:220px;height:30px">First ball only: "Tap to swing. Swipe to aim."</div>
+  </div>
+  <figcaption>The middle is all swipe surface; nothing else sits in it. Defend is a held button under the left thumb (right thumb swipes). The H Controls hint and the sim bar's key caps are hidden. Cards go below the scoreboard, never over it.</figcaption>
+</figure></div>
+
+<h2>2. Landscape 844x390: bowling (Casual)</h2>
+<div class="row"><figure>
+  <div class="f land">
+    <div class="safe" style="left:48px;right:48px;top:0;bottom:21px"></div>
+    <div class="pitch"></div>
+    <div class="el score">Scoreboard strip</div>
+    <div class="el" style="right:56px;top:8px;width:44px;height:44px">Menu</div>
+    <div class="el" style="right:106px;top:8px;width:44px;height:44px">Sound</div>
+    <div class="zone strip" style="right:190px;top:70px;width:96px;height:220px">Pitch strip<br>tap = line + length<br>drag = fine tune</div>
+    <div class="el" style="left:60px;bottom:100px;width:96px;height:52px">Pace<br>Medium</div>
+    <div class="el" style="left:60px;bottom:40px;width:96px;height:52px">Spin<br>Stock (spinners)</div>
+    <div class="el big" style="right:62px;bottom:30px;width:96px;height:96px">RELEASE</div>
+  </div>
+  <figcaption>Left thumb: Pace and Spin buttons (Spin only for a spinner). Right thumb: the strip, then the largest target, Release. Release is a plain tap with no recognition delay. Tapping the pitch view does nothing while bowling. Field setting is hidden in Casual.</figcaption>
+</figure></div>
+
+<h2>3. Landscape 844x390: result card (fit in 390 px)</h2>
+<div class="row"><figure>
+  <div class="f land">
+    <div class="safe" style="left:48px;right:48px;top:0;bottom:21px"></div>
+    <div class="el card" style="left:70px;right:70px;top:14px;bottom:30px;flex-direction:column;gap:8px">
+      <b style="font-size:20px">Result headline</b>
+      <div>Tabs: <u>Summary</u> | Scorecard | Wagon wheel</div>
+      <div style="opacity:.7">One page fits; no scrolling. The wagon wheel is a tab here, not a second floating card.</div>
+      <div class="el" style="position:static;width:160px;height:44px">Continue</div>
+    </div>
+  </div>
+  <figcaption>Answers leftovers 2 and 3: the live wagon card no longer floats over the result card, and the result card is paged so it fits without scrolling.</figcaption>
+</figure></div>
+
+<h2>4. Portrait 390x844: menus and the rotate card</h2>
+<div class="row">
+<figure>
+  <div class="f port" style="background:#222a33">
+    <div class="safe" style="left:0;right:0;top:47px;bottom:34px"></div>
+    <div class="el" style="left:16px;right:16px;top:60px;height:60px">Title / game name</div>
+    <div class="el card" style="left:16px;right:16px;top:132px;height:420px;flex-direction:column;gap:10px">Menu cards: one column,<br>at least 44 px targets<br>(Quick match, Tournament, Nets ...)</div>
+    <div class="el" style="left:16px;right:16px;bottom:50px;height:56px;background:#2c5ab3">Primary button, within thumb reach</div>
+  </div>
+  <figcaption>Menus, toss, nets pick and results work upright: single column, primary action at the bottom.</figcaption>
+</figure>
+<figure>
+  <div class="f port" style="background:#222a33">
+    <div class="el card" style="left:30px;right:30px;top:300px;height:200px;flex-direction:column;gap:8px"><b>Rotate your device</b>Prime Time Cricket plays in landscape.<br>(existing card from v8.34)</div>
+  </div>
+  <figcaption>A match upright shows the rotate card. Nothing else is drawn on top of it.</figcaption>
+</figure></div>
+</body></html>
