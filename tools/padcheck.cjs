@@ -24,6 +24,7 @@ const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  '
   const f1 = await focus(); check(!!f1, 'a control has the focus ring: ' + f1);
   await tap(15); await tap(13);
   const f2 = await focus(); check(!!f2, 'the ring moves: ' + f2);
+  check(await page.evaluate(() => [...document.querySelectorAll('#menu kbd')].some((k) => k.textContent === 'A' && k.dataset.kbd === 'Space')), 'the Space hint reads A in pad mode');
   if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/pad-home.png' });
   const before = await screen();
   await tap(0); // A
@@ -34,6 +35,7 @@ const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  '
   await page.waitForTimeout(300);
   await page.mouse.move(10, 10); await page.mouse.move(40, 40);
   check(await page.evaluate(() => !document.body.classList.contains('pad-on')), 'a mouse move hands the screen back');
+  check(await page.evaluate(() => [...document.querySelectorAll('#menu kbd')].every((k) => !('kbd' in k.dataset))), 'and the key hints come back');
   // overlays in play: start a match, pause with Menu (button 9), walk the pause card, resume with A on the focused Resume
   await page.evaluate(() => { const c = window.__cricket; c.dbg.skipIntro = true; c.dbg.toss = { userWins: true, decision: 'bat' }; });
   await page.mouse.move(10, 10);

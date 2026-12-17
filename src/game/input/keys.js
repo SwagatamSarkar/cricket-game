@@ -11,11 +11,12 @@ import { nextCamera, mirrorsKeys } from '../../camera/broadcast.js';
 import { createTouchLayer } from './touchlayer.js';
 import { createPadLayer } from './padlayer.js';
 import { createPadNav } from './padnav.js';
+import { createPadLabels } from './padlabels.js';
 
 export function createKeys(ctx) {
   const { lat, sound, menu } = ctx; // objects main.js never reassigns
   let ignoreKu = null;
-  createPadNav(); createPadLayer(); // v9.2: Xbox pad, as key events
+  createPadNav(); createPadLabels(); createPadLayer(); // v9.2: Xbox pad, as key events
   createTouchLayer(); // v8.36: Casual touch (phones only; it does nothing unless body.touch-only)
   window.addEventListener('keydown', (e) => {
     if (ignoreKu === e.key) { if (e.repeat) { e.preventDefault(); return; } ignoreKu = null; } // a key that was taken stays taken until it is let go (a replay has no key-up for it)

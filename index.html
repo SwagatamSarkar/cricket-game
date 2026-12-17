@@ -844,6 +844,10 @@
     body.touch-only.t-aim #bowlpanel .mtrack { height: 16px; }
     /* v9.2: Xbox pad focus ring (menus and the ground picker) */
     body.pad-on .pad-focus { outline: 4px solid var(--accent, #7be0a0) !important; outline-offset: 3px; border-radius: 8px; box-shadow: 0 0 0 7px rgba(123,224,160,0.25); position: relative; z-index: 2; }
+    /* v9.2: TV layout while a pad is in use: screens a step larger, 4% safe margins, hints name pad buttons (src/game/input/padlabels.js) */
+    body.pad-on { --sat: max(env(safe-area-inset-top, 0px), 4vh); --sab: max(env(safe-area-inset-bottom, 0px), 4vh); --sal: max(env(safe-area-inset-left, 0px), 4vw); --sar: max(env(safe-area-inset-right, 0px), 4vw); }
+    body.pad-on #menu, body.pad-on #result, body.pad-on #overlay, body.pad-on #pause, body.pad-on #help, body.pad-on #tut, body.pad-on #netspick, body.pad-on #vp { zoom: 1.2; }
+    body.pad-on kbd.pad-nokey { display: none; }
 </style>
 </head>
 <body>

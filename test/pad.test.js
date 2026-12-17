@@ -43,3 +43,9 @@ test('the focus starts on the switched-on control', () => {
   assert.equal(startIndex([false, true, false]), 1);
   assert.equal(startIndex([false, false]), 0);
 });
+
+import { padLabel } from '../src/core/pad.js';
+test('kbd hints become pad buttons; keys with no button give null', () => {
+  assert.equal(padLabel('Space'), 'A'); assert.equal(padLabel('Esc'), 'B'); assert.equal(padLabel(' H '), 'View'); assert.equal(padLabel('W'), '\u2191');
+  assert.equal(padLabel('O'), null); assert.equal(padLabel('1'), null); assert.equal(padLabel('toString'), null);
+});

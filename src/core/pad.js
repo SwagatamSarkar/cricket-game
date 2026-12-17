@@ -47,3 +47,11 @@ export function padDiff(prev, next) {
 
 /** Xbox button names for prompts: the key a hint names, as a pad button. Used by the third variant of `dual` (src/core/hints.js). */
 export const PAD_LABEL = Object.freeze({ ' ': 'A', Escape: 'B', r: 'X', f: 'Y', q: 'LB', e: 'RB', z: 'LT', x: 'RT', h: 'View', p: 'Menu', Shift: 'L3', c: 'R3' });
+
+const KBD_TO_PAD = { space: 'A', enter: 'A', esc: 'B', escape: 'B', r: 'X', f: 'Y', q: 'LB', e: 'RB', z: 'LT', x: 'RT', h: 'View', p: 'Menu', c: 'R3', shift: 'L3', w: '\u2191', a: '\u2190', s: '\u2193', d: '\u2192' };
+
+/** The pad wording for the text of a `<kbd>` hint ("Space" is "A", "W" is an up arrow), or null when the pad has no such key (digits, O, K, T...). */
+export function padLabel(text) {
+  const t = String(text).trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(KBD_TO_PAD, t) ? KBD_TO_PAD[t] : null;
+}
