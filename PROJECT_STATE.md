@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.33.0 shipped; v8.34.0 "playtest-ready" is in progress on `feature/playtest-ready` (not yet bumped; see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.34.0 "playtest-ready" (see `CHANGELOG.md`; on `feature/playtest-ready` until its PR is merged). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-17. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.

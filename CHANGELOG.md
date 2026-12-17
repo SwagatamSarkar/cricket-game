@@ -1,6 +1,6 @@
 # Changelog
 
-## v8.34.0: playtest-ready (unreleased, not yet version-bumped)
+## v8.34.0: playtest-ready (2026-12-17)
 A release to make the game ready to hand to friends and family (mostly on phones) and to make their feedback usable. **Sim-neutral:** no gameplay change; all 15 fingerprints identical.
 
 ### Bug report
