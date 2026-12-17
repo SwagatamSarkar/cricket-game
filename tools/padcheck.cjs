@@ -34,6 +34,30 @@ const check = (ok, what) => { if (!ok) throw new Error(what); console.log('ok  '
   await page.waitForTimeout(300);
   await page.mouse.move(10, 10); await page.mouse.move(40, 40);
   check(await page.evaluate(() => !document.body.classList.contains('pad-on')), 'a mouse move hands the screen back');
+  // overlays in play: start a match, pause with Menu (button 9), walk the pause card, resume with A on the focused Resume
+  await page.evaluate(() => { const c = window.__cricket; c.dbg.skipIntro = true; c.dbg.toss = { userWins: true, decision: 'bat' }; });
+  await page.mouse.move(10, 10);
+  await tap(15); await tap(0); // Play match is the first stop; A clicks it
+  for (let i = 0; i < 60; i++) { // get into play: A skips the toss card and the intro, ticks are stepped by hand
+    const st = await page.evaluate(() => { window.__cricket.stepTicks(30); return window.__cricket.state; });
+    if (st === 'runup' || st === 'bowling') break;
+    if (st === 'toss' || st === 'intro') await tap(0);
+  }
+  console.log('state', await page.evaluate(() => window.__cricket.state));
+  await tap(9); await page.waitForTimeout(400);
+  check(await page.evaluate(() => document.getElementById('pause').classList.contains('open')), 'Menu button pauses');
+  await tap(15); // first press lands on Resume
+  check(await page.evaluate(() => !!document.querySelector('#pause .pad-focus')), 'the ring is on the pause card: ' + await focus());
+  if (process.env.OUT) await page.screenshot({ path: process.env.OUT + '/pad-pause.png' });
+  await tap(0); await page.waitForTimeout(400);
+  check(await page.evaluate(() => !document.getElementById('pause').classList.contains('open')), 'A on a focused pause button acts');
+  // the controls panel: View opens it, the ring works in it, B closes it
+  await tap(8); await page.waitForTimeout(300);
+  check(await page.evaluate(() => document.getElementById('help').classList.contains('open')), 'View opens the controls panel');
+  await tap(15);
+  check(await page.evaluate(() => !!document.querySelector('#help .pad-focus')), 'the ring is in the controls panel: ' + await focus());
+  await tap(1); await page.waitForTimeout(300);
+  check(await page.evaluate(() => !document.getElementById('help').classList.contains('open')), 'B closes it');
   check(errors.length === 0, 'no page errors ' + errors.join('|'));
   await browser.close();
 })().catch((e) => { console.error('FAIL', e.message); process.exit(1); });
