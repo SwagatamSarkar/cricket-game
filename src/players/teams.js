@@ -92,6 +92,44 @@ const FLAGS = {
       `<circle cx="30" cy="20" r="7" fill="none" stroke="#fff" stroke-width="1.4"/><rect x="27" y="17" width="6" height="5" fill="#fff"/>` +
       `<rect x="29" y="14" width="2" height="3" fill="#fff"/>`
     ),
+  IRE: () => svg(`<rect width="20" height="40" fill="#169b62"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#ff883e"/>`),
+  ZIM: () =>
+    svg(
+      [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect y="${(i * 40) / 7}" width="60" height="${40 / 7 + 0.1}" fill="${['#319208', '#ffd200', '#de2010', '#000', '#de2010', '#ffd200', '#319208'][i]}"/>`).join('') +
+      `<polygon points="0,0 24,20 0,40" fill="#000"/><polygon points="0,3 20,20 0,37" fill="#fff"/>` + star(7.5, 20, 6, 5, '#de2010')
+    ),
+  NED: () => svg(`<rect width="60" height="14" fill="#ae1c28"/><rect y="13.3" width="60" height="13.4" fill="#fff"/><rect y="26" width="60" height="14" fill="#21468b"/>`),
+  SCO: () => svg(`<rect width="60" height="40" fill="#0065bd"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="6"/>`),
+  NAM: () =>
+    svg(
+      `<rect width="60" height="40" fill="#009543"/><polygon points="0,0 60,0 0,40" fill="#003580"/>` +
+      `<path d="M0 40L60 0" stroke="#fff" stroke-width="14"/><path d="M0 40L60 0" stroke="#d21034" stroke-width="9"/>` +
+      `<circle cx="11" cy="11" r="4.6" fill="#ffce00"/>`
+    ),
+  USA: () => {
+    let bars = '';
+    for (let i = 0; i < 7; i++) bars += `<rect y="${(i * 80) / 13}" width="60" height="${40 / 13}" fill="#b22234"/>`;
+    let dots = '';
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) dots += `<circle cx="${3.5 + c * 5}" cy="${3.4 + r * 4.4}" r="0.9" fill="#fff"/>`;
+    return svg(`<rect width="60" height="40" fill="#fff"/>${bars}<rect width="26" height="21.5" fill="#3c3b6e"/>${dots}`);
+  },
+  CAN: () =>
+    svg(
+      `<rect width="60" height="40" fill="#fff"/><rect width="15" height="40" fill="#d52b1e"/><rect x="45" width="15" height="40" fill="#d52b1e"/>` +
+      `<polygon points="30,8 33,15 38,13 36,22 40,20 38,26 30,25 22,26 20,20 24,22 22,13 27,15" fill="#d52b1e"/><rect x="29" y="25" width="2" height="7" fill="#d52b1e"/>`
+    ),
+  UAE: () =>
+    svg(
+      `<rect width="60" height="13.4" fill="#00732f"/><rect y="13.3" width="60" height="13.4" fill="#fff"/><rect y="26.6" width="60" height="13.4" fill="#000"/>` +
+      `<rect width="15" height="40" fill="#ff0000"/>`
+    ),
+  KEN: () =>
+    svg(
+      `<rect width="60" height="11" fill="#000"/><rect y="11" width="60" height="2.4" fill="#fff"/><rect y="13.4" width="60" height="13.2" fill="#bb0000"/>` +
+      `<rect y="26.6" width="60" height="2.4" fill="#fff"/><rect y="29" width="60" height="11" fill="#006600"/>` +
+      `<ellipse cx="30" cy="20" rx="6.5" ry="11" fill="#bb0000" stroke="#fff" stroke-width="0.8"/><ellipse cx="30" cy="20" rx="2" ry="8" fill="#000"/>`
+    ),
+  ITA: () => svg(`<rect width="20" height="40" fill="#009246"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#ce2b37"/>`),
 };
 
 // v8.6: franchise leagues (three since v8.12). Every name, crest and player is invented; the crests are generated here, not copied.
@@ -127,6 +165,17 @@ export const TEAMS = [
   { id: 'BAN', name: 'Bangladesh', primary: 0x0a8a5a, secondary: 0xe0303c, strength: 0.66 },
   { id: 'WIN', name: 'West Indies', primary: 0x7b1b3c, secondary: 0xf2c200, strength: 0.68 },
   { id: 'AFG', name: 'Afghanistan', primary: 0x1d4fb0, secondary: 0xd32011, strength: 0.70 },
+  // Associate sides added after v8.32: lower ratings, so a tournament has a real spread.
+  { id: 'IRE', name: 'Ireland', primary: 0x169b62, secondary: 0xff883e, strength: 0.62, home: 'malahide' },
+  { id: 'ZIM', name: 'Zimbabwe', primary: 0xd4a800, secondary: 0xc8102e, strength: 0.61, home: 'harare' },
+  { id: 'NED', name: 'Netherlands', primary: 0xf36c21, secondary: 0x1b3a7a, strength: 0.60, home: 'amsterdam' },
+  { id: 'SCO', name: 'Scotland', primary: 0x0a3d91, secondary: 0xf2f2f2, strength: 0.59, home: 'edinburgh' },
+  { id: 'NAM', name: 'Namibia', primary: 0x003580, secondary: 0xd21034, strength: 0.57, home: 'windhoek' },
+  { id: 'USA', name: 'USA', primary: 0x1a2a6c, secondary: 0xc8102e, strength: 0.56, home: 'dallas' },
+  { id: 'CAN', name: 'Canada', primary: 0xc8102e, secondary: 0xf2f2f2, strength: 0.54, home: 'toronto' },
+  { id: 'UAE', name: 'UAE', primary: 0xc8102e, secondary: 0x00732f, strength: 0.54, home: 'dubai' },
+  { id: 'KEN', name: 'Kenya', primary: 0x006600, secondary: 0xbb0000, strength: 0.52, home: 'nairobi' },
+  { id: 'ITA', name: 'Italy', primary: 0x1f5fbf, secondary: 0xf2f2f2, strength: 0.48, home: 'rome' },
 ];
 // v8.6: ten invented franchises. Colours echo the real league's feel without copying any crest or name.
 export const IPL_TEAMS = [
@@ -208,11 +257,12 @@ export const leagueOf = (id) => LEAGUES.find((l) => BY_LEAGUE[l].some((t) => t.i
 const OLD_IDS = { LNL: 'MDX', MNM: 'LAN', LDF: 'YOR', BHA: 'WAR', NTA: 'NOT', DHR: 'DUR', SOT: 'HAM', BRC: 'GLO' };
 export const currentTeamId = (id) => (Object.hasOwn(OLD_IDS, id) ? OLD_IDS[id] : id);
 export const teamById = (id) => { const k = currentTeamId(id); return TEAMS.find((t) => t.id === k) || FRANCHISES.find((t) => t.id === k); };
-/** The ground a franchise suggests when you pick it (null for an international side). */
-export const homeGroundOf = (id) => (FRANCHISES.find((t) => t.id === id) || {}).home || null;
+/** The ground a side suggests when you pick it. Franchises and the ten associate sides added in v8.33 have one; the original ten internationals do not. */
+export const homeGroundOf = (id) => ([...FRANCHISES, ...TEAMS].find((t) => t.id === id) || {}).home || null;
 
 // v8.6: invented shirt sponsors (no real brands), one per team, drawn on the chest by the code-made figures.
 export const SPONSORS = { IND: 'NOVAPAY', AUS: 'KORVEX', ENG: 'LUMENCO', PAK: 'ZEDRA', RSA: 'TALVIA', NZL: 'FERNOX', SRI: 'ORIBA', BAN: 'MERIDIA', WIN: 'SOLVANT', AFG: 'KAYRO',
+  IRE: 'CLOVERA', ZIM: 'BAOBEX', NED: 'TULIPRO', SCO: 'THISTLO', NAM: 'DUNELUX', USA: 'LIBERTEK', CAN: 'MAPLEON', UAE: 'DESERTIX', KEN: 'SAVANNO', ITA: 'AZZURIX',
   MUM: 'AQUAVEX', CHE: 'SOLARA', KOL: 'NEXORA', BLR: 'VELTRIX', DEL: 'ORBITEL', HYD: 'LUMIQ', PBK: 'ZENTRA', RAJ: 'PRISMO', GUJ: 'KYNETA', LKO: 'DYNAVO',
   SYT: 'PELAGO', MCO: 'ASTRIX', BRM: 'VERDANO', PSS: 'DUNEX', ADI: 'FERRUM', HBS: 'GALEON', CBC: 'CRESTEL', DWM: 'PLUVIA',
   MDX: 'LUMORA', LAN: 'WEAVIX', YOR: 'SMELTON', WAR: 'FORGEL', NOT: 'FLETCH', DUR: 'BASTIA', HAM: 'MARINEX', GLO: 'PRIVEO',
@@ -246,6 +296,26 @@ const NAMES = {
         'Alleyne Boyce Daley Edghill Forde Gittens Ifill Jeffers Knight Lashley Millington Nurse Phillip Sealy Thorne Greaves'],
   AFG: ['Abdullah Bashir Fawad Gul Ikram Javed Karim Latif Nasir Qais Rahmat Sediq Wafa Zalmai',
         'Ahmadzai Barakzai Durrani Faizi Ghilzai Hotak Lodin Mangal Popalzai Rawan Safi Tokhi Wardak Zazai Sultani Mohmand'],
+  IRE: ['Aidan Brendan Cathal Donal Eoin Fintan Lorcan Niall Oisin Ronan Tadhg Cian Darragh Ruairi',
+        'Brannigan Cleary Devane Fallon Geraghty Hanrahan Kilbride Lenihan Mulrooney Nolan Quilty Rafferty Scanlon Tiernan Whelehan Dowdall'],
+  ZIM: ['Brighton Courage Farai Garikai Kudzai Munashe Nyasha Panashe Rutendo Simba Tafara Tendai Tinashe Wellington',
+        'Chigumba Dziva Gwenzi Hove Jongwe Kanengoni Makoni Mutasa Ncube Nyoni Rusike Sibanda Tshuma Zvobgo Mapfumo Marufu'],
+  NED: ['Bram Daan Floris Gijs Hidde Jelle Koen Lars Mees Niels Pim Ruben Stijn Thijs',
+        'Bakker Dekker Hoekstra Koolhoven Mulder Oosterhuis Peeters Rademaker Schouten Terpstra Veldhuis Wiersma Zwanenburg Brouwer Kuipers Verhoeven'],
+  SCO: ['Alasdair Callum Duncan Euan Fergus Gregor Hamish Innes Lachlan Murdo Ross Struan Torquil Angus',
+        'Balfour Cardno Drummond Fraser Gilchrist Haldane Kinnear Lennie Menzies Nairn Ogilvie Rattray Strachan Tulloch Urquhart Wishart'],
+  NAM: ['Alwyn Bernard Dawid Elias Gideon Hendrik Johan Kaleni Lazarus Nangolo Petrus Shikongo Tobias Wallie',
+        'Amunyela Beukes Coetzee Du Plessis Haikali Iyambo Kandjii Louw Mbumba Nghidinwa Shilongo Tjivikua Uanivi Vries Kauluma Haufiku'],
+  USA: ['Brett Caleb Dexter Eli Grant Hank Jordan Kyle Mason Nolan Preston Quinn Tanner Wade',
+        'Ashford Bannister Caldwell Dempsey Eastman Fulton Granger Hollister Kendrick Lockhart Mcallen Prescott Rayburn Sheridan Whitaker Yardley'],
+  CAN: ['Aiden Brock Connor Dawson Emmett Griffin Jace Landon Marcus Owen Reid Tristan Wyatt Xavier',
+        'Ashbury Beaulieu Cormier Duchesne Fortin Gagnon Hartley Lavoie Macpherson Normandeau Pelletier Radcliffe Thibault Underhill Wolfe Bouchard'],
+  UAE: ['Adnan Bilal Farid Hashim Idris Jamal Khalid Majid Nabil Omar Rashid Sami Tariq Yusuf',
+        'Albusaidi Bakhit Dhaheri Falasi Hammadi Junaibi Kaabi Marri Neyadi Qubaisi Rumaithi Shamsi Tunaiji Zaabi Mazrouei Suwaidi'],
+  KEN: ['Brian Collins Dennis Elijah Felix Geoffrey Hillary Ibrahim Kennedy Lameck Moses Nelson Otieno Peter',
+        'Achieng Barasa Chepkoech Gathungu Kamau Kiprono Langat Mutua Njoroge Odhiambo Rotich Simiyu Wafula Wanyonyi Kariuki Onyango'],
+  ITA: ['Alessio Bruno Carlo Dario Enzo Fabio Gianni Luca Matteo Nicola Piero Renzo Stefano Tommaso',
+        'Bellandi Cattaneo Dallari Ferrante Gualtieri Lombardi Marchetti Orsini Pellegrini Ravelli Sorrentino Tedesco Vitale Zanetti Brambilla Caruso'],
 };
 // v8.6: franchise squads mix home and overseas players; every name is an invented combination.
 const IPL_POOL = [

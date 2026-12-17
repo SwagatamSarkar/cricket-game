@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.32.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.33.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-16. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -28,7 +28,9 @@
 | `src/ai/learn.js` | **v8.26, pure.** The AI bowler learns your scoring shots: `ShotMemory` (scoring shots by type, half-life 10 balls, reset each innings), `COUNTER` (the line and length that answers each shot), `learnUse` (chance of the counter ball: `fieldAdapt` of the difficulty times how sure he is, capped at 75%), `recentShots` (the field follows only recent shots). Glue in `src/game/` (`shotMem`, `learnOn`, `prepareDelivery`, `applySetting`); `V8OFF=learn` restores v8.25 exactly. |
 | `src/match/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
 | `src/modes/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/game/flow/results.js`; the screen is in `src/menu/ui.js`. |
-| `src/modes/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. |
+| `src/modes/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. **v8.33:** also the tournament (setup, seed and the user's results, read back through `normalizeTournament`); an older code reads without one. |
+| `src/modes/tournament.js` | **v8.33, pure.** A 16-side World Cup (`cupField`, `drawGroups`: four pots, four groups; a Super stage of two groups; semi-finals; final) in a host country (`CUP_HOSTS`, matches spread over its grounds, knockouts on the biggest) and single-table leagues for all six franchise leagues. `resolveFixture` decides other sides' matches from ratings (`SKILL` 0.55, a small home edge) on `forkRng(seed, 'fx:' + fixtureId)`, never the match's `rand`; `table` (2 points a win, 1 a tie, net run rate); `settle`, `recordUser`, `simUser`, `simToEnd`; `userStatus`. **Only the setup, seed and the user's results are saved** (`toSaved`, `cricket-tournament-v1`); `normalizeTournament` rebuilds the rest and never throws. |
+| `src/game/flow/tournament.js`, `src/menu/tournamentview.js` | **v8.33.** Glue (`createTournament`, `startTournamentMatch`, `recordTournamentMatch`; a tournament match is an ordinary match with `cfg.tournament` and `cfg.fixture`; `?seed=` fixes the draw) and the screen as pure HTML text (tables, next match, results). The screen itself is in `src/menu/ui.js` (`renderTournament`). Functions only: nothing runs at load. |
 | `src/match/sim.js`, `src/fielding/cover.js` | **v8.20, pure.** `sim.js`: when a sim of the over or innings may start and when it stops; the AI takes both sides in `src/game/play/sim.js` (`simming`, `requestSim`, `stepSim`), started only by a logged input so replays follow. `cover.js`: who takes a throw at the stumps (visual only; `startCover`, `stepCover`). |
 | `src/modes/challenges.js` | **v8.17, pure.** The ten one-over challenges, `challengeState` (pass, fail, HUD line), saved progress (`cricket-challenges-v1`). `startChallenge` and `finishChallenge` are in `src/game/flow/practice.js`. |
 | `src/match/rules.js` | `Innings` (balls, overs, wickets, extras, dismissal `how`) and `BattingOrder` (strike rotation, replacement batters). Pure. |
@@ -87,7 +89,7 @@
 | `src/menu/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config, the challenge list |
 | `src/core/rng.js`, `src/core/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
 | `src/render/quality.js`, `src/render/perf.js`, `src/render/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
-| `src/stadium/venues.js`, `src/weather/weather.js` | Pure registries: the 72 grounds and the weather types. |
+| `src/stadium/venues.js`, `src/weather/weather.js` | Pure registries: the 80 grounds and the weather types. |
 | `src/stadium/stadiumshape.js`, `src/stadium/groundprofile.js`, `src/stadium/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. **Derived profiles (v8.15, varied in v8.27):** `derivedProfile` gives 40 roofed medium, large and huge grounds a two-tier bowl; stands (medium 6 to 8, large 8 to 10, huge 11 to 12), gap width, tier split, overhang, concourse height, ring offset and roof ribs come from a hash of the venue id inside the ranges in `DERIVED_RANGES`; trim, wall, step and sight-frame colours are tinted from the venue's bowl, roof (`roofTint`) and accent colours; a pavilion (brick tinted from the bowl, `sigColor`) at manchester, centurion, nottingham, cardiff, glasgow and portofspain, a clock tower at birmingham. The 10 `low`-bowl medium grounds (5 rows) keep the single ring. `tools/groundprof.cjs` measures draw calls and triangles per ground  |
 | `src/scenery/skyline.js`, `src/scenery/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
 | `src/render/depth.js` | **v8.14, pure.** City layers by tower kind, haze bands, tower rim light, stand shadow, roof tints and the shade under a roof. Look only. |
@@ -124,14 +126,14 @@ v5 design decisions:
 - The chasing AI does not visibly slog at the end.
 - Balance, feel and most looks are only approved by Sego's hand-play; bots cannot do it. Audio mix is untuned.
 - Frame rate: one short M2 reading (Kolkata, Standard, 60 fps).
-- Keyboard only until touch controls (item 19). Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
+- Awards and player stats do not exist for tournaments; a tied knockout you play is given a winner from the tournament seed unless the match plays its own super over. Keyboard only until touch controls (item 19). Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
 - New batters pop in (no walk-on). Partnership length is not modelled.
 - The Cricsheet data licence was not verified: do not ship real-player data without checking.
 
 ## Phased roadmap
 | Phase | Theme | Status |
 | --- | --- | --- |
-| v1 to v8.29 | Prototype through match depth, venues, players, look pass, the shot audit, the first `main.js` split, landmarks, moving life and player styles (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
+| v1 to v8.33 | Prototype through match depth, venues, players, look pass, the shot audit, the `main.js` split, landmarks, moving life, player styles, and v8.33 tournaments (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
 | v9.5 | Gameplay feel | Planned |
 | v9.9 | High quality tier | Planned |
@@ -163,7 +165,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 2 | Bowling check: fix `tools/balance.cjs`, then vary release apart from line and length. Its "tight" plan sends meter position 0.0, which grades as a poor release (the sweet spot is 0.72) | 0.25 | | Two seeds show what each contributes; Sego decides whether to retune |
 | 3 | Record Sego's boundary rate | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
 | 4 | Volume slider (**built** after v8.29, hand-play owed) | 0.25 | | Level is saved; mute still works |
-| 6 | Profile all 72 grounds (**done**: `docs/venue-profile-v8.29.md`, `tools/groundprof.cjs`) | 0.25 | | Draw calls and triangles listed for each |
+| 6 | Profile all the grounds (**done for the first 72**: `docs/venue-profile-v8.29.md`, `tools/groundprof.cjs`; the eight v8.33 grounds are not profiled yet) | 0.25 | | Draw calls and triangles listed for each |
 | 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
 | 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
 | 9 | Ball tracking after bowled and lbw | 0.5 | | Path ends where the ball did; fingerprints unchanged |
@@ -177,7 +179,7 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 | 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
 | 19 | Touch controls for phones (the minimal part of v11) | 1.75 | 18 | A full match on a real phone in landscape; HUD and menus fit at 844 by 390 |
 | 20 | Hard balance | 2 | 2, 3, 14 | Better timing and bowling clearly pay |
-| 21 | Tournament (championship mode, below) | 2 | | A season finishes and is saved |
+| 21 | Tournament (championship mode, below) (**built v8.33**: World Cup and all six franchise leagues, standings, saved; awards, player stats and a World Cup Qualifier are not built) | 2 | | A season finishes and is saved |
 | 22 | High quality tier | 3 | | Looks different from Standard and holds 60 fps |
 | 23 | Career with unlocks | 3 | 21 | Progress survives a reload |
 
@@ -253,7 +255,7 @@ Selling (parked), the iOS web and native apps (v12, v13), large animation asset 
 
 ### v10: Modes and input
 **Goal:** reasons to keep playing, and more ways to play. **Done when:** you can finish a tournament season and play on a gamepad.
-- [ ] Tournament or league with bracket, standings, saved progress
+- [x] Tournament or league with bracket, standings, saved progress (v8.33; hand-play owed. Still open: awards and player stats across matches, a World Cup Qualifier from the four sides left out of the cup)
 - [ ] Career mode and player stats screens
 - [ ] Rivalries and storylines: a recurring rival in a tournament run, revenge matches against teams that beat you, milestones that carry over (career hundreds, best figures)
 - [ ] Records and achievements: ground records, head-to-head tables, a trophy cabinet, unlockables (kits, stadium times of day), built on the v7.0 event log and stats

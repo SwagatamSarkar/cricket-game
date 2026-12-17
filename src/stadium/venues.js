@@ -1,5 +1,5 @@
 // v7.0: venue registry. Pure data plus small helpers, no game imports.
-// Seventy-two fictional grounds, one per host city (the original ten, six signature backdrops in v7.6, eight more in v7.7, sixteen in v8.4, fifteen in v8.6, sixteen in v8.12, Belfast in v8.14). Adding a venue, city or skyline means adding an entry; the registry test
+// Eighty fictional grounds, one per host city (the original ten, six signature backdrops in v7.6, eight more in v7.7, sixteen in v8.4, fifteen in v8.6, sixteen in v8.12, Belfast in v8.14). Adding a venue, city or skyline means adding an entry; the registry test
 // (test/v70.test.js) checks that every entry is complete. v7.0 changes nothing visible: one ground is drawn, `cfg.venue`
 // flows to scene setup and is logged. v7.2 builds each stadium from `stadium`, v7.4 each skyline from `skyline`,
 // and v8 applies `conditions` to the physics.
@@ -118,6 +118,39 @@ export const VENUES = [
     stadium: { bowl: 'classic', capacity: 'large', roof: 'partial', towers: 6, feature: 'desert-ring' },
     skyline: { style: 'glass', towers: { kind: 'highrise', count: 22, h: [60, 200] }, landmarks: ['needle-tower', 'desert-dunes', 'sail-hotel'], palette: 'desert-glass', trees: 'none' },
     conditions: { pace: 0.45, bounce: 0.5, swing: 0.25, turn: 0.6 }, weather: DRY, defaultTime: 'night' },
+  // v8.33: home grounds for the new associate sides (Netherlands, Namibia, USA, Kenya, Italy)
+  { id: 'amsterdam', geo: [52.37, 4.9], city: 'Amsterdam', country: 'Netherlands', name: 'Canal Ring Oval',
+    stadium: { bowl: 'low', capacity: 'small', roof: 'none', towers: 4, feature: 'village-green', rural: true },
+    skyline: { towers: { kind: 'lowrise', count: 8, h: [10, 28] }, landmarks: ['church-spire', 'windmill', 'patchwork-fields'], palette: 'cool-grey', trees: 'broadleaf' },
+    conditions: { pace: 0.45, bounce: 0.4, swing: 0.7, turn: 0.4 }, weather: ALL, defaultTime: 'day' },
+  { id: 'windhoek', geo: [-22.56, 17.08], city: 'Windhoek', country: 'Namibia', name: 'Dune Edge Ground',
+    stadium: { bowl: 'low', capacity: 'small', roof: 'none', towers: 4, feature: 'desert-ridge', rural: true },
+    skyline: { towers: { kind: 'lowrise', count: 5, h: [8, 22] }, landmarks: ['desert-dunes', 'desert-ridge'], palette: 'desert-sand', trees: 'none' },
+    conditions: { pace: 0.6, bounce: 0.55, swing: 0.3, turn: 0.4 }, weather: DRY, defaultTime: 'day' },
+  { id: 'nairobi', geo: [-1.29, 36.82], city: 'Nairobi', country: 'Kenya', name: 'Acacia Club Ground',
+    stadium: { bowl: 'low', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'tree-lined' },
+    skyline: { towers: { kind: 'midrise', count: 10, h: [20, 90] }, landmarks: ['town-hall-tower', 'tree-line', 'rolling-hills'], palette: 'savanna', trees: 'broadleaf' },
+    conditions: { pace: 0.55, bounce: 0.55, swing: 0.4, turn: 0.4 }, weather: DRY.concat('light-rain'), defaultTime: 'day' },
+  { id: 'rome', geo: [41.9, 12.5], city: 'Rome', country: 'Italy', name: 'Seven Hills Ground',
+    stadium: { bowl: 'low', capacity: 'small', roof: 'none', towers: 4, feature: 'cathedral-oval', rural: true },
+    skyline: { towers: { kind: 'lowrise', count: 9, h: [10, 30] }, landmarks: ['spired-cathedral', 'dome', 'rolling-hills'], palette: 'warm-gold', trees: 'pine' },
+    conditions: { pace: 0.45, bounce: 0.45, swing: 0.4, turn: 0.55 }, weather: DRY, defaultTime: 'dusk' },
+  { id: 'dallas', geo: [32.78, -96.8], city: 'Dallas', country: 'USA', name: 'Lone Star Park',
+    stadium: { bowl: 'bowl', capacity: 'medium', roof: 'partial', towers: 4, feature: 'hospitality-ring' },
+    skyline: { towers: { kind: 'glass-towers', count: 16, h: [60, 200] }, landmarks: ['tall-needle', 'concrete-mast', 'telecom-tower'], palette: 'clear-blue', trees: 'broadleaf' },
+    conditions: { pace: 0.5, bounce: 0.5, swing: 0.3, turn: 0.4 }, weather: DRY, defaultTime: 'day' },
+  { id: 'newjersey', geo: [40.73, -74.17], city: 'New Jersey', country: 'USA', name: 'Meadowlands Oval',
+    stadium: { bowl: 'bowl', capacity: 'medium', roof: 'partial', towers: 4, feature: 'hospitality-ring' },
+    skyline: { towers: { kind: 'glass-towers', count: 18, h: [60, 220] }, landmarks: ['river-bridge', 'harbour-cranes'], palette: 'cool-grey', trees: 'broadleaf' },
+    conditions: { pace: 0.5, bounce: 0.45, swing: 0.5, turn: 0.4 }, weather: ALL, defaultTime: 'day' },
+  { id: 'charlotte', geo: [35.23, -80.84], city: 'Charlotte', country: 'USA', name: 'Queen City Oval',
+    stadium: { bowl: 'low', capacity: 'medium', roof: 'canopy', towers: 4, feature: 'garden-stands' },
+    skyline: { towers: { kind: 'glass-towers', count: 12, h: [50, 170] }, landmarks: ['arts-centre', 'tree-line'], palette: 'crisp-green', trees: 'pine' },
+    conditions: { pace: 0.5, bounce: 0.5, swing: 0.4, turn: 0.4 }, weather: ALL, defaultTime: 'dusk' },
+  { id: 'sanfrancisco', geo: [37.77, -122.42], city: 'San Francisco', country: 'USA', name: 'Foghorn Bay Park',
+    stadium: { bowl: 'bowl', capacity: 'medium', roof: 'partial', towers: 4, feature: 'seafront-curve' },
+    skyline: { towers: { kind: 'glass-towers', count: 14, h: [50, 200] }, landmarks: ['harbour-bridge', 'sea-strip'], palette: 'sea-blue', trees: 'broadleaf' },
+    conditions: { pace: 0.5, bounce: 0.5, swing: 0.6, turn: 0.35 }, weather: ALL, defaultTime: 'day' },
   // v8.4: sixteen more grounds (Africa, Asia, Europe, Oceania, the Caribbean)
   { id: 'johannesburg', geo: [-26.2, 28.04], city: 'Johannesburg', country: 'South Africa', name: 'Goldfields Park',
     stadium: { bowl: 'bowl', capacity: 'large', roof: 'partial', towers: 6, feature: 'highveld-bowl' },
@@ -315,10 +348,10 @@ export const CONTINENT_ORDER = ['Asia', 'Africa', 'Europe', 'Oceania', 'North Am
 export const CONTINENT_NOTE = {}; // a longer heading for a continent, when one is wanted
 const COUNTRY_CONTINENT = {
   India: 'Asia', Pakistan: 'Asia', 'Sri Lanka': 'Asia', Bangladesh: 'Asia', UAE: 'Asia', Singapore: 'Asia', 'Hong Kong': 'Asia',
-  'South Africa': 'Africa', Zimbabwe: 'Africa',
-  England: 'Europe', Ireland: 'Europe', Wales: 'Europe', Scotland: 'Europe', 'Northern Ireland': 'Europe',
+  'South Africa': 'Africa', Zimbabwe: 'Africa', Namibia: 'Africa', Kenya: 'Africa',
+  England: 'Europe', Ireland: 'Europe', Wales: 'Europe', Scotland: 'Europe', 'Northern Ireland': 'Europe', Netherlands: 'Europe', Italy: 'Europe',
   Australia: 'Oceania', 'New Zealand': 'Oceania',
-  Canada: 'North America', Barbados: 'North America', Jamaica: 'North America', 'Trinidad and Tobago': 'North America', 'Saint Kitts and Nevis': 'North America', Guyana: 'North America', 'Saint Lucia': 'North America', 'Saint Vincent': 'North America', 'Antigua and Barbuda': 'North America',
+  Canada: 'North America', USA: 'North America', Barbados: 'North America', Jamaica: 'North America', 'Trinidad and Tobago': 'North America', 'Saint Kitts and Nevis': 'North America', Guyana: 'North America', 'Saint Lucia': 'North America', 'Saint Vincent': 'North America', 'Antigua and Barbuda': 'North America',
 };
 export const continentOf = (v) => (v && COUNTRY_CONTINENT[v.country]) || 'Asia';
 

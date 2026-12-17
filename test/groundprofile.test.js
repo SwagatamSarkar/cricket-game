@@ -10,7 +10,7 @@ test('roofed medium, large and huge grounds with room for two tiers have a profi
     const roofed = v.stadium.roof !== 'none' && ['medium', 'large', 'huge'].includes(v.stadium.capacity) && shapeFor(v.stadium).rows >= MIN_ROWS;
     assert.equal(!!profileFor(v.id), roofed || !!PROFILES[v.id], v.id);
   }
-  assert.equal(derived.length, 40);
+  assert.equal(derived.length, 43);
   assert.equal(profileFor('nowhere'), null);
   for (const id of ['barbados', 'bristol', 'harare']) assert.equal(profileFor(id), null, `${id}: a low bowl keeps the single ring`);
 });

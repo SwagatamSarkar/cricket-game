@@ -12,7 +12,7 @@ export const DEFAULT_KEYS = Object.freeze({
   ' ': 'confirm', spacebar: 'confirm', enter: 'confirm',
   escape: 'back',
   r: 'review',
-  o: 'simOver', i: 'simInnings',
+  o: 'simOver', i: 'simInnings', j: 'simFive', k: 'simTen',
   p: 'pause',
   h: 'help', '?': 'help', f1: 'help',
   m: 'mute', t: 'timeOfDay', c: 'camera', g: 'charts', l: 'perf',

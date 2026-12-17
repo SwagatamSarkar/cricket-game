@@ -40,7 +40,7 @@ test('v8.6 IPL: ten complete invented franchises, each with a crest, sponsor, ro
   assert.equal(IPL_TEAMS.length, 10);
   assert.equal(new Set(IPL_TEAMS.map((t) => t.id)).size, 10);
   assert.deepEqual(teamsOf('ipl'), IPL_TEAMS);
-  assert.equal(teamsOf('intl').length, 10);
+  assert.equal(teamsOf('intl').length, 20);
   for (const t of IPL_TEAMS) {
     assert.equal(leagueOf(t.id), 'ipl'); assert.equal(tById(t.id), t);
     assert.match(fSvg(t.id), /<svg/); assert.ok(sponsorFor(t.id), t.id);

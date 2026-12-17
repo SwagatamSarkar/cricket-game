@@ -17,7 +17,19 @@ test('the code carries the record, challenge progress and series', () => {
   const save = full();
   const back = readSaveCode(makeSaveCode(save));
   assert.equal(back.ok, true);
-  assert.deepEqual(back.data, save);
+  assert.deepEqual(back.data, { ...save, tournament: null }); // an older save has no tournament
+});
+
+test('v8.33: the code carries a tournament (setup and your results), and an old code reads without one', async () => {
+  const { newTournament, userFixture, recordUser } = await import('../src/modes/tournament.js');
+  let t = newTournament({ kind: 'cup', host: 'Australia', user: 'AUS', seed: 5, overs: 5 });
+  const f = userFixture(t);
+  t = recordUser(t, f.id, { first: f.home, winner: 'AUS', runs: { [f.home]: 100, [f.away]: 90 }, wkts: {}, overs: { [f.home]: 5, [f.away]: 5 } });
+  const back = readSaveCode(makeSaveCode({ ...full(), tournament: t }));
+  assert.equal(back.ok, true);
+  assert.deepEqual(back.data.tournament, t);
+  assert.match(saveSummary({ ...full(), tournament: t }), /World Cup, 1 played/);
+  assert.equal(readSaveCode(makeSaveCode(full())).data.tournament, null);
 });
 
 test('a wrapped code still reads; a cut or edited one does not', () => {

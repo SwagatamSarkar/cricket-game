@@ -1,5 +1,33 @@
 # Changelog
 
+## v8.33.0: tournaments, ten new sides, sim 5 or 10 overs (2026-12-16)
+
+### Tournaments
+- **Tournament mode** (`src/modes/tournament.js`, pure): a World Cup or any of the six franchise leagues, one of each saved independently of the series. Only the setup, seed and your results are saved; the rest is replayed, so a save cannot drift.
+- **World Cup:** 16 sides, 4 groups of 4, a Super stage of two groups of 4, semi-finals, final. Pick a **host country**; group and Super matches are spread over its grounds, knockouts go on the biggest.
+- **Leagues:** one table, top four play semi-finals, then a final. Matches are at the home side's ground.
+- Other teams' matches are decided instantly from team ratings (home edge included). Overs are set for the tournament, difficulty per match. Play, sim your match, sim to the end, or abandon (two clicks).
+- Tournament is part of the save code and import.
+
+### Ten new sides and eight grounds
+- Ireland, Zimbabwe, Netherlands, Scotland, Namibia, USA, Canada, UAE, Kenya, Italy (20 sides). Each has a home ground for home advantage.
+- New grounds: Amsterdam, Windhoek, Nairobi, Rome, Dallas, New Jersey, Charlotte, San Francisco (80 in 30 countries).
+
+### Sim
+- **Sim 5 overs / Sim 10 overs** while a match is on (keys J and K), shown only when that many overs remain.
+
+### Hand-play fixes
+- AI bowlers change their plan sooner on Medium (field adaptation 0.35 to 0.55; notice heat and span lowered).
+- Short balls are punished less: the pace-based menace starts at 19 and is stronger.
+- Venue name now appears on the grass behind the bowler, and fades as the title card arrives.
+- The bowler stands at his mark during the intro and while you pick or aim, instead of walking on the spot.
+- The tournament menu passed a wrong kind for leagues; fixed.
+
+### Checks
+- **Checked:** 658 tests, build, smoke (four runs), determinism at Quick and Broadcast, fingerprints re-recorded (12 of 15 changed because of the tuning; `tournament-match` is new), balance on seeds 3 and 11, one tournament match played in Chrome.
+- **Balance note:** AI batting on Medium is now about 13 to 14% boundaries (was 15 to 16%), a little under the 15 to 20% aim. Watch it in hand-play.
+- **Not checked:** the keeper walking back from the outfield (could not reproduce; need the exact moment), a real phone, full tournaments by hand.
+
 ## v8.32.0: tech debt, no gameplay changes (2026-12-16)
 - `src/` is grouped into folders by what you would be working on; `src/README.md` is the map.
 - `main.js` is split: 4,155 lines to about 300. The rest is in `src/game/` (`flow/`, `play/`, `view/`, `context.js`).

@@ -15,7 +15,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 if (process.env.WRITE && ONLY) throw new Error('WRITE needs every scenario: do not set ONLY');
 
 const CFG = { user: 'IND', opp: 'AUS', overs: 3, time: 'day', difficulty: 'medium', crowd: 'off', marker: 'auto', pace: 'quick', motion: 'full' };
-// kind: match (autoplay bots) | human (scripted key and pointer events) | sim | drs | series | nets-bat | nets-bowl | challenge
+// kind: match (autoplay bots) | human (scripted key and pointer events) | sim | drs | series | tournament | nets-bat | nets-bowl | challenge
 const SCENARIOS = [
   { name: 'quick-bat-classic', seed: 101, kind: 'match', decision: 'bat', cam: 'classic', cfg: {} },
   { name: 'quick-bowl-classic', seed: 102, kind: 'match', decision: 'bowl', cam: 'classic', cfg: {} },
@@ -28,6 +28,7 @@ const SCENARIOS = [
   { name: 'drs-review', seed: 209, kind: 'drs', decision: 'bat', cam: 'classic', cfg: { overs: 5, drs: 'on' } },
   { name: 'sim-over-and-innings', seed: 110, kind: 'sim', decision: 'bat', cam: 'classic', cfg: { overs: 4 } },
   { name: 'series-match', seed: 111, kind: 'series', decision: 'bat', cam: 'classic', cfg: {} },
+  { name: 'tournament-match', seed: 115, kind: 'tournament', decision: 'bat', cam: 'classic', cfg: {} },
   { name: 'nets-bat', seed: 112, kind: 'nets-bat', cam: 'classic', cfg: {} },
   { name: 'nets-bowl', seed: 113, kind: 'nets-bowl', cam: 'classic', cfg: {} },
   { name: 'challenge', seed: 114, kind: 'challenge', cam: 'classic', cfg: {} },
@@ -110,12 +111,21 @@ async function inPage([sc, base, v8off]) {
       // the menu's own config applies here, so overwrite what matters through a dedicated start below if the series did not start
       await new Promise((r) => setTimeout(r, 200));
       extra.seriesStarted = !!(c.series && c.series.id);
+    } else if (sc.kind === 'tournament') {
+      c.menu.go('tournament');
+      const btn = document.getElementById('m-tn-play');
+      btn.click();           // creates the tournament (the page's ?seed= fixes the draw)
+      btn.click();           // plays its first match with the menu's settings
+      await new Promise((r) => setTimeout(r, 200));
+      extra.tournamentStarted = !!(c.tournament && c.cfg && c.cfg.tournament === c.tournament.id);
+      extra.fixture = c.cfg && c.cfg.fixture;
     } else {
       c.start(cfg, { seed: sc.seed });
     }
     await wait(done, 600000);
     if (sc.kind === 'drs') extra.drs = d.drsLog.slice();
     if (sc.kind === 'series') extra.series = c.series ? JSON.stringify(c.series.matches) : null;
+    if (sc.kind === 'tournament') extra.tournament = c.tournament ? JSON.stringify([c.tournament.fixtures.filter((f) => f.result).map((f) => [f.id, f.venue, f.result.winner]), c.tournament.userResults]) : null;
   }
   d.afterTick = null;
   return { log: c.lastLog, extra, state: c.state, over: !!(c.match && c.match.isOver), bad: c.badChanges, lefties, dbgLen: d.log.length, drsN: sc.kind === 'drs' ? (d.drsLog || []).length : 0 };
@@ -148,6 +158,7 @@ function hash(s) {
     if (!L) { problems.push(`${sc.name}: no log`); continue; }
     const finished = sc.kind.startsWith('nets') || sc.kind === 'challenge' ? true : r.over;
     if (!finished) problems.push(`${sc.name}: did not finish (state ${r.state})`);
+    if (sc.kind === 'tournament' && !r.extra.tournamentStarted) problems.push(`${sc.name}: the tournament did not start`);
     if (sc.kind === 'series' && !r.extra.seriesStarted) problems.push(`${sc.name}: the series did not start`);
     if (sc.kind === 'drs' && !r.drsN) problems.push(`${sc.name}: no DRS activity (the scenario no longer tests a review)`);
     const fp = hash(JSON.stringify([L.balls, L.result, L.ticks, L.inputs, r.extra, r.dbgLen]));

@@ -42,6 +42,7 @@ import { normalizeForce, normalizeMachine } from '../modes/practice.js';
 import { MatchStats } from '../match/stats.js';
 import { loadRecord } from '../match/match.js';
 import { loadSeries, newSeries, saveSeries } from '../modes/series.js';
+import { loadTournament } from '../modes/tournament.js';
 import { ShotMemory } from '../ai/learn.js';
 import { forkRng } from '../core/rng.js';
 import { NEUTRAL_STRENGTHS } from '../batting/batting.js';
@@ -62,6 +63,7 @@ import { noteError } from '../core/bugreport.js';
 import { initMenu } from '../menu/ui.js';
 import { setHelp } from './flow/panels.js';
 import { importSave, startSeriesMatch } from './flow/results.js';
+import { createTournament, endTournament, simMyMatch, simRest, startTournamentMatch } from './flow/tournament.js';
 import { makeSaveCode } from '../modes/savecode.js';
 import { setCamera } from './view/camera.js';
 import { canSim } from '../match/sim.js';
@@ -386,6 +388,7 @@ export const store = (() => { try { return window.localStorage; } catch { return
 const legacyBest = () => { const o = {}; for (const n of [2, 5, 10]) { try { o[n] = Number(store.getItem(`cricket-best-${n}`) || 0); } catch { o[n] = 0; } } return o; };
 S.record = loadRecord(store, legacyBest());
 S.series = loadSeries(store); // v8.19: the series being played, or null
+S.tournament = loadTournament(store); // v8.33: the tournament being played, or null
 S.match = null, S.userBatting = true;
 S.aimSel = { pace: 'medium', line: 'middle', length: 'good', spin: 'stock', amount: 'med', ball: 'stock' };  // the user's chosen pace, line and length when bowling
 S.noBallNow = false, S.freeHitNow = false;       // v6: this delivery is a no-ball / a free hit
@@ -583,7 +586,7 @@ export const bowlRowsHTML = (log, d0 = 0.4) => log.bowlRows.map((r, n) =>
   `<tr style="animation-delay:${d0 + n * 0.07}s"><td class="n">${r.name}</td><td class="o">${r.overs} ov</td><td class="r">${r.wickets}-${r.runs}</td></tr>`).join('');
 // ---- v8.19: series mode. A series match is an ordinary match with cfg.series set; only finished ones are added.
 export const inSeries = () => !!(S.cfg && S.cfg.series && S.series && S.series.id === S.cfg.series);
-const saveData = () => ({ record: S.record, progress: progressNow(), series: S.series });
+const saveData = () => ({ record: S.record, progress: progressNow(), series: S.series, tournament: S.tournament });
 // ---------------------------------------------------------------- input
 export const menu = initMenu({
   onHelp: () => setHelp(true),
@@ -596,6 +599,12 @@ export const menu = initMenu({
   onSeriesNew: (d) => { S.series = newSeries({ ...d, id: Date.now().toString(36) }); saveSeries(store, S.series); },
   onSeriesPlay: startSeriesMatch,
   onSeriesEnd: () => { S.series = null; saveSeries(store, null); },
+  getTournament: () => S.tournament,
+  onTournamentNew: createTournament,
+  onTournamentPlay: startTournamentMatch,
+  onTournamentSim: simMyMatch,
+  onTournamentSimRest: simRest,
+  onTournamentEnd: endTournament,
   getSaveData: saveData,
   getSaveCode: () => makeSaveCode(saveData()),
   onImport: importSave,

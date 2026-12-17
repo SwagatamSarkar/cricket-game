@@ -6,7 +6,7 @@
 | --- | --- |
 | `core/` | shared plumbing: random numbers, event log, state table, key actions, version |
 | `match/` | scoring and the flow of a match: rules, extras, overs, stats, sim |
-| `modes/` | series, challenges, nets hints, tutorial, save code |
+| `modes/` | series, tournament, challenges, nets hints, tutorial, save code |
 | `ball/` | ball physics, conditions, pitch wear, edges, landing aids |
 | `batting/` | shot selection, timing, intent, mistimed shots |
 | `bowling/` | actions, variations, release meter, feedback |

@@ -151,6 +151,7 @@
     #stance.show { opacity: 0.9; }
     #simbar { position: absolute; right: 16px; top: 58px; display: none; gap: 6px; z-index: 6; }
     #simbar.show { display: flex; }
+    #simbar button[hidden] { display: none; }
     #simbar button { padding: 6px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; pointer-events: auto; text-align: right; }
     #simcard { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(520px, 90vw); padding: 20px; border-radius: 16px; background: rgba(5,10,22,0.94); border: 1px solid var(--line); text-align: center; display: none; z-index: 20; }
     #simcard .k { font: 800 13px system-ui, sans-serif; letter-spacing: 3px; color: var(--team, #ffd23f); }
@@ -478,7 +479,7 @@
     .play kbd { margin-left: 6px; font-size: 11px; }
     /* v6.4: splash, home screen, setup and settings */
     #menu .scr { display: none; }
-    #menu[data-screen="home"] .scr-home, #menu[data-screen="setup"] .scr-setup, #menu[data-screen="settings"] .scr-settings, #menu[data-screen="challenges"] .scr-challenges, #menu[data-screen="series"] .scr-series, #menu[data-screen="leagues"] .scr-leagues { display: block; }
+    #menu[data-screen="home"] .scr-home, #menu[data-screen="setup"] .scr-setup, #menu[data-screen="settings"] .scr-settings, #menu[data-screen="challenges"] .scr-challenges, #menu[data-screen="series"] .scr-series, #menu[data-screen="tournament"] .scr-tournament, #menu[data-screen="leagues"] .scr-leagues { display: block; }
     #menu .splash { display: none; }
     #menu[data-screen="splash"] .splash { display: flex; }
     #menu[data-screen="splash"] .mwrap { display: none; }
@@ -570,6 +571,24 @@
     .sr-foot { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 14px 0 8px; }
     .sr-foot .play { margin-left: 0; }
     .sr-note { opacity: 0.6; font-size: 12px; max-width: 760px; margin: 0 auto; line-height: 1.4; }
+    /* v8.33: tournament screen */
+    #m-tn-opts[hidden], .tn-foot [hidden] { display: none; }
+    .scr-tournament .setlist { margin-left: auto; margin-right: auto; }
+    .scr-tournament .recent { max-width: 760px; margin: 8px auto; }
+    .tn-head { font-size: 14.5px; margin-top: 10px; }
+    .tn-next { margin-top: 8px; }
+    .tn-foot { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 8px; }
+    .tn-foot .play { margin-left: 0; }
+    .tn-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; max-width: 900px; margin: 14px auto; }
+    .tn-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .tn-table caption { text-align: left; font-weight: 700; padding: 8px 10px; opacity: 0.85; }
+    .tn-table th { text-align: right; opacity: 0.55; font-weight: 600; padding: 4px 8px; }
+    .tn-table td { text-align: right; padding: 5px 8px; border-top: 1px solid var(--line); }
+    .tn-table td.n { text-align: left; display: flex; align-items: center; gap: 8px; }
+    .tn-table td.n img { width: 22px; border-radius: 2px; }
+    .tn-table td.pt { font-weight: 800; }
+    .tn-table tr.q td:first-child { box-shadow: inset 3px 0 0 #5bd18a; }
+    .tn-table tr.me { background: rgba(255,210,63,0.12); }
     /* v8.23: shot guide in Settings */
     .srow.guide { display: block; }
     .srow.guide summary { cursor: pointer; list-style: none; }
@@ -727,7 +746,7 @@
     <div id="lower"><div class="k" id="lowerK"></div><div class="t" id="lowerT"></div><div class="s" id="lowerS"></div><div class="c" id="lowerC"></div></div>
     <div id="controls" class="panel min"></div>
     <div id="bowlpanel"></div>
-    <div id="simbar"><button type="button" id="simOver">Sim over <kbd>O</kbd></button><button type="button" id="simInn">Sim innings <kbd>I</kbd></button></div>
+    <div id="simbar"><button type="button" id="simOver">Sim over <kbd>O</kbd></button><button type="button" id="simFive">Sim 5 overs <kbd>J</kbd></button><button type="button" id="simTen">Sim 10 overs <kbd>K</kbd></button><button type="button" id="simInn">Sim innings <kbd>I</kbd></button></div>
     <div id="simcard" role="status"><div class="k">SIMULATING</div><div class="big" id="simscore"></div><div class="hint">Space or Esc stops after this ball</div></div>
     <div id="freehit">FREE HIT</div>
     <div id="nethint" aria-hidden="true"></div>
@@ -794,7 +813,7 @@
         </section>
         <section data-pane="more" class="pane">
           <dl>
-            <dt><kbd>O</kbd> / <kbd>I</kbd></dt><dd>Sim the over, or the rest of the innings: the AI plays both sides. Between balls of a match; <kbd>Space</kbd> or <kbd>Esc</kbd> stops it.</dd>
+            <dt><kbd>O</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>I</kbd></dt><dd>Sim the over, the next 5 or 10 overs (when that many are left), or the rest of the innings: the AI plays both sides. Between balls of a match; <kbd>Space</kbd> or <kbd>Esc</kbd> stops it.</dd>
             <dt><kbd>Esc</kbd></dt><dd>Back to the menu (in the nets: leave the nets).</dd>
             <dt><kbd>P</kbd></dt><dd>Pause or resume.</dd>
             <dt><kbd>G</kbd></dt><dd>Show or hide the live wagon wheel and pitch map after each ball. Pause (<kbd>P</kbd>) shows the full charts.</dd>

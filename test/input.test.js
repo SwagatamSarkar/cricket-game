@@ -12,7 +12,7 @@ test('letters and arrows are the same action; case does not matter', () => {
 test('confirm, back, help and the sim keys', () => {
   assert.equal(actionOf(' '), 'confirm'); assert.equal(actionOf('Enter'), 'confirm'); assert.equal(actionOf('Escape'), 'back');
   assert.equal(actionOf('H'), 'help'); assert.equal(actionOf('?'), 'help'); assert.equal(actionOf('F1'), 'help');
-  assert.equal(actionOf('o'), 'simOver'); assert.equal(actionOf('I'), 'simInnings'); assert.equal(actionOf('R'), 'review');
+  assert.equal(actionOf('j'), 'simFive'); assert.equal(actionOf('K'), 'simTen'); assert.equal(actionOf('o'), 'simOver'); assert.equal(actionOf('I'), 'simInnings'); assert.equal(actionOf('R'), 'review');
 });
 
 test('unknown keys and odd input have no action', () => {

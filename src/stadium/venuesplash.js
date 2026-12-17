@@ -2,17 +2,17 @@
 import * as THREE from 'three';
 import { playView } from '../camera/flyover.js';
 
-export const SPLASH_END = 5.0;
+export const SPLASH_END = 1.9; // seconds after SPLASH_START: v8.33 it fades out as the title card (FLY_SECONDS) arrives, since both sit at the far end of the ground
 export const SPLASH_STRETCH = 2.5; // v8.31: the play view sees the grass at about 15 degrees, so the graphic is drawn longer to read
-/** Where the graphic lies, facing the play view the flyover lands on. On a wide screen it sits to the right of the pitch; on a
- * narrow (portrait) screen there is no room beside it, so beyond the pitch in the middle. */
+/** Where the graphic lies, facing the play view the flyover lands on: on the outfield behind the bowler, in the middle, as a TV
+ * broadcast lays it (v8.33; it sat to the right of the pitch before). Narrower on a wide screen, wider on a narrow (portrait) one. */
 export function splashPlacement(aspect = 16 / 9) {
   const [x, , z] = playView().pos, a = Math.atan2(x, z), wide = aspect >= 1.2;
-  const right = wide ? 12.5 : 0, toward = wide ? -10 : -28; // metres across the screen and towards the camera
-  return { x: Math.sin(a) * toward + Math.cos(a) * right, z: Math.cos(a) * toward - Math.sin(a) * right, rotY: a, width: wide ? 16 : 30 };
+  const right = 0, toward = wide ? -42 : -28; // metres across the screen and away from the camera, from the centre of the pitch
+  return { x: Math.sin(a) * toward + Math.cos(a) * right, z: Math.cos(a) * toward - Math.sin(a) * right, rotY: a, width: wide ? 18 : 30 };
 }
 /** 0..1 at intro time t: fades in at once, holds through the title and line-ups, fades out. */
-export const splashAlpha = (t) => Math.max(0, Math.min(1, (t - 0.15) / 0.5, (SPLASH_END - t) / 0.8));
+export const splashAlpha = (t) => Math.max(0, Math.min(1, (t - 0.15) / 0.5, (SPLASH_END - t) / 0.5));
 
 const W = 1024, H = 384;
 function paint(name, place) {

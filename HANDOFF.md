@@ -23,34 +23,31 @@ Sego is a hobbyist who plays on a MacBook Air M2 and reports by hand-play. He wo
 - v8.20 decisions: AI plays both sides in a sim; a sim starts only by a logged input, and anything that waits for the user in a match must also be answered while `simming` is set.
 - Series decisions: Sego picks the ground per match; overs and difficulty may change between matches, teams may not; it stops once decided; an unfinished match restarts from the toss; the code holds no settings; import replaces after showing both.
 - Saved in the browser (`localStorage` only): settings, record (`cricket-record-v5`), challenges (`cricket-challenges-v1`), series (`cricket-series-v1`), last match log, tutorial seen. The `-----BEGIN CRICKET LOG` marker and `window.__cricket` keep their old names on purpose.
-- **Later 'broadcast' release** (not scheduled; Sego picked all four): delivery speed readout, replay package (roadmap 7, 9, 10), between-overs graphics (8), cable-cam on sixes (the camera is sim-affecting, so check what is logged).
+- **Next after v8.33.0: the 'broadcast' release** (see Next: start here, part 2).
 
 ## Next: start here
-**Next release: tournaments** (World Cup style and T20 franchise leagues). Sego chose it on 2026-12-16; nothing is built. Ask the scope questions below before building. Branch from `main` after `feature/split-main` (v8.32.0) is merged, then check the Pages deploy.
+**v8.33.0 (tournaments) is finished on `feature/tournament` and pushed; Sego raises and merges the PR, then check the Pages deploy. After that, the "broadcast" release.** Ask Sego's hand-play notes on v8.33.0 before starting it.
 
-Scope questions (my suggested answer in brackets):
-1. Which first: the international cup, one franchise league, or all leagues from one format? [one format engine; international cup and Indian T20 first]
-2. Format: groups then knockouts, or a single league table then playoffs? How many matches does the user play? [short: a group, semi-finals, final]
-3. Other teams' matches: instant results from team ratings, or watchable? [instant]
-4. How many tournaments saved at once, and can one run beside a series? [one of each]
-5. Overs and difficulty: fixed for the tournament, or per match as in a series? Who picks grounds? [per match overs fixed; grounds by fixture]
-6. Does it need awards or player stats across matches (top scorer, most wickets)? [later]
-7. Names of the competitions. Invented only, like the teams and players.
+### (1) v8.33.0, what shipped (see CHANGELOG)
+Sego's scope answers (2026-12-16): one format engine for the World Cup and the six franchise leagues; a World Cup is 16 sides, 4 groups of 4, a Super stage of two groups of 4, semi-finals, final, in a chosen **host country**; other sides' matches are instant from ratings; one tournament and one series saved side by side; overs fixed for the tournament, difficulty per match; awards and player stats are a later spike. Reset: "Abandon tournament" (two clicks). A **World Cup Qualifier** comes later: `cupLeftOut(user)` gives its field. Also shipped: ten new sides (20), eight new grounds (80), sim 5/10 overs (J, K), the Medium learning and short-ball tuning, venue name behind the bowler, bowler idle fix. Fingerprints re-recorded (15).
 
-What exists to build on:
-- `src/modes/series.js` (pure) is the model: save key, `normalizeSeries` that never throws, a match added only when finished.
-- Series glue: `startSeriesMatch` and the recording of a result in `src/game/flow/results.js`; `onSeries*` callbacks, `S.series` and `inSeries` in `src/game/context.js`; screen in `src/menu/ui.js`.
-- Teams and leagues: `src/players/teams.js` (`teamsOf`, `leagueOf`, `LEAGUE_LABEL`; the Indian league's id is `ipl`); home grounds via `homeGroundOf`.
-- `src/modes/savecode.js`: add the tournament to the code and `saveSummary`, and keep old codes readable.
-- **There is no instant match result.** `src/match/sim.js` plays ball by ball through the game, so other teams' fixtures need a new pure resolver. Give it its own seeded stream (`forkRng`), never the match's `rand`.
+**Open from this release:**
+1. **Keeper crab walk (Sego: "while walking from the outfield back to his position before the next ball").** Could not reproduce (2026-12-16): heading equals travel direction at every sample in Broadcast pacing; he is snapped home when the bowler starts running in. **Ask Sego for the exact moment** (ground, camera, what happened on the ball before) before changing anything. The walk is `keeper.walk` in `src/game/view/frame.js` (about line 112), started in `resetFielders` (`src/game/flow/matchsetup.js`).
+2. **Balance note:** Medium AI batting boundary share is now about 13 to 14% (was 15 to 16%), a little under Sego's 15 to 20% aim, after the learning and menace tuning. If he finds the AI batting too tame, soften `shortMenace` (`src/batting/batting.js`) or `NOTICE_HEAT` (`src/ai/learn.js`), rerun balance on seeds 3 and 11, and re-record fingerprints.
+3. **Not checked by hand-play:** the tournament flow end to end, a league played through, the save code with a tournament, 20 teams in the Quick-match list, the new grounds on screen, sim 5 and 10, the three tuning changes. Known gaps: a tied knockout you play gets a winner from the seed unless the match plays its own super over; no awards or player stats.
 
-Where new code goes: rules in `src/modes/tournament.js` (pure, tested); glue in a new `src/game/flow/tournament.js`, functions only (anything that runs at load goes in `context.js`; add page-touching files to `VIEW_FILES` in `test/split.test.js`). Shared state is `S`; new states need a line in `src/core/states.js`; a setting that carries between matches and changes the sim goes in `env.carry`. Add a tournament scenario to `tools/fingerprints.cjs` (the other 14 must not change).
+### (2) Next release: "broadcast" (branch `feature/broadcast`, from `main` after the PR above is merged)
+Sego picked all four (2026-12-13) and confirmed it is next (2026-12-16): **delivery speed readout, replay package (roadmap 7, 9, 10: wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles), between-overs graphics (roadmap 8), cable-cam on sixes.** Nothing is built. **Ask the scope questions first** (suggested answers in brackets):
+1. Order? [speed readout, between-overs graphics, replay package, cable-cam last because the camera is sim-affecting]
+2. Speed readout: where, which balls, units? [every ball, beside the ball marker or on the delivery card, km/h (`displayKmh` exists), no mph]
+3. Between-overs graphics: what to show? [an over summary card: runs and wickets in the over, run rate, required rate in a chase, partnership, next bowler; skippable; not while simming]
+4. Replay package: which parts first, and which new angles? [wipes between the live ball and the replay, ball tracking after bowled and lbw, then two more angles; charts last]
+5. Cable-cam: sixes only, Broadcast only, switchable in Settings? [yes to all three; log the camera mode as `env.cam` and any camera input in the event log (`INPUT_KINDS` in `src/core/eventlog.js`), keep it out of the sim's `rand`]
+Look at `src/camera/` (`broadcast.js`, `framing.js`, `flyover.js`, `cutscene.js`), the replay code (`src/game/view/replaycontrol.js`, `ballReplay`), and `src/hud/` before answering. A replay or camera change that touches the sim needs the determinism run at Quick and Broadcast, the fingerprints (`V8OFF=` switch) and a balance check.
 
-**v8.32.0 status:** tech debt only (folders, shared state in `S`, `main.js` split to about 300 lines). All gates passed, balance identical to v8.31, Sego's hand-play fine (menu, short match, replay, DRS, nets). **A series carrying over to its second match and the save code screen were not reported:** check before changing series code. File map: `src/README.md`, `PROJECT_STATE.md` (untangling phases are there too, not scheduled).
+**Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler beyond the 2026-12-16 note above. Open from him: **he says he has never won a DRS appeal** (ask which review: lbw or caught-behind, batting or bowling; `UMPIRE_LEAN` / `UMPIRE_SIGMA` stay as they are without his word).
 
-**Also open:** he has played up to v8.29 locally; still no feedback on the learning bowler (on Medium and Hard: does it feel fair, is the "Bowler has noticed" strip right, are the counters too harsh or too rare). Then retune from his notes (`COUNTER` in `src/ai/learn.js`, the `1.1` factor and 75% cap in `learnUse`, `HALF_LIFE`). Open from him: **he says he has never won a DRS appeal.** Ask which review (lbw or caught-behind, batting or bowling). In `src/umpiring/drs.js` a review wins only if the umpire's call was wrong, `UMPIRE_LEAN` 0.1 favours "out" calls, umpire's call keeps the decision, and `offerReview` offers a review only for in-line pad balls within 0.45 m or a real nick; DRS was judged fine on 2026-12-11, so do not change `UMPIRE_LEAN` / `UMPIRE_SIGMA` without his word. If nothing is wrong, the likely answer is that the reviews on offer are mostly right.
-
-**Roadmap order after tournaments** (`PROJECT_STATE.md`, ask scope questions first): 3 record his boundary rate, 4 volume slider, 6 profile the 72 grounds, 7 to 10 replay wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles; 11 richer crowd audio; 12 nets drills; 13 dress single-ring grounds; 15 highlights reel; 19 touch controls (before sharing with friends and family); 20 hard balance (needs 2, 3, 14).
+**Roadmap order after tournaments and the broadcast release** (`PROJECT_STATE.md`, ask scope questions first): 3 record his boundary rate, 4 volume slider, 6 profile the 72 grounds, 7 to 10 replay wipes, worm and Manhattan charts, ball tracking after bowled and lbw, more replay angles; 11 richer crowd audio; 12 nets drills; 13 dress single-ring grounds; 15 highlights reel; 19 touch controls (before sharing with friends and family); 20 hard balance (needs 2, 3, 14).
 
 Offered, not yet answered:
 - Lighter checks per release (looks: tests, build, pictures; gameplay: tests, build, determinism, balance on two seeds with 20 matches). Sego asked to skip some; he has not confirmed this rule.

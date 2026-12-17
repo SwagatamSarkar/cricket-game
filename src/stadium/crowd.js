@@ -17,6 +17,7 @@ export function normalizeDetail(v) { return CROWD_DETAILS.includes(v) ? v : 'nor
 const HOME = {
   India: 'IND', Australia: 'AUS', England: 'ENG', Pakistan: 'PAK', 'South Africa': 'RSA', 'New Zealand': 'NZL',
   'Sri Lanka': 'SRI', Bangladesh: 'BAN', 'West Indies': 'WIN', Barbados: 'WIN', 'Saint Lucia': 'WIN', 'Saint Vincent': 'WIN', Jamaica: 'WIN', 'Trinidad and Tobago': 'WIN', 'Saint Kitts and Nevis': 'WIN', Afghanistan: 'AFG',
+  Ireland: 'IRE', Zimbabwe: 'ZIM', Netherlands: 'NED', Scotland: 'SCO', Namibia: 'NAM', USA: 'USA', Canada: 'CAN', UAE: 'UAE', Kenya: 'KEN', Italy: 'ITA',
 };
 export function homeTeamFor(country) { return HOME[country] || null; }
 

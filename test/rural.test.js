@@ -5,9 +5,9 @@ import { shapeFor } from '../src/stadium/stadiumshape.js';
 import { profileFor, PROFILES } from '../src/stadium/groundprofile.js';
 import { picnicSeats, clearAt, bankHeight, BANK_DEPTH } from '../src/scenery/rural.js';
 
-test('the eleven country grounds are small, open and have no upgraded bowl', () => {
+test('the country grounds are small, open and have no upgraded bowl', () => {
   const rural = VENUES.filter((v) => shapeFor(v.stadium).rural);
-  assert.deepEqual(rural.map((v) => v.id).sort(), ['belfast', 'bloemfontein', 'bulawayo', 'christchurch', 'edinburgh', 'gwadar', 'hamilton', 'malahide', 'maunganui', 'paarl', 'queenstown']);
+  assert.deepEqual(rural.map((v) => v.id).sort(), ['amsterdam', 'belfast', 'bloemfontein', 'bulawayo', 'christchurch', 'edinburgh', 'gwadar', 'hamilton', 'malahide', 'maunganui', 'paarl', 'queenstown', 'rome', 'windhoek']);
   for (const v of rural) { assert.equal(v.stadium.capacity, 'small', v.id); assert.equal(v.stadium.roof, 'none', v.id); assert.equal(profileFor(v.id), null, v.id); }
 });
 test('picnickers sit on the bank, clear of the pavilion and the sightscreens', () => {

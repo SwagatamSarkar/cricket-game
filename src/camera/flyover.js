@@ -6,7 +6,7 @@ import { broadcastHome, broadcastHfov } from './broadcast.js';
 
 export const FLY_SECONDS = 4.5;          // the intro cards start after this
 export const INTRO_HOLD = 2;             // seconds (sim time) before the first run-up once the intro has gone
-export const SPLASH_START = FLY_SECONDS - 0.8; // the venue name fades in on the outfield as the camera lands
+export const SPLASH_START = FLY_SECONDS - 1.4; // the venue name fades in on the outfield as the camera lands (v8.33: sooner, since it now fades out as the title card comes in)
 export const LANDMARK_AIM_HEIGHT = 40;   // metres up the landmark: above every roof, inside the hero and the peaks
 export const FLY_HFOV = 60;
 

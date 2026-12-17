@@ -113,10 +113,10 @@ export const FIT_REF = 0.35;
 //   shot balloons, a well-placed one stays down).
 // v8.23: a short ball is not a free hit. How threatening it is (0..1) grows with the bowler's pace and with how high the ball
 // rises at the bat; a short ball from a spinner or a slow bowler is not threatening. Only short and back-of-a-length balls count.
-export const MENACE_PACE_FROM = 22;   // m/s: below this a short ball is just short
+export const MENACE_PACE_FROM = 19;   // m/s: below this a short ball is just short (v8.33: was 22, so ordinary pace bowlers count too)
 export function shortMenace({ band = null, ballSpeed = 0, ballY = 0 } = {}) {
   if (band !== 'short' && band !== 'length') return 0;
-  const pace = clamp((ballSpeed - MENACE_PACE_FROM) / 9, 0, 1);
+  const pace = clamp((ballSpeed - MENACE_PACE_FROM) / 8, 0, 1);
   const rise = clamp((ballY - 0.85) / 0.6, 0, 1);
   return clamp((0.65 * pace + 0.35 * rise) * pace ** 0.5, 0, 1) * (band === 'short' ? 1 : 0.4);
 }
@@ -137,13 +137,13 @@ export function battingFit({ type, advance = false, pitchLen = null, spin = fals
   const eff = Math.min(0, rel) + 0.35 * Math.max(0, rel);   // a good fit helps a little, a bad one hurts in full
   // v8.23: the menace of a short, quick, rising ball: harder to middle (a tighter mishit window, more edges, a little less power).
   const m = legacy || noMenace ? 0 : shortMenace({ band, ballSpeed, ballY }) * (1 - 0.3 * Math.max(0, cons)) * (type === 'defence' ? 0.5 : 1);
-  const edgeMul = clamp((1 - 0.1 * Math.max(0, rel) + 0.7 * bad) * (1 - 0.25 * cons), 0.5, 1.9) * (1 + 1.2 * m);
-  const mishitAt = clamp(0.85 + 0.05 * eff + 0.04 * cons - 0.25 * m, 0.6, 0.97);
+  const edgeMul = clamp((1 - 0.1 * Math.max(0, rel) + 0.7 * bad) * (1 - 0.25 * cons), 0.5, 1.9) * (1 + 1.5 * m);
+  const mishitAt = clamp(0.85 + 0.05 * eff + 0.04 * cons - 0.3 * m, 0.6, 0.97);
   // (the power strength is not applied here: the match already scales shot power by the batter's power rating)
   return {
     foot, band, base, skill, fit, menace: m,
-    qMul: (1 + 0.08 * eff) * (1 - 0.2 * m),
-    speedMul: (1 + 0.06 * eff) * (1 - 0.17 * m),
+    qMul: (1 + 0.08 * eff) * (1 - 0.25 * m),
+    speedMul: (1 + 0.06 * eff) * (1 - 0.22 * m),
     edgeMul, mishitAt,
     elevAdd: loft ? 0 : 7 * bad,
   };

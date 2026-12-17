@@ -47,7 +47,7 @@ export function createKeys(ctx) {
     }
     if (a === 'back' && ctx.simming && !ctx.helpOpen) { ctx.haltSim(); return; }
     if (a === 'back' && ctx.state !== 'menu' && !ctx.helpOpen) ctx.goMenu();
-    if ((a === 'simOver' || a === 'simInnings') && !e.repeat && !e.metaKey && !e.ctrlKey) ctx.requestSim(a === 'simOver' ? 'over' : 'innings');
+    if ((a === 'simOver' || a === 'simInnings' || a === 'simFive' || a === 'simTen') && !e.repeat && !e.metaKey && !e.ctrlKey) ctx.requestSim({ simOver: 'over', simInnings: 'innings', simFive: 'five', simTen: 'ten' }[a]);
     if (ctx.state === 'toss' && !e.repeat) {
       if (a === 'slot1') ctx.tossAct(ctx.toss.stage === 'call' ? 'heads' : 'bat');
       if (a === 'slot2') ctx.tossAct(ctx.toss.stage === 'call' ? 'tails' : 'bowl');
