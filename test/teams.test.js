@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { TEAMS, makeRoster, flagSvg, flagDataURL, bowlerProfile, kitFor } from '../src/players/teams.js';
 import { computeShot } from '../src/ball/physics.js';
 
-test('ten major international teams with distinct ids and names', () => {
-  assert.equal(TEAMS.length, 10);
-  assert.equal(new Set(TEAMS.map((t) => t.id)).size, 10);
-  for (const id of ['IND', 'AUS', 'ENG', 'PAK', 'RSA', 'NZL', 'SRI', 'BAN', 'WIN', 'AFG']) {
+test('twenty international teams with distinct ids and names', () => {
+  assert.equal(TEAMS.length, 20);
+  assert.equal(new Set(TEAMS.map((t) => t.id)).size, 20);
+  assert.equal(new Set(TEAMS.map((t) => t.name)).size, 20);
+  for (const id of ['IND', 'AUS', 'ENG', 'PAK', 'RSA', 'NZL', 'SRI', 'BAN', 'WIN', 'AFG', 'IRE', 'ZIM', 'NED', 'SCO', 'NAM', 'USA', 'CAN', 'UAE', 'KEN', 'ITA']) {
     assert.ok(TEAMS.find((t) => t.id === id), id);
   }
 });
@@ -63,4 +64,15 @@ test('batting power rating scales shot speed', () => {
   const a = computeShot({ t: 0, power: 1.15 });
   const b = computeShot({ t: 0, power: 0.85 });
   assert.ok(Math.hypot(...a.vel) > Math.hypot(...b.vel));
+});
+
+test('v8.33: each associate side has a home ground in its own country, and the crowd favours it', async () => {
+  const { homeGroundOf } = await import('../src/players/teams.js');
+  const { VENUES } = await import('../src/stadium/venues.js');
+  const { homeTeamFor } = await import('../src/stadium/crowd.js');
+  for (const id of ['IRE', 'ZIM', 'NED', 'SCO', 'NAM', 'USA', 'CAN', 'UAE', 'KEN', 'ITA']) {
+    const v = VENUES.find((x) => x.id === homeGroundOf(id));
+    assert.ok(v, id);
+    assert.equal(homeTeamFor(v.country), id, id);
+  }
 });
