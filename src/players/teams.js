@@ -149,7 +149,8 @@ function crest(t, style) {
     `<text x="30" y="24" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-weight="800" font-size="11" fill="#fff">${t.id}</text>`);
 }
 
-export const flagSvg = (id) => FLAGS[id]();
+// Own keys only: an id like 'constructor' or '__proto__' (from a share link, saved settings) must not reach a method on Object.prototype; unknown ids get a plain grey flag.
+export const flagSvg = (id) => (Object.hasOwn(FLAGS, id) ? FLAGS[id]() : svg('<rect width="60" height="40" fill="#555"/>'));
 export const flagDataURL = (id) => 'data:image/svg+xml;utf8,' + encodeURIComponent(flagSvg(id));
 
 // ---------------------------------------------------------------- teams
