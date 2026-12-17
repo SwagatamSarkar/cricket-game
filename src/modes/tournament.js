@@ -6,11 +6,15 @@
 // seeded stream (forkRng on the tournament seed and the fixture id), never from the match's `rand`, so the result of a
 // fixture does not depend on the order things were played in.
 //
+// A cup is held in one host country (chosen when it starts): its matches are spread over that country's grounds, the
+// semi-finals and final going to the biggest. A league plays at each franchise's home ground.
 // Cup (16 sides): four groups of four, the top two of each go to a Super stage of two groups of four, the top two of each
 // of those play the semi-finals, then the final. League (8 or 10 sides): one table, the top four play semi-finals and a
 // final. Points: 2 for a win, 1 each for a tie (a knockout tie goes to a super over). Net run rate breaks level points.
 import { forkRng, toSeed } from '../core/rng.js';
 import { TEAMS, teamById, teamsOf, leagueOf, homeGroundOf, currentTeamId } from '../players/teams.js';
+import { VENUES, venueById } from '../stadium/venues.js';
+import { homeTeamFor } from '../stadium/crowd.js';
 
 export const TOURNAMENT_KEY = 'cricket-tournament-v1';
 export const CUP_SIZE = 16;
@@ -31,14 +35,43 @@ const GROUP_NAMES = ['A', 'B', 'C', 'D'];
 // The ten original internationals have no home ground in teams.js; a tournament gives them one (the menu does not).
 const HOSTS = { IND: 'mumbai', AUS: 'melbourne', ENG: 'london', PAK: 'lahore', RSA: 'johannesburg', NZL: 'christchurch', SRI: 'colombo', BAN: 'dhaka', WIN: 'barbados', AFG: 'dubai' };
 export const homeOf = (id) => homeGroundOf(id) || HOSTS[id] || null;
-const NEUTRAL = ['london', 'melbourne', 'mumbai', 'dubai', 'johannesburg', 'kolkata', 'sydney', 'manchester'];
 const LEAGUE_FINAL = { ipl: 'ahmedabad' };
+
+// ---------------------------------------------------------------- host countries
+const CARIBBEAN = ['Barbados', 'Jamaica', 'Trinidad and Tobago', 'Guyana', 'Saint Lucia', 'Antigua and Barbuda', 'Saint Kitts and Nevis', 'Saint Vincent'];
+const SIZE_RANK = { huge: 0, large: 1, medium: 2, small: 3 };
+/** The grounds a host name stands for ('West Indies' is the Caribbean grounds together). */
+const groundsOf = (host) => VENUES.filter((v) => (host === 'West Indies' ? CARIBBEAN.includes(v.country) : v.country === host));
+/** Hosts a cup can have: a country (or the West Indies) with at least three grounds, so a cup is never played on one or two. */
+export const CUP_HOSTS = [...new Set(VENUES.map((v) => (CARIBBEAN.includes(v.country) ? 'West Indies' : v.country)))].filter((h) => groundsOf(h).length >= 3).sort();
+export const DEFAULT_HOST = 'India';
+/** The side a ground's crowd supports, if any: a country's own team, or the West Indies for the Caribbean grounds. */
+export const sideAtGround = (venueId) => { const v = venueById(venueId); return v ? homeTeamFor(v.country) : null; };
+
+/** Spreads fixtures over the host's grounds: evenly for the group and Super stages, the biggest grounds for the knockouts. */
+function allocateCupGrounds(t, stage, fixtures) {
+  if (t.kind !== 'cup') return fixtures;
+  const rng = forkRng(t.seed, `grounds:${stage}`);
+  const pool = groundsOf(t.host);
+  const bySize = [...pool].sort((a, b) => SIZE_RANK[a.stadium.capacity] - SIZE_RANK[b.stadium.capacity] || a.id.localeCompare(b.id));
+  if (KNOCKOUT.includes(stage)) {
+    // semi-finals on the two biggest grounds, the final on the biggest
+    const picks = stage === 'final' ? [bySize[0]] : bySize.slice(0, 2);
+    fixtures.forEach((f, i) => { f.venue = picks[i % picks.length].id; });
+    return fixtures;
+  }
+  let order = [];
+  fixtures.forEach((f) => {
+    if (!order.length) order = shuffled(pool.map((v) => v.id), rng);
+    f.venue = order.pop();
+  });
+  return fixtures;
+}
 
 const str = (v) => (typeof v === 'string' ? v : null);
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const hash = (s) => toSeed(String(s));
 
 // ---------------------------------------------------------------- the field and the draw
 /** The sixteen sides of the cup: the sixteen highest rated, with the user's side taking the last place if it is not one of them. */
@@ -83,21 +116,22 @@ export function roundRobin(ids) {
   return rounds;
 }
 
-function groundFor(t, stage, home, away, id) {
-  if (stage === 'final' && t.kind === 'league' && LEAGUE_FINAL[t.league]) return LEAGUE_FINAL[t.league];
-  if (t.kind === 'cup' && KNOCKOUT.includes(stage)) return NEUTRAL[hash(`${t.seed}:${id}`) % NEUTRAL.length];
-  return homeOf(home) || homeOf(away) || NEUTRAL[hash(id) % NEUTRAL.length];
+function groundFor(t, stage, home, away) {
+  if (t.kind === 'cup') return null; // filled in by allocateCupGrounds
+  if (stage === 'final' && LEAGUE_FINAL[t.league]) return LEAGUE_FINAL[t.league];
+  return homeOf(home) || homeOf(away);
 }
 function fixture(t, stage, group, round, n, home, away) {
   const id = `${stage}${group ? '-' + group : ''}-${round}-${n}`;
-  return { id, stage, group, round, home, away, venue: groundFor(t, stage, home, away, id), result: null };
+  return { id, stage, group, round, home, away, venue: groundFor(t, stage, home, away), result: null };
 }
 function stageFixtures(t, stage, groups) {
   const out = [];
   for (const [group, ids] of Object.entries(groups)) {
     roundRobin(ids).forEach((pairs, r) => pairs.forEach(([h, a], n) => out.push(fixture(t, stage, group === '_' ? null : group, r + 1, n + 1, h, a))));
   }
-  return out.sort((x, y) => x.round - y.round || (x.group || '').localeCompare(y.group || '') || x.id.localeCompare(y.id));
+  out.sort((x, y) => x.round - y.round || (x.group || '').localeCompare(y.group || '') || x.id.localeCompare(y.id));
+  return t.kind === 'cup' ? allocateCupGrounds(t, stage, out) : out;
 }
 
 // ---------------------------------------------------------------- results and tables
@@ -154,7 +188,8 @@ const wicketsFor = (rng, runs, overs) => clamp(Math.round(10 - (runs / (overs * 
  * `strength` is a map of team id to rating; a side at its home ground gets a small edge.
  */
 export function resolveFixture(f, { strength, rng, overs = 20, needWinner = false }) {
-  const edgeOf = (me, other) => strength[me] - strength[other] + (homeOf(me) === f.venue && homeOf(other) !== f.venue ? HOME_EDGE : 0) - (homeOf(other) === f.venue && homeOf(me) !== f.venue ? HOME_EDGE : 0);
+  const atHome = (id) => (homeGroundOf(id) || HOSTS[id]) === f.venue || sideAtGround(f.venue) === id;
+  const edgeOf = (me, other) => strength[me] - strength[other] + (atHome(me) && !atHome(other) ? HOME_EDGE : 0) - (atHome(other) && !atHome(me) ? HOME_EDGE : 0);
   const first = rng() < 0.5 ? f.home : f.away, second = first === f.home ? f.away : f.home;
   const target = potential(rng, overs, edgeOf(first, second));
   const chase = potential(rng, overs, edgeOf(second, first));
@@ -177,19 +212,20 @@ export function resolveFixture(f, { strength, rng, overs = 20, needWinner = fals
 
 // ---------------------------------------------------------------- the tournament
 /** A new tournament, or null if the user's side cannot play in it. kind: 'cup' | 'league'. */
-export function newTournament({ kind = 'cup', league = 'intl', user, overs = 20, seed, id }) {
+export function newTournament({ kind = 'cup', league = 'intl', host = DEFAULT_HOST, user, overs = 20, seed, id }) {
   const u = currentTeamId(user);
   if (!teamById(u)) return null;
   let teams, groups = null, name;
   if (kind === 'cup') {
     teams = cupField(u); name = CUP_NAME;
+    if (!CUP_HOSTS.includes(host)) return null;
     if (!teams.includes(u)) return null;
   } else {
     if (!LEAGUE_COMPETITION[league] || leagueOf(u) !== league) return null;
     teams = teamsOf(league).map((t) => t.id); name = LEAGUE_COMPETITION[league];
     if (teams.length % 2) return null;
   }
-  const t = { v: 1, id: String(id ?? seed), kind, league: kind === 'cup' ? 'intl' : league, name, user: u, overs: OVERS_CHOICES.includes(overs) ? overs : 20, seed: toSeed(seed), teams, groups, fixtures: [], userResults: [], done: false, champion: null };
+  const t = { v: 1, id: String(id ?? seed), kind, league: kind === 'cup' ? 'intl' : league, host: kind === 'cup' ? host : null, name, user: u, overs: OVERS_CHOICES.includes(overs) ? overs : 20, seed: toSeed(seed), teams, groups, fixtures: [], userResults: [], done: false, champion: null };
   if (kind === 'cup') { t.groups = drawGroups(teams, t.seed); t.fixtures = stageFixtures(t, 'groups', t.groups); }
   else t.fixtures = stageFixtures(t, 'league', { _: teams });
   return settle(t);
@@ -226,13 +262,13 @@ function openNextStage(t) {
     next = ['super', stageFixtures(t, 'super', { S1: [a[0], b[1], c[0], d[1]], S2: [b[0], a[1], d[0], c[1]] })];
   } else if (cur === 'super') {
     const [s1, s2] = [top('S1', 2), top('S2', 2)];
-    next = ['semis', [[s1[0], s2[1]], [s2[0], s1[1]]].map(([h, a], i) => fixture(t, 'semis', null, 1, i + 1, h, a))];
+    next = ['semis', allocateCupGrounds(t, 'semis', [[s1[0], s2[1]], [s2[0], s1[1]]].map(([h, a], i) => fixture(t, 'semis', null, 1, i + 1, h, a)))];
   } else if (cur === 'league') {
     const q = top('_', 4);
     next = ['semis', [[q[0], q[3]], [q[1], q[2]]].map(([h, a], i) => fixture(t, 'semis', null, 1, i + 1, h, a))];
   } else if (cur === 'semis') {
     const [x, y] = fixturesOf(t, 'semis').map(winnerOf);
-    next = ['final', [fixture(t, 'final', null, 1, 1, x, y)]];
+    next = ['final', allocateCupGrounds(t, 'final', [fixture(t, 'final', null, 1, 1, x, y)])];
   }
   if (!next || !order.includes(next[0])) return false;
   t.fixtures.push(...next[1]);
@@ -303,12 +339,12 @@ export function userStatus(t) {
 // ---------------------------------------------------------------- saving
 /** The save form: setup, seed and the user's results only. */
 export function toSaved(t) {
-  return { v: 1, id: t.id, kind: t.kind, league: t.league, user: t.user, overs: t.overs, seed: t.seed, userResults: t.userResults.map((u) => ({ id: u.id, result: u.result })) };
+  return { v: 1, id: t.id, kind: t.kind, league: t.league, host: t.host, user: t.user, overs: t.overs, seed: t.seed, userResults: t.userResults.map((u) => ({ id: u.id, result: u.result })) };
 }
 /** A clean tournament rebuilt from saved form, or null if `raw` is not one. Results that no longer fit are dropped from the first bad one on. */
 export function normalizeTournament(raw) {
   if (!raw || typeof raw !== 'object' || !['cup', 'league'].includes(raw.kind) || !Number.isFinite(raw.seed)) return null;
-  let t = newTournament({ kind: raw.kind, league: str(raw.league) || 'intl', user: raw.user, overs: raw.overs, seed: raw.seed, id: str(raw.id) || String(raw.seed) });
+  let t = newTournament({ kind: raw.kind, league: str(raw.league) || 'intl', host: str(raw.host) || DEFAULT_HOST, user: raw.user, overs: raw.overs, seed: raw.seed, id: str(raw.id) || String(raw.seed) });
   if (!t) return null;
   for (const u of Array.isArray(raw.userResults) ? raw.userResults : []) {
     if (!u || typeof u.id !== 'string') break;

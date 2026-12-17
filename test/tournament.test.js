@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cupField, cupLeftOut, drawGroups, roundRobin, newTournament, settle, simToEnd, userFixture, recordUser, tablesFor, table, currentStage,
-  fixturesOf, userStatus, toSaved, normalizeTournament, loadTournament, saveTournament, TOURNAMENT_KEY, homeOf, resolveFixture, cleanResult, isUserFixture,
+  fixturesOf, userStatus, CUP_HOSTS, sideAtGround, toSaved, normalizeTournament, loadTournament, saveTournament, TOURNAMENT_KEY, homeOf, resolveFixture, cleanResult, isUserFixture,
 } from '../src/modes/tournament.js';
 import { TEAMS, teamsOf, teamById } from '../src/players/teams.js';
 import { VENUES } from '../src/stadium/venues.js';
 
-const cup = (user = 'IND', seed = 7, overs = 20) => newTournament({ kind: 'cup', user, seed, overs });
+const cup = (user = 'IND', seed = 7, overs = 20, host = 'India') => newTournament({ kind: 'cup', host, user, seed, overs });
 const ipl = (user = 'MUM', seed = 7) => newTournament({ kind: 'league', league: 'ipl', user, seed });
 // the user "wins" every match
 const winAll = (t) => { for (let i = 0; i < 40 && !t.done; i++) { const f = userFixture(t); if (!f) break; t = recordUser(t, f.id, { first: f.home, winner: t.user, runs: { [f.home]: 150, [f.away]: 150 }, wkts: {}, overs: { [f.home]: 20, [f.away]: 18 } }); } return t; };
@@ -122,7 +122,36 @@ test('every fixture has a real ground, and a side with a home ground plays there
   for (const t of TEAMS) assert.ok(ids.has(homeOf(t.id)), t.id);
   const t = simToEnd(cup());
   for (const f of t.fixtures) assert.ok(ids.has(f.venue), f.id);
-  for (const f of fixturesOf(t, 'groups')) assert.equal(f.venue, homeOf(f.home) || homeOf(f.away));
+  const l = simToEnd(ipl());
+  for (const f of fixturesOf(l, 'league')) assert.equal(f.venue, homeOf(f.home));
+});
+
+test('a cup is held in its host country: every match on one of its grounds, spread evenly, the biggest for the knockouts', () => {
+  assert.deepEqual(CUP_HOSTS, ['Australia', 'Bangladesh', 'England', 'India', 'New Zealand', 'Pakistan', 'South Africa', 'USA', 'West Indies']);
+  for (const host of CUP_HOSTS) {
+    const t = simToEnd(newTournament({ kind: 'cup', host, user: 'IND', seed: 4 }));
+    const inHost = (id) => { const c = VENUES.find((v) => v.id === id).country; return host === 'West Indies' ? !['India'].includes(c) && VENUES.find((v) => v.id === id).geo[1] < -55 : c === host; };
+    for (const f of t.fixtures) assert.ok(inHost(f.venue), `${host} ${f.id} ${f.venue}`);
+    const count = {}; for (const f of fixturesOf(t, 'groups')) count[f.venue] = (count[f.venue] || 0) + 1;
+    const n = Object.keys(count).length, vals = Object.values(count);
+    assert.ok(n >= 3, host); assert.ok(Math.max(...vals) - Math.min(...vals) <= Math.ceil(24 / n), `${host} spread ${vals}`);
+  }
+  const t = simToEnd(newTournament({ kind: 'cup', host: 'India', user: 'IND', seed: 4 }));
+  const size = (id) => VENUES.find((v) => v.id === id).stadium.capacity;
+  const rank = { huge: 0, large: 1, medium: 2, small: 3 };
+  const best = Math.min(...VENUES.filter((v) => v.country === 'India').map((v) => rank[v.stadium.capacity]));
+  assert.equal(rank[size(fixturesOf(t, 'final')[0].venue)], best);
+  assert.equal(new Set(fixturesOf(t, 'groups').map((f) => f.venue)).size > 3, true);
+  assert.equal(newTournament({ kind: 'cup', host: 'Zimbabwe', user: 'IND', seed: 1 }), null);
+  assert.equal(newTournament({ kind: 'cup', host: 'Nowhere', user: 'IND', seed: 1 }), null);
+});
+
+test('the host side gets a small edge at home, and the crowd side at a ground is the host country team', () => {
+  assert.equal(sideAtGround('mumbai'), 'IND'); assert.equal(sideAtGround('barbados'), 'WIN'); assert.equal(sideAtGround('nowhere'), null);
+  const f = { home: 'IND', away: 'PAK', venue: 'mumbai' };
+  const strength = { IND: 0.7, PAK: 0.7 };
+  let ind = 0; for (let i = 1; i <= 600; i++) { const r = resolveFixture(f, { strength, rng: (() => { let s = i * 7727; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); })() }); if (r.winner === 'IND') ind++; }
+  assert.ok(ind > 300, `home side won ${ind}/600`);
 });
 
 test('the resolver is deterministic, gives a winner in a knockout, and favours the stronger side', () => {
@@ -190,7 +219,7 @@ test('saving keeps only the setup and the user results; loading rebuilds the sam
   let t = cup('AUS', 12, 10);
   for (let i = 0; i < 4; i++) { const f = userFixture(t); t = recordUser(t, f.id, { first: f.home, winner: i % 2 ? f.away : f.home, runs: { [f.home]: 120, [f.away]: 100 }, wkts: {}, overs: { [f.home]: 10, [f.away]: 10 } }); }
   const saved = toSaved(t);
-  assert.deepEqual(Object.keys(saved).sort(), ['id', 'kind', 'league', 'overs', 'seed', 'user', 'userResults', 'v']);
+  assert.deepEqual(Object.keys(saved).sort(), ['host', 'id', 'kind', 'league', 'overs', 'seed', 'user', 'userResults', 'v']);
   assert.ok(JSON.stringify(saved).length < 4000);
   assert.deepEqual(normalizeTournament(JSON.parse(JSON.stringify(saved))), t);
   const store = new Map(); const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
