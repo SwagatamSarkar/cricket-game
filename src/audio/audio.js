@@ -146,16 +146,17 @@ export class SoundFX {
     };
     this.ambience = this.ambience ?? 1;
     this.crowdGain = ctx.createGain();
-    this.crowdGain.gain.value = 0.03 * this.ambience;
-    const murmur = mk([['highpass', 90, 0.7], ['lowpass', 1400, 0.7], ['lowpass', 1400, 0.7]], 1.0);
-    const hush = mk([['lowpass', 320, 0.7]], 0.8);
+    this.crowdGain.gain.value = 0.022 * this.ambience; // v9.2: quieter floor (was 0.03)
+    // v9.2: darker and smoother (Sego: the bed sounded like static). Nothing above about 650 Hz, a soft low rumble carries it.
+    const murmur = mk([['highpass', 70, 0.5], ['lowpass', 650, 0.5], ['lowpass', 650, 0.5]], 0.6);
+    const hush = mk([['lowpass', 260, 0.5]], 1.0);
     murmur.connect(this.crowdGain);
     hush.connect(this.crowdGain);
     this.crowdGain.connect(this.master);
     const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.11;
+    lfo.frequency.value = 0.07; // a slow swell
     const lg = ctx.createGain();
-    lg.gain.value = 0.006 * this.ambience;
+    lg.gain.value = 0.008 * this.ambience;
     lfo.connect(lg).connect(this.crowdGain.gain);
     lfo.start();
   }
@@ -178,7 +179,7 @@ export class SoundFX {
     if (!this.ctx) return;
     const e = Math.min(1, Math.max(0, x));
     const amb = this.ambience ?? 1;
-    this.crowdGain.gain.setTargetAtTime((0.03 + 0.12 * e) * (0.2 + 0.8 * amb), this.ctx.currentTime, 0.25);
+    this.crowdGain.gain.setTargetAtTime((0.022 + 0.12 * e) * (0.2 + 0.8 * amb), this.ctx.currentTime, 0.25);
   }
 
   _t(delay = 0) { return this.ctx.currentTime + delay; }
