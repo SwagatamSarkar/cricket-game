@@ -57,9 +57,11 @@ export function updateCrowd(dt) {
 }
 // Apply a tier live (Settings, ?quality=, or the auto step-down). Antialiasing is not changed here.
 export function applyTier(t) {
+  const before = S.tier;
   S.tier = normalizeTier(t);
+  if (before && before !== S.tier && S.tierChanges) S.tierChanges.push(`${before} to ${S.tier}`);
   const q = QUALITY[S.tier];
-  S.renderer.setPixelRatio(pixelRatioFor(S.tier, window.devicePixelRatio));
+  S.renderer.setPixelRatio(pixelRatioFor(S.tier, window.devicePixelRatio, gpuInfo.mobile));
   S.renderer.setSize(window.innerWidth, window.innerHeight);
   post.setSize(window.innerWidth, window.innerHeight);
   post.setOn(!flatLook && q.post !== false);

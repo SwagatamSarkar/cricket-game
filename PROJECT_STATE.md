@@ -1,7 +1,7 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.33.0 (see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
-**Last updated:** 2026-12-16. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
+**Current version:** v8.33.0 shipped; v8.34.0 "playtest-ready" is in progress on `feature/playtest-ready` (not yet bumped; see `CHANGELOG.md`). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Last updated:** 2026-12-17. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
 
@@ -45,7 +45,9 @@
 | `src/bowling/bowlstyle.js` | **v7.12, pure.** Bowling actions from the name (`actionFor`), `roundTheWicket`, `reactionFor`. |
 | `src/players/reactions.js` | **v8.0.3, pure, visual only.** Who reacts how after a dismissal: `batterMood`, `walkStyle`, `fielderWicketMode`, `bowlerWicketStyle`, `groanCrew`. |
 | `src/core/states.js` | **v8.12, pure.** The allowed state changes (`TRANSITIONS`, `canChange`), including which side is bowling; code changes `S.state` only through `setState` (`src/game/flow/session.js`). |
-| `src/core/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). `tools/replay-report.cjs` plays one back. |
+| `src/core/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). **v8.34:** `deviceLines` adds frame time (average and p99), quality tier and whether it changed, pixel ratio, screen and window size, touch and gamepad; the user agent was already there. Old reports still read. `tools/replay-report.cjs` plays one back. |
+| `src/core/esc.js`, `src/core/layout.js`, `src/game/view/layout.js` | **v8.34.** `esc` is the one HTML escape (all five characters; every page-writing file uses it). `layout.js` (pure): `rotateNeeded` (touch, upright, in play), `touchOnly`. The view file reads the window and pointer, shows the rotate card, and `tick` waits while it shows. |
+| `src/match/boundaryrate.js` | **v8.34, pure.** Sego's boundary rate: `countBall` (legal balls he batted in real matches, leaving out sims, nets, challenges and replays), `boundaryRate`, `rateText`. The record keeps `faced` and `bounds`; the home record panel shows the rate. |
 | `src/render/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
 | `src/batting/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
 | `src/batting/shots.js` | `classifyShot` (drive/cover/flick/cut/pull/sweep/lofted/slog/defence; v8.23: glance, squareDrive, punch, scoop, late cut from timing 0.22; `legacy` restores the old choices). Pure. |
@@ -88,7 +90,7 @@
 | `src/game/hud/introfill.js` | **v8.31.** `fillIntroCards`: writes the intro's title, weather, openers, line-ups and venue card. |
 | `src/menu/ui.js` | Team-select menu (teams, opponent, overs, difficulty, time, record panel), localStorage config, the challenge list |
 | `src/core/rng.js`, `src/core/eventlog.js` | v7.0, pure. The one seeded `rand` for everything that decides a match; the event log that replays read. |
-| `src/render/quality.js`, `src/render/perf.js`, `src/render/framepace.js` | Pure. Graphics tiers and the automatic pick; frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
+| `src/render/quality.js`, `src/render/perf.js`, `src/render/framepace.js` | Pure. Graphics tiers and the automatic pick (v8.34: phones, tablets and Xbox start Low; a phone's Low renders up to 1.5 pixel ratio); frame-time and latency numbers for the `L` overlay; snaps frame time to the fixed step. |
 | `src/stadium/venues.js`, `src/weather/weather.js` | Pure registries: the 80 grounds and the weather types. |
 | `src/stadium/stadiumshape.js`, `src/stadium/groundprofile.js`, `src/stadium/grounddress.js` | Venue entry to stadium numbers (pure); the upgraded-ground `PROFILES` (pure; London and Kolkata) and their meshes. **Derived profiles (v8.15, varied in v8.27):** `derivedProfile` gives 40 roofed medium, large and huge grounds a two-tier bowl; stands (medium 6 to 8, large 8 to 10, huge 11 to 12), gap width, tier split, overhang, concourse height, ring offset and roof ribs come from a hash of the venue id inside the ranges in `DERIVED_RANGES`; trim, wall, step and sight-frame colours are tinted from the venue's bowl, roof (`roofTint`) and accent colours; a pavilion (brick tinted from the bowl, `sigColor`) at manchester, centurion, nottingham, cardiff, glasgow and portofspain, a clock tower at birmingham. The 10 `low`-bowl medium grounds (5 rows) keep the single ring. `tools/groundprof.cjs` measures draw calls and triangles per ground  |
 | `src/scenery/skyline.js`, `src/scenery/backdrop.js` | City skyline plan (pure) and its meshes. A landmark id needs an entry in both. |
@@ -122,11 +124,11 @@ v5 design decisions:
 - **Record** is one JSON object under `cricket-record-v5` (played/won/lost/tied, streak, best score per match length, results by difficulty, last 10 matches). `normalizeRecord` accepts corrupt storage; pre-v5 `cricket-best-N` keys seed a fresh record only.
 
 ## Known gaps
-- Hard AI boundary share about 23 to 26% against the old 15 to 20% target (measured 2026-12-12, two seeds); due in item 20.
+- Hard AI boundary share about 23 to 26% (measured 2026-12-12, two seeds), to be compared with Sego's own rate (v8.34 records it) in item 20.
 - The chasing AI does not visibly slog at the end.
 - Balance, feel and most looks are only approved by Sego's hand-play; bots cannot do it. Audio mix is untuned.
 - Frame rate: one short M2 reading (Kolkata, Standard, 60 fps).
-- Awards and player stats do not exist for tournaments; a tied knockout you play is given a winner from the tournament seed unless the match plays its own super over. Keyboard only until touch controls (item 19). Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
+- Awards and player stats do not exist for tournaments; a tied knockout you play is given a winner from the tournament seed unless the match plays its own super over. Keyboard only until the Casual touch controls (item 19; the title says so on a touch-only device). Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
 - New batters pop in (no walk-on). Partnership length is not modelled.
 - The Cricsheet data licence was not verified: do not ship real-player data without checking.
 
@@ -140,7 +142,7 @@ v5 design decisions:
 | v10 | Modes and input | Partly in "Next items" |
 | v11 to v13 | Touch, iOS web app, native iOS | Minimal touch pulled forward (item 19); the rest later |
 
-**Balance targets Sego approved:** boundaries at Sego's own rate per legal ball, for both sides (Medium feels about right to him; 2026-12-14, replaces 15 to 20%; not yet recorded, item 3); bowling second is not a guaranteed win, but good bowling must visibly change momentum.
+**Balance targets Sego approved:** boundaries at Sego's own rate per legal ball, for both sides (Medium feels about right to him; 2026-12-14, replaces 15 to 20%; v8.34 records it on the home record panel: read it after he has played about 120 balls, item 3); bowling second is not a guaranteed win, but good bowling must visibly change momentum.
 
 #### Where the plan comes from
 The order below was built from several outside reviews on 2026-12-12 and confirmed by Sego. Every suggestion, what was checked in the code, and where each one went: `docs/reviews/2026-12-12-outside-reviews.md`. Read the matching part when you start an item.
@@ -152,10 +154,19 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 3. Give each two-file variable one owner and a function for the other.
 4. Core match state (`state`, `match`, `cfg`) and the import cycles between files: only when a feature needs it.
 
-#### Next items (approved by Sego, 2026-12-14)
-**iOS scope (Sego, 2026-12-15):** playable in iPhone Safari (item 19) is enough for now; the Home Screen web app (v12) and native app (v13) are not wanted yet.
+#### Next items (reordered by Sego, 2026-12-17)
+**iOS scope (Sego, 2026-12-15):** playable in iPhone Safari is enough for now; the Home Screen web app (v12) and native app (v13) are not wanted yet.
 
-Focus: first a game Sego enjoys, then sharing it with friends and family (who play on phones too) for feedback. Within each stage the order is cheapest first, except where one item needs another, and touch controls, which Sego pulled forward to follow item 17. Cost is in working sessions (estimates). Ask scope questions before each item.
+**Why this order:** the goal is friends and family, mostly on phones, then laptops; Xbox later. Their feedback is the scarcest input, so the game is made ready to hand out first, and touch comes before anything that only Sego's own play needs.
+
+1. **v8.34 "playtest-ready" (this release; sim-neutral, all 15 fingerprints identical):** richer bug report, phone and Xbox start tier, one `esc()`, phone basics (viewport, gestures, safe areas, rotate card, short-screen layout, one Nets card on the home screen), Sego's boundary rate (item 3), and `docs/PLAYTEST.md` (item 24).
+2. **v8.35 touch design spike:** a short design doc and a layout at 844x390 and 390x844; no sim changes. The only phone mode for the rollout is **Casual**: tap to swing, swipe direction to aim, the game picks the shot from the ball and the swipe, timing still sets quality; phone bowling is simplified (tap line and length, one pace choice, one release tap). Full controls on phones come later.
+3. **v8.36 Casual touch controls (item 19):** match, bowling, menus, toss, tournaments and nets playable on a phone. Every touch input is logged, so replays and bug reports match.
+4. **Share links (item 27),** validated against the registries, so a friend opens one link on a phone. (Daily seed, item 26, rides with it.)
+5. **A playtest wave,** on phones first, then laptops.
+6. **Gamepad and controller-navigable menus (Xbox),** then the "broadcast" release, decided by the feedback.
+
+**Later (parked, not scheduled):** High quality tier (item 22), Career (item 23), signature buildings (item 16), richer crowd audio (item 11), more scenery.
 
 **Stage 1: enjoyable for Sego, then playable on phones**
 
@@ -163,36 +174,36 @@ Focus: first a game Sego enjoys, then sharing it with friends and family (who pl
 |---|---|---|---|---|
 | 1 | Hand-play catch-up (Sego's time, plus small fixes) | 0.25 | | Series, save code, byes, challenges, overthrow, franchise leagues, newer grounds, commentary ticker and crowd audio each marked fine or noted |
 | 2 | Bowling check: fix `tools/balance.cjs`, then vary release apart from line and length. Its "tight" plan sends meter position 0.0, which grades as a poor release (the sweet spot is 0.72) | 0.25 | | Two seeds show what each contributes; Sego decides whether to retune |
-| 3 | Record Sego's boundary rate | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
+| 3 | Record Sego's boundary rate (**built v8.34**; read the number after about 120 balls) | 0.25 | | His boundaries per legal ball are saved, leaving out simmed balls; it replaces the 15 to 20% target |
 | 4 | Volume slider (**built** after v8.29, hand-play owed) | 0.25 | | Level is saved; mute still works |
 | 6 | Profile all the grounds (**done for the first 72**: `docs/venue-profile-v8.29.md`, `tools/groundprof.cjs`; the eight v8.33 grounds are not profiled yet) | 0.25 | | Draw calls and triangles listed for each |
 | 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
 | 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
 | 9 | Ball tracking after bowled and lbw | 0.5 | | Path ends where the ball did; fingerprints unchanged |
 | 10 | More replay angles | 0.5 | | Fingerprints unchanged |
-| 11 | Richer crowd audio | 0.75 | 1 | Sego prefers it |
+| 11 | Richer crowd audio (**later**) | 0.75 | | Sego prefers it |
 | 12 | Nets drills with targets | 0.75 | | Pass or fail is saved |
 | 13 | Dress the 40 single-ring grounds (to be revised if Sego sends stadium prompts) | 1 | 6 | Each looks distinct; frame rate holds on the M2 |
-| 14 | A bowler that learns you (**built v8.26**, hand-play owed) | 1.25 | 5 | Repeating one scoring shot gets harder; replays match |
+| 14 | A bowler that learns you (**built v8.26**, hand-play owed) | 1.25 | | Repeating one scoring shot gets harder; replays match |
 | 15 | Highlights reel | 1.25 | 10 | Plays the key balls after a match |
-| 16 | Signature buildings for about 10 grounds | 1.25 | 13 | Sego recognises them |
+| 16 | Signature buildings for about 10 grounds (**later**) | 1.25 | 13 | Sego recognises them |
 | 17 | Player movement and animation | 1.5 | | Sego prefers it at Broadcast size |
-| 19 | Touch controls for phones (the minimal part of v11) | 1.75 | 18 | A full match on a real phone in landscape; HUD and menus fit at 844 by 390 |
+| 19 | Casual touch controls for phones (v8.35 design spike, then v8.36; the minimal part of v11) | 1.75 | | A full match, bowling, menus, toss, tournaments and nets on a real phone in landscape; every touch input logged; HUD and menus fit at 844 by 390 |
 | 20 | Hard balance | 2 | 2, 3, 14 | Better timing and bowling clearly pay |
 | 21 | Tournament (championship mode, below) (**built v8.33**: World Cup and all six franchise leagues, standings, saved; awards, player stats and a World Cup Qualifier are not built) | 2 | | A season finishes and is saved |
-| 22 | High quality tier | 3 | | Looks different from Standard and holds 60 fps |
-| 23 | Career with unlocks | 3 | 21 | Progress survives a reload |
+| 22 | High quality tier (**later**) | 3 | | Looks different from Standard and holds 60 fps |
+| 23 | Career with unlocks (**later**) | 3 | 21 | Progress survives a reload |
 
 **Stage 2: share with friends and family**
 
 | # | Item | Cost | Needs | Done when |
 |---|---|---|---|---|
-| 24 | A short "how to play and send feedback" note | 0.25 | | A friend can play and send a note without help |
+| 24 | A short "how to play and send feedback" note (**built v8.34**: `docs/PLAYTEST.md`) | 0.25 | | A friend can play and send a note without help |
 | 25 | Colour-blind cues | 0.5 | | Charts and release meter readable without colour |
 | 26 | Daily seed | 0.5 | | Same date and version give the same setup |
 | 27 | Share links | 0.5 | 26 | A link opens the same teams, ground and seed |
 
-**When wanted:** gamepad (1, after 18); key remapping (0.75, after 18; the help panel shows the chosen keys); bottom score strip (0.75; reopens "keep the current HUD"); online play (6 or more; needs a server).
+**When wanted:** gamepad and controller-navigable menus for Xbox (1, after item 19's input layer; step 6 above); key remapping (0.75, after item 19; the help panel shows the chosen keys); bottom score strip (0.75; reopens "keep the current HUD"); online play (6 or more; needs a server).
 
 **Dropped or merged:** pause on phones (done: the game pauses when the tab is hidden); crash reporting (the bug report covers it, and sending automatically would break "nothing is sent"); recorded commentary (no third-party file ships, and it needs recordings and licences); Quaternius models (Sego, 2026-12-14: found they added little).
 

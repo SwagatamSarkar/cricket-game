@@ -2,13 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Prime Time Cricket</title>
   <style>
     :root { --glass: rgba(8, 20, 14, 0.74); --line: rgba(255,255,255,0.14); --accent: #7be0a0; }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d12; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; }
-    canvas { display: block; }
-    #hud { position: fixed; inset: 0; pointer-events: none; }
+    :root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1d12; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    canvas { display: block; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    /* touch-action is the intersection down the tree, so #hud cannot be "none" and still let the menu, result card and nets panel scroll. The HUD
+       is pointer-events: none except its panels, so touches on the pitch reach the canvas (touch-action: none); the panels pan vertically. */
+    #hud { position: fixed; inset: 0; pointer-events: none; touch-action: manipulation; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+    #menu, #result, #rcard, #nets, #tossCard, #pause, #help .hbox, #tut { touch-action: pan-y; overscroll-behavior: contain; }
+    /* v8.34: the Nets card on the home screen opens this choice of batting or bowling nets */
+    #netspick { position: fixed; inset: 0; z-index: 120; display: none; align-items: center; justify-content: center; padding: var(--sat) var(--sar) var(--sab) var(--sal); box-sizing: border-box; background: rgba(4,8,16,0.72); backdrop-filter: blur(6px); touch-action: manipulation; }
+    #netspick.open { display: flex; }
+    #netspick .np-box { width: min(560px, 94vw); max-height: 96vh; overflow: auto; box-sizing: border-box; padding: 20px 22px 16px; border-radius: 16px; background: #0f1724; border: 1px solid var(--line); border-top: 5px solid var(--accent); box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+    #netspick h3 { margin: 0 0 4px; font: 800 22px system-ui, sans-serif; }
+    #netspick p { margin: 0 0 14px; font-size: 13px; opacity: 0.7; }
+    #netspick .np-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    #netspick .np-btn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px 16px 14px; min-height: 44px; text-align: left; color: #fff; font: inherit; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); cursor: pointer; }
+    #netspick .np-btn:hover, #netspick .np-btn:focus-visible { border-color: var(--accent); background: linear-gradient(160deg, rgba(123,224,160,0.2), rgba(255,255,255,0.04)); outline: none; }
+    #netspick .np-btn .mi svg { width: 34px; height: 34px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    #netspick .np-btn b { font-size: 18px; } #netspick .np-btn small { font-size: 12.5px; opacity: 0.7; line-height: 1.35; }
+    #netspick .np-btn kbd { position: absolute; top: 12px; right: 12px; }
+    #netspick .np-x { margin: 12px 0 0 auto; display: block; padding: 8px 14px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+    @media (max-width: 480px) { #netspick .np-row { grid-template-columns: 1fr; } }
+    @media (max-height: 480px) { #netspick .np-box { padding: 12px 16px 10px; } #netspick p { margin-bottom: 8px; } #netspick .np-btn { padding: 10px 12px; } }
+    /* v8.34 phone basics: portrait play is blocked by a card (menus still work); the title says touch controls are not built yet */
+    #rotate { position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: rgba(8,18,14,0.96); color: #fff; font: 16px/1.5 system-ui, sans-serif; touch-action: none; }
+    body.rotate-needed #rotate { display: flex; }
+    #rotate b { font-size: 24px; } #rotate span { max-width: 360px; opacity: 0.85; }
+    #rotate .rot-ico { width: 64px; height: 40px; border: 4px solid #7be0a0; border-radius: 8px; animation: rotTurn 2.4s ease-in-out infinite; }
+    @keyframes rotTurn { 0%, 25% { transform: rotate(90deg); } 60%, 100% { transform: rotate(0deg); } }
     .panel { position: absolute; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; backdrop-filter: blur(4px); }
     body.in-menu #score, body.in-menu #controls, body.in-menu #timing, body.in-menu #banner,
     body.in-menu #cards, body.in-menu #lower, body.in-menu #bowlpanel, body.in-menu #bowlcard { display: none; }
@@ -16,7 +42,7 @@
     body.cinematic #cards, body.cinematic #lower, body.cinematic #delivery, body.cinematic #bowlcard, body.cinematic #hintkey, body.cinematic #bowlpanel { display: none; }
 
     /* scoreboard */
-    #score { top: 16px; left: 16px; min-width: 268px; padding: 0; overflow: hidden; border-radius: 14px; }
+    #score { top: calc(16px + var(--sat)); left: calc(16px + var(--sal)); min-width: 268px; padding: 0; overflow: hidden; border-radius: 14px; }
     #score::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--team, var(--accent)); }
     #scoreTop { display: flex; align-items: center; gap: 12px; padding: 10px 16px 4px 20px; }
     #flag { width: 46px; height: 31px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35); object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
@@ -36,8 +62,8 @@
     #over span.s { background: #d4a017; color: #111; }
 
     /* batter and bowler cards */
-    #cards { position: absolute; left: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
-    #bowlcard { position: absolute; right: 16px; bottom: 16px; text-align: right; }
+    #cards { position: absolute; left: calc(16px + var(--sal)); bottom: calc(16px + var(--sab)); display: flex; flex-direction: column; gap: 6px; }
+    #bowlcard { position: absolute; right: calc(16px + var(--sar)); bottom: calc(16px + var(--sab)); text-align: right; }
     .pcard { position: relative; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 7px 14px 7px 16px; min-width: 250px; backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: space-between; gap: 18px; font-size: 14px; overflow: hidden; }
     .pcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: rgba(255,255,255,0.18); }
     .pcard.on::before { background: #ffe27a; }
@@ -49,17 +75,17 @@
     #bowlcard .pcard { justify-content: flex-end; }
     #bowlcard .pcard::before { left: auto; right: 0; background: #ff9f6b; }
 
-    #topright { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+    #topright { position: absolute; top: calc(16px + var(--sat)); right: calc(16px + var(--sar)); display: flex; gap: 8px; align-items: center; pointer-events: auto; }
     .pill { background: var(--glass); border: 1px solid var(--line); color: #fff; border-radius: 999px; padding: 7px 13px; font: 600 13px system-ui, sans-serif; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
     .pill:hover { border-color: var(--accent); transform: translateY(-1px); }
     #ver { opacity: 0.7; font-size: 12px; padding: 7px 4px; pointer-events: none; }
 
-    #controls { bottom: 16px; left: 50%; transform: translateX(-50%); font-size: 13px; opacity: 0.92; text-align: center; line-height: 1.6; transition: opacity 0.5s, transform 0.5s; }
+    #controls { bottom: calc(16px + var(--sab)); left: 50%; transform: translateX(-50%); font-size: 13px; opacity: 0.92; text-align: center; line-height: 1.6; transition: opacity 0.5s, transform 0.5s; }
     #controls.min { opacity: 0; transform: translateX(-50%) translateY(30px); pointer-events: none; }
     #hintkey { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font-size: 12px; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
     #controls.min ~ #hintkey { opacity: 0.55; }
 
-    #hintkey { cursor: pointer; pointer-events: auto; opacity: 0.55; bottom: 14px; z-index: 5; }
+    #hintkey { cursor: pointer; pointer-events: auto; opacity: 0.55; bottom: calc(14px + var(--sab)); z-index: 5; }
     body.in-menu #hintkey, body.cinematic #hintkey, body.aiming #hintkey { display: none; }
     #tut { position: fixed; inset: 0; z-index: 62; display: none; align-items: center; justify-content: center; background: rgba(5,10,20,0.6); backdrop-filter: blur(3px); }
     #tut.open { display: flex; pointer-events: auto; }
@@ -149,7 +175,7 @@
     #cue.show { opacity: 0.95; }
     #stance { position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font: 700 13px system-ui, sans-serif; letter-spacing: 1px; text-transform: uppercase; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
     #stance.show { opacity: 0.9; }
-    #simbar { position: absolute; right: 16px; top: 58px; display: none; gap: 6px; z-index: 6; }
+    #simbar { position: absolute; right: calc(16px + var(--sar)); top: calc(58px + var(--sat)); display: none; gap: 6px; z-index: 6; }
     #simbar.show { display: flex; }
     #simbar button[hidden] { display: none; }
     #simbar button { padding: 6px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); color: inherit; font: 700 12px system-ui, sans-serif; cursor: pointer; pointer-events: auto; text-align: right; }
@@ -183,7 +209,7 @@
     body.in-menu #cue, body.cinematic #cue, body.user-bowling #cue { display: none; }
     #timing small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; opacity: 0.85; text-align: center; }
     #timing.show { opacity: 1; transform: translateX(-50%); }
-    #nets { display: none; position: absolute; top: 64px; right: 16px; width: 236px; box-sizing: border-box; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; pointer-events: auto; backdrop-filter: blur(4px); font: 13px system-ui, sans-serif; }
+    #nets { display: none; position: absolute; top: calc(64px + var(--sat)); right: calc(16px + var(--sar)); width: 236px; box-sizing: border-box; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; pointer-events: auto; backdrop-filter: blur(4px); font: 13px system-ui, sans-serif; }
     body.practice #nets { display: block; }
     body.in-menu #nets, body.cinematic #nets { display: none; }
     .nt-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 15px; }
@@ -316,7 +342,7 @@
     #chase { padding: 0 16px 6px 20px; font-size: 13px; font-weight: 700; color: #ffd23f; font-variant-numeric: tabular-nums; }
     body.user-bowling #controls .bat-hints, body:not(.user-bowling) #controls .bowl-hints { display: none; }
     body.aiming #controls, body.aiming #hintkey, body.aiming #delivery { display: none; }
-    #bowlpanel { display: none; position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(560px, 94vw); box-sizing: border-box; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px 14px; pointer-events: auto; backdrop-filter: blur(4px); }
+    #bowlpanel { display: none; position: absolute; bottom: calc(16px + var(--sab)); left: 50%; transform: translateX(-50%); width: min(560px, 94vw); box-sizing: border-box; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px 14px; pointer-events: auto; backdrop-filter: blur(4px); }
     body.aiming #bowlpanel { display: block; }
     /* v8.7.1: the aim panel runs along the bottom, so the batter and bowler tiles it used to sit on top of fade out while aiming */
     body.aiming #cards, body.aiming #bowlcard { opacity: 0; transition: opacity 0.15s; }
@@ -328,7 +354,7 @@
     #bowlpanel .seg button { padding: 9px 14px; min-width: 62px; }
     #bowlpanel .btn { width: 100%; margin-top: 8px; }
     /* v7.8: a slim strip along the bottom instead of a tall card, so the pitch and bowler stay in view */
-    #bowlpanel { width: min(1180px, 99vw); bottom: 4px; padding: 6px 10px 8px; border-radius: 12px; background: rgba(12, 20, 34, 0.62); }
+    #bowlpanel { width: min(1180px, calc(99vw - var(--sal) - var(--sar))); bottom: calc(4px + var(--sab)); padding: 6px 10px 8px; border-radius: 12px; background: rgba(12, 20, 34, 0.62); }
     #bowlpanel .bp-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     #bowlpanel .bp-head { margin: 0; font-size: 13px; gap: 6px; flex: none; }
     #bowlpanel .bp-head small, #bowlpanel .bp-head span { font-size: 11px; }
@@ -361,7 +387,7 @@
     body.free-hit:not(.in-menu):not(.cinematic) #freehit { display: block; }
     .rinn.super .sc { font-size: 22px; }
 
-    #toss { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(4,12,9,0.55), rgba(4,12,9,0.85)); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.4s, visibility 0.4s; }
+    #toss { position: absolute; inset: 0; padding: var(--sat) var(--sar) var(--sab) var(--sal); box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(4,12,9,0.55), rgba(4,12,9,0.85)); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.4s, visibility 0.4s; }
     #toss.show { opacity: 1; visibility: visible; pointer-events: auto; }
     #tossCard { width: min(520px, 94vw); box-sizing: border-box; padding: 22px 28px 24px; text-align: center; background: rgba(10, 26, 18, 0.95); border: 1px solid var(--line); border-radius: 18px; border-top: 6px solid var(--accent); }
     .t-kick { font-size: 12px; letter-spacing: 5px; opacity: 0.6; font-weight: 800; }
@@ -381,7 +407,7 @@
     #tossMsg { min-height: 46px; font-size: 17px; margin: 8px 0 14px; }
     #tossBtns { display: flex; gap: 10px; justify-content: center; min-height: 44px; }
 
-    #result { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5, 14, 9, 0.6); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; }
+    #result { position: absolute; inset: 0; padding: var(--sat) var(--sar) var(--sab) var(--sal); box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: rgba(5, 14, 9, 0.6); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0.5s; }
     #result.show { opacity: 1; visibility: visible; pointer-events: auto; }
     #rcard { width: min(820px, 94vw); max-height: 92vh; overflow: auto; box-sizing: border-box; padding: 22px 28px 20px; background: rgba(10, 26, 18, 0.96); border: 1px solid var(--line); border-radius: 18px; border-top: 6px solid var(--accent); transform: translateY(30px) scale(0.97); transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
     #result.show #rcard { transform: none; }
@@ -425,7 +451,7 @@
     .recent .rc span { flex: 1; opacity: 0.9; } .recent .rc b { opacity: 0.75; font-variant-numeric: tabular-nums; }
 
     /* team select */
-    #menu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; background: radial-gradient(ellipse at center, rgba(4,12,9,0.78), rgba(4,12,9,0.9)); overflow: auto; }
+    #menu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; background: radial-gradient(ellipse at center, rgba(4,12,9,0.78), rgba(4,12,9,0.9)); overflow: auto; padding: var(--sat) var(--sar) var(--sab) var(--sal); box-sizing: border-box; -webkit-overflow-scrolling: touch; }
     #menu.show { opacity: 1; visibility: visible; pointer-events: auto; }
     #menu .mwrap { transform: translateY(18px) scale(0.98); transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
     #menu.show .mwrap { transform: none; }
@@ -500,6 +526,8 @@
     .sp-load { margin-top: 34px; width: min(320px, 60vw); display: flex; flex-direction: column; align-items: center; gap: 10px; }
     .sp-bar { width: 100%; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14); overflow: hidden; }
     .sp-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.25s ease-out; }
+    .sp-touch { display: none; font-size: 13px; padding: 6px 14px; max-width: calc(100% - 40px); box-sizing: border-box; border-radius: 16px; border: 1px solid rgba(255,226,122,0.4); background: rgba(255,226,122,0.1); color: #ffe27a; }
+    body.touch-only .sp-touch { display: block; }
     .sp-prompt { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.7; }
     #menu.sp-ready .sp-prompt { opacity: 1; animation: spPulse 1.4s ease-in-out infinite; }
     @keyframes spPulse { 50% { opacity: 0.35; } }
@@ -705,10 +733,41 @@
     #help table.shots td { padding: 3px 6px 3px 0; border-top: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
     #help table.shots td:first-child { font-weight: 700; white-space: nowrap; color: #ffe27a; }
     #help .tip { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,226,122,0.1); border: 1px solid rgba(255,226,122,0.25); font-size: 12.5px; line-height: 1.45; }
+    /* v8.34: a phone held sideways is about 390 CSS pixels tall. Layout only: smaller type and spacing, nothing moves in the sim. */
+    @media (max-height: 480px) {
+      #score { min-width: 0; border-radius: 10px; }
+      #scoreTop { padding: 6px 12px 2px 16px; gap: 8px; }
+      #flag { width: 34px; height: 23px; }
+      #score .big { font-size: 26px; } #score .sub { font-size: 11.5px; }
+      #over { padding: 2px 12px 6px 16px; min-height: 20px; gap: 4px; }
+      #over span { min-width: 20px; height: 20px; line-height: 20px; font-size: 11px; border-radius: 10px; }
+      #ticker { display: none !important; }
+      .pcard { min-width: 170px; padding: 4px 10px 4px 12px; font-size: 12px; gap: 10px; border-radius: 9px; }
+      #cards { gap: 3px; }
+      #lower { bottom: calc(86px + var(--sab)); min-width: 0; max-width: 44vw; padding: 5px 12px 5px 14px; }
+      body.bc:not(.user-bowling) #lower { bottom: calc(112px + var(--sab)); }
+      #lower .t { font-size: 16px; } #lower .s { font-size: 11.5px; } #lower .k { font-size: 9.5px; } #lower .c { display: none; }
+      #radar { top: 96px; width: 104px; height: 104px; }
+      #banner .t { font-size: 38px; } #banner .s { font-size: 14px; }
+      #timing { bottom: calc(100px + var(--sab)); font-size: 16px; }
+      #delivery { top: calc(8px + var(--sat)); font-size: 13px; padding: 4px 12px; }
+      #nets { top: calc(52px + var(--sat)); width: 200px; max-height: calc(100vh - 60px - var(--sat) - var(--sab)); overflow-y: auto; padding: 6px 10px 8px; font-size: 12px; -webkit-overflow-scrolling: touch; }
+      #nets .btn { margin-top: 5px; padding: 5px 8px; }
+      #nethint { top: calc(8px + var(--sat)); font-size: 11.5px; padding: 4px 10px; max-width: 50vw; }
+      #simbar { top: calc(46px + var(--sat)); }
+      #rcard { max-height: calc(100vh - 12px); overflow-y: auto; }
+      /* the home mode cards stay on one row: six across, icon and title only */
+      .modes { grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+      .mode { padding: 10px 10px 9px; gap: 4px; border-radius: 12px; }
+      .mode:not(.quick) .mb { display: none; }
+      .mode .mi svg { width: 28px; height: 28px; } .mode .mt { font-size: 14px; }
+      .mode kbd { top: 8px; right: 8px; }
+    }
   </style>
 </head>
 <body>
   <div id="fade"></div>
+  <div id="rotate" role="alertdialog" aria-live="polite"><div class="rot-ico"></div><b>Rotate your device</b><span>Prime Time Cricket plays in landscape. Turn your phone sideways to carry on. The menus work either way.</span></div>
   <div id="perf" aria-hidden="true"></div>
   <div id="hud">
     <div id="score" class="panel">

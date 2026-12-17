@@ -1,5 +1,5 @@
 // Split out of main.js (v8.32): tutorial cards, help panel, bug report and pause.
-import { badChanges, chartNames, errorLog, helpMarkerNow, holdLower, keys, perfEl, perfStats, tutSeen } from '../context.js';
+import { badChanges, chartNames, errorLog, helpMarkerNow, holdLower, keys, perfEl, perfStats, sessionStats, tutSeen } from '../context.js';
 import { S } from '../state.js';
 import { TUTORIAL, TUTORIAL_KEY, normalizeRole, stepAfter } from '../../modes/tutorial.js';
 import { $ } from '../hud/hud.js';
@@ -45,6 +45,11 @@ export function reportText() {
   return formatReport({
     version: VERSION_LABEL, build: BUILD_ID, when: new Date().toISOString(), browser: navigator.userAgent,
     screen: `${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}`, graphics: `${S.qualitySetting} (${S.tier})`,
+    device: {
+      avgMs: sessionStats.avg, p99Ms: sessionStats.percentile(99), frames: sessionStats.count, tier: S.tier, tierStart: S.tierStart, tierChanges: S.tierChanges,
+      pixelRatio: S.renderer.getPixelRatio(), dpr: window.devicePixelRatio, screen: `${screen.width}x${screen.height}`, window: `${window.innerWidth}x${window.innerHeight}`,
+      touch: navigator.maxTouchPoints > 0 || 'ontouchstart' in window, gamepad: !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean)),
+    },
     query: location.search, state: S.state, tick: S.simTick, camera: S.camMode, errors,
   }, log);
 }

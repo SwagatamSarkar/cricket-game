@@ -34,7 +34,25 @@ async function packLog(log) {
   return `${BEGIN} gzip-----\n${b64.replace(/.{100}/g, '$&\n').trimEnd()}\n${END}`;
 }
 
-/** `info` = { version, build, when, browser, screen, graphics, query, state, tick, camera, errors }. `log` may be null. */
+/**
+ * Plain text lines about the device (v8.34). Every field is optional; a missing one prints "unknown".
+ * `d` = { avgMs, p99Ms, frames, tier, tierStart, tierChanges, pixelRatio, dpr, screen, window, touch, gamepad }.
+ */
+export function deviceLines(d = {}) {
+  const n = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k) : 'unknown');
+  const yn = (b) => (b === true ? 'yes' : b === false ? 'no' : 'unknown');
+  const changes = Array.isArray(d.tierChanges) ? d.tierChanges : [];
+  const tierText = d.tier ? `${d.tier}${changes.length ? `, changed during the session (started ${d.tierStart || '?'}; ${changes.join(', ')})` : ', not changed during the session'}` : 'unknown';
+  return [
+    `Frame time: avg ${n(d.avgMs)} ms, p99 ${n(d.p99Ms)} ms, over the last ${Number.isFinite(d.frames) ? d.frames : 0} frames`,
+    `Quality tier: ${tierText}`,
+    `Pixel ratio: ${n(d.pixelRatio, 2)} used of ${n(d.dpr, 2)} on the display`,
+    `Screen: ${d.screen || 'unknown'} · window ${d.window || 'unknown'}`,
+    `Touch: ${yn(d.touch)} · gamepad connected: ${yn(d.gamepad)}`,
+  ];
+}
+
+/** `info` = { version, build, when, browser, screen, graphics, query, state, tick, camera, errors, device }. `log` may be null. */
 export async function formatReport(info, log) {
   const c = log ? log.cfg : null;
   const lines = [
@@ -45,6 +63,7 @@ export async function formatReport(info, log) {
     `When: ${info.when}`,
     `Browser: ${info.browser}`,
     `Window: ${info.screen} · graphics ${info.graphics}${info.query ? ` · ${info.query}` : ''}`,
+    ...(info.device ? deviceLines(info.device) : []),
     `Now: ${info.state}, tick ${info.tick}, camera ${info.camera}`,
     log ? `Run: ${log.mode}, seed ${log.seed}, ${c.user} v ${c.opp}, ${c.overs} overs, ${c.difficulty}, ${c.venue}, ${c.weather}` : 'Run: no match or nets session since the page loaded',
     log ? `Log: ${log.balls.length} balls, ${log.inputs.length} inputs${log.result && log.result.text ? `, result ${log.result.text}` : ''}${log.truncated ? ' (truncated)' : ''}` : '',

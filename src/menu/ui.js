@@ -1,3 +1,4 @@
+import { rateText } from '../match/boundaryrate.js';
 import { teamsOf, teamById, makeRoster, flagDataURL, LEAGUES, LEAGUE_LABEL, normalizeLeague, leagueOf, homeGroundOf, currentTeamId } from '../players/teams.js';
 import { VERSION_LABEL } from '../core/version.js';
 import { DIFFICULTY_IDS, difficultyOf, winPercent } from '../match/match.js';
@@ -88,6 +89,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     series: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 7h18v10a9 9 0 0 1-18 0zM15 10H8c0 7 3 10 8 10M33 10h7c0 7-3 10-8 10M24 26v8M16 41h16M19 34h10v7H19z"/></svg>',
     tournament: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M7 24h34M24 7c-8 8-8 26 0 34M24 7c8 8 8 26 0 34"/></svg>',
     quick: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14"/><path d="M13 17c6 3 6 11 0 14M35 17c-6 3-6 11 0 14"/></svg>',
+    nets: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
     'nets-bat': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
     'nets-bowl': '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="30" r="9"/><path d="M8 12l12 8M6 22l10 4M12 5l6 11"/></svg>',
     challenges: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/><circle cx="24" cy="24" r="2"/></svg>',
@@ -103,6 +105,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
       <div class="sp-title" aria-label="Prime Time Cricket">${TITLE.split(' ').map((w) => `<span class="sp-w">${[...w].map((ch) => `<span class="sp-l">${ch}</span>`).join('')}</span>`).join('')}</div>
       <div class="sp-line"><i></i></div>
       <div class="sp-tag">Fictional players · Real rivalries</div>
+      <div class="sp-touch">Touch controls are coming soon. A keyboard is needed to play for now.</div>
       <div class="sp-load"><div class="sp-bar"><i id="m-sp-bar"></i></div><div class="sp-prompt" id="m-sp-prompt">Loading</div></div>
       <div class="sp-ver">${VERSION_LABEL}</div>
     </div>
@@ -118,7 +121,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
             <div class="q-teams"><img id="m-q-a" alt="" /><span>v</span><img id="m-q-b" alt="" /></div>
             <div class="q-info"><span class="mt">Quick match</span><span class="q-sum" id="m-q-sum"></span></div>
             <div class="q-btns"><div id="m-qleague" class="seg" role="group" aria-label="Team type"></div><select id="m-qvenue" class="sel venue-sel" aria-label="Ground"></select><button id="m-play" class="play">Play match <kbd>Space</kbd></button><button id="m-setup" class="seg-btn">Change setup</button></div>
-          </div>${modeBtn('nets-bat', 'm-nets-bat')}${modeBtn('nets-bowl', 'm-nets-bowl')}${modeBtn('series', 'm-series')}${modeBtn('tournament', 'm-tournament')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
+          </div>${modeBtn('nets', 'm-nets')}${modeBtn('series', 'm-series')}${modeBtn('tournament', 'm-tournament')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
         </div>
         <div id="m-record" class="rec"></div>
       </section>
@@ -481,7 +484,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     $('#m-record').innerHTML = '<h2>Your record</h2>' +
       `<div class="recgrid"><div><b>${r.played}</b>Played</div><div><b>${r.won}</b>Won</div><div><b>${r.lost}</b>Lost</div><div><b>${r.tied}</b>Tied</div><div><b>${winPercent(r)}%</b>Win rate</div></div>` +
       recentHtml(r) +
-      `<div class="recline">Streak ${st} · ${difficultyOf(cfg.difficulty).label}: ${d.won}W ${d.lost}L ${d.tied}T · best score (${cfg.overs} ov): <b>${r.best[String(cfg.overs)] || 0}</b></div>`;
+      `<div class="recline">Streak ${st} · ${difficultyOf(cfg.difficulty).label}: ${d.won}W ${d.lost}L ${d.tied}T · best score (${cfg.overs} ov): <b>${r.best[String(cfg.overs)] || 0}</b></div>` +
+      (rateText(r) ? `<div class="recline" id="m-boundary">Your boundaries: <b>${rateText(r)}</b></div>` : '');
   }
 
   $('#m-teams').onclick = (e) => {
@@ -560,8 +564,34 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   };
   $('#m-volume').onchange = () => sound?.ui(); // a click at the new level
   const startNets = (mode) => { sound?.init(); sound?.ui(true); persist(); onPractice?.({ ...cfg }, mode); };
-  $('#m-nets-bat').addEventListener('click', () => startNets('bat'));
-  $('#m-nets-bowl').addEventListener('click', () => startNets('bowl'));
+  // v8.34: one Nets card on the home screen; it opens a small card that picks batting or bowling nets (keys 1 and 2, Esc closes)
+  let netsPick = null;
+  function openNetsPick() {
+    if (!netsPick) {
+      netsPick = document.createElement('div');
+      netsPick.id = 'netspick';
+      netsPick.setAttribute('role', 'dialog'); netsPick.setAttribute('aria-label', 'Choose nets');
+      netsPick.innerHTML = `<div class="np-box"><h3>Nets</h3><p>No score and no wickets. Practise, then press Esc to leave.</p>
+        <div class="np-row"><button type="button" class="np-btn" data-mode="bat"><span class="mi">${ICON['nets-bat']}</span><b>Batting</b><small>Face a ball machine you set up</small><kbd>1</kbd></button>
+        <button type="button" class="np-btn" data-mode="bowl"><span class="mi">${ICON['nets-bowl']}</span><b>Bowling</b><small>Practise line, length and release</small><kbd>2</kbd></button></div>
+        <button type="button" class="np-x">Cancel <kbd>Esc</kbd></button></div>`;
+      document.body.appendChild(netsPick);
+      netsPick.addEventListener('click', (e) => {
+        const b = e.target.closest('.np-btn');
+        if (b) { closeNetsPick(); startNets(b.dataset.mode); } else if (e.target === netsPick || e.target.closest('.np-x')) { sound?.ui(); closeNetsPick(); }
+      });
+    }
+    netsPick.classList.add('open');
+    document.addEventListener('keydown', netsKey, true);
+    netsPick.querySelector('.np-btn').focus();
+  }
+  function closeNetsPick() { if (netsPick) netsPick.classList.remove('open'); document.removeEventListener('keydown', netsKey, true); }
+  function netsKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); sound?.ui(); closeNetsPick(); }
+    else if (e.key === '1' || e.key === '2') { e.preventDefault(); e.stopPropagation(); closeNetsPick(); startNets(e.key === '1' ? 'bat' : 'bowl'); }
+    else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopPropagation(); // menu keys must not act behind the card
+  }
+  $('#m-nets').addEventListener('click', () => { sound?.init(); sound?.ui(); openNetsPick(); });
   const start = () => { sound?.init(); sound?.ui(true); persist(); onStart({ ...cfg }); };
   $('#m-play').onclick = start;
   $('#m-play2').onclick = start;
@@ -753,7 +783,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     const m = splashModel((now - splashT0) / 1000, { ready: splashReady, reduced: cfg.motion === 'reduced', letters: splashLetters.length });
     splashLetters.forEach((el, i) => el.classList.toggle('in', i < m.reveal));
     $('#m-sp-bar').style.width = `${Math.round(m.progress * 100)}%`;
-    if (m.canContinue && !splashDone) { splashDone = true; $('#m-sp-prompt').textContent = 'Press any key or click'; root.classList.add('sp-ready'); }
+    if (m.canContinue && !splashDone) { splashDone = true; $('#m-sp-prompt').textContent = document.body.classList.contains('touch-only') ? 'Tap to continue' : 'Press any key or click'; root.classList.add('sp-ready'); }
     splashRaf = requestAnimationFrame(splashFrame);
   }
   const startSplash = () => {

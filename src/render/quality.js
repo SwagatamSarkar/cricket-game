@@ -22,9 +22,17 @@ export const QUALITY = {
 export const normalizeQuality = (v) => (QUALITY_SETTINGS.includes(v) ? v : 'auto');
 export const normalizeTier = (v) => (TIERS.includes(v) ? v : 'standard');
 
-/** The pixel ratio to render at for a tier: the display's ratio, capped (never above 2, and never below 1). */
-export function pixelRatioFor(tier, devicePixelRatio = 1) {
-  const cap = QUALITY[normalizeTier(tier)].pixelRatioCap;
+/** A phone or tablet, from the user agent. */
+export const isMobileUa = (ua) => /Mobi|Android|iPhone|iPad/.test(String(ua || ''));
+/** A device that starts on Low: phones, tablets and Xbox (v8.34). autoRaise may still lift it, autoLower still lowers it. */
+export const startsLowUa = (ua) => isMobileUa(ua) || /Xbox/i.test(String(ua || ''));
+/** A phone or tablet renders Low at up to 1.5 (sharper than 1.0 on a 3x screen, still cheap). Xbox keeps Low's 1.0. */
+export const MOBILE_LOW_CAP = 1.5;
+
+/** The pixel ratio to render at for a tier: the display's ratio, capped (never above 2, and never below 1). `mobile` lifts Low's cap to 1.5. */
+export function pixelRatioFor(tier, devicePixelRatio = 1, mobile = false) {
+  const t = normalizeTier(tier);
+  const cap = mobile && t === 'low' ? MOBILE_LOW_CAP : QUALITY[t].pixelRatioCap;
   const dpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
   return Math.max(1, Math.min(cap, dpr));
 }
@@ -37,7 +45,7 @@ export function pixelRatioFor(tier, devicePixelRatio = 1) {
 export function autoPick(info = {}) {
   const gpu = String(info.renderer || '').toLowerCase();
   if (/swiftshader|llvmpipe|software|basic render/.test(gpu)) return 'low';
-  if (info.mobile) return 'low';
+  if (info.mobile || info.xbox) return 'low';
   if (/apple m[1-9]|apple gpu/.test(gpu)) return 'standard';
   if (/intel.*(hd|uhd|iris)/.test(gpu) && !/iris xe|arc/.test(gpu)) return 'low';
   if (Number.isFinite(info.cores) && info.cores > 0 && info.cores <= 2) return 'low';

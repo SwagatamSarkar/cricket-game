@@ -37,7 +37,7 @@ test('v8.28 intro cards: the html escapes names and renders every row', async ()
   const { lineupHtml, venueHtml } = await import('../src/game/hud/introview.js');
   const card = { role: 'BATTING', rows: [{ n: 1, name: 'A <b>', tag: 'BAT', left: true, star: true }] };
   const h = lineupHtml(card, { name: 'X & Y' }, 'data:x', '★★★☆☆');
-  assert.ok(h.includes('A &lt;b>') && h.includes('X &amp; Y') && h.includes('<u>LH</u>') && h.includes('class="star"'));
+  assert.ok(h.includes('A &lt;b&gt;') && h.includes('X &amp; Y') && h.includes('<u>LH</u>') && h.includes('class="star"'));
   assert.equal(venueHtml(null), '');
   assert.ok(venueHtml({ name: 'N', place: 'P', facts: ['f1', 'f2'] }).includes('<li>f2</li>'));
 });

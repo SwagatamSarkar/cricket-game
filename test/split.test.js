@@ -20,7 +20,7 @@ test('no module imports main.js', () => {
 // screen, view and setup code that came out of it. Add a file here only if it must read or write the page.
 const VIEW_FILES = new Set([
   'context.js', 'hud/hud.js', 'hud/hudscore.js', 'hud/introfill.js', 'input/keys.js',
-  'view/ground.js', 'view/environment.js', 'view/camera.js', 'view/frame.js', 'view/replaycontrol.js',
+  'view/ground.js', 'view/layout.js', 'view/environment.js', 'view/camera.js', 'view/frame.js', 'view/replaycontrol.js',
   'flow/matchflow.js', 'flow/matchsetup.js', 'flow/practice.js', 'flow/results.js', 'flow/panels.js',
   'play/delivery.js', 'play/sim.js',
 ]);

@@ -1,5 +1,5 @@
 // v8.28: the HTML of the intro's TV cards (the team line-ups and the venue flash card). Strings only, so it is easy to test; main.js sets innerHTML.
-const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+import { esc } from '../../core/esc.js';
 
 /** A team line-up panel: flag and name, the star rating, then the eleven in batting order. */
 export function lineupHtml(card, team, flagSrc, starText) {

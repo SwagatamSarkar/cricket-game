@@ -1,7 +1,7 @@
 // v8.4: the DOM side of the wagon wheel and pitch map. Draws into an element and wires its drop-downs; all numbers come from charts.js.
 import { handOfBalls, wheelPoints, pitchPoints, wheelSVG, pitchSVG, wheelSummary, pitchSummary, indicesOf, legendHTML } from './charts.js';
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { esc } from '../core/esc.js';
 
 /**
  * Mount a chart panel in `el`.

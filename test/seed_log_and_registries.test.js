@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mulberry32, toSeed, forkRng, rand, seedRandom, unseedRandom, getSeed, drawCount, randomSeed } from '../src/core/rng.js';
 import { EventLog, parseLog, Replayer, fingerprint, saveLog, loadLog, describeLog, LOG_VERSION, MAX_INPUTS } from '../src/core/eventlog.js';
-import { TIERS, QUALITY, normalizeQuality, normalizeTier, pixelRatioFor, autoPick, autoStep, newAutoState, AUTO } from '../src/render/quality.js';
+import { isMobileUa, startsLowUa, MOBILE_LOW_CAP, TIERS, QUALITY, normalizeQuality, normalizeTier, pixelRatioFor, autoPick, autoStep, newAutoState, AUTO } from '../src/render/quality.js';
 import { FrameStats, LatencyTracker, overlayLines, holds60 } from '../src/render/perf.js';
 import { VENUES, VENUE_IDS, venueById, validateVenue, normalizeVenue, resolveVenue, DEFAULT_VENUE } from '../src/stadium/venues.js';
 import { WEATHER, WEATHER_IDS, normalizeWeather } from '../src/weather/weather.js';
@@ -276,4 +276,35 @@ test('ASSET_MANIFEST.md lists every file in public/ and nothing that is missing'
   for (const f of files) assert.ok(listed.includes(f), `${f} is not in ASSET_MANIFEST.md`);
   for (const f of listed) assert.ok(files.includes(f), `${f} is in the manifest but not in public/`);
   assert.equal(files.length, 0, 'v8.6: no third-party asset ships; add a manifest row (and licence) before adding one');
+});
+
+test('v8.34: Xbox, phones and tablets start Low; a desktop does not', () => {
+  const xbox = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; Xbox; Xbox One) AppleWebKit/537.36 Edge/44.18363';
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15';
+  assert.equal(startsLowUa(xbox), true);
+  assert.equal(isMobileUa(xbox), false);
+  assert.equal(startsLowUa(iphone), true);
+  assert.equal(startsLowUa(mac), false);
+  assert.equal(startsLowUa(undefined), false);
+  assert.equal(autoPick({ xbox: true, renderer: 'AMD Radeon' }), 'low');
+  assert.equal(autoPick({ xbox: false, renderer: 'AMD Radeon' }), 'standard');
+});
+
+test('v8.34: Low renders at 1.0 normally and up to 1.5 on a phone; Standard is unchanged', () => {
+  assert.equal(pixelRatioFor('low', 3), 1);
+  assert.equal(pixelRatioFor('low', 3, true), MOBILE_LOW_CAP);
+  assert.equal(pixelRatioFor('low', 1.25, true), 1.25);
+  assert.equal(pixelRatioFor('standard', 3, true), 2);
+  assert.equal(pixelRatioFor('standard', 3), 2);
+});
+
+test('v8.34: a device that starts Low is still lowered by slow frames (nowhere to go) and raised by fast ones, once', () => {
+  let st = newAutoState(), tier = 'low', raised = 0;
+  for (let i = 0; i < 40; i++) { const r = autoStep(st, { dt: 1, ms: 8, tier }); st = r.state; tier = r.tier; if (r.changed === 'raise') raised++; }
+  assert.equal(tier, 'standard');
+  assert.equal(raised, 1);
+  for (let i = 0; i < 40; i++) { const r = autoStep(st, { dt: 1, ms: 30, tier }); st = r.state; tier = r.tier; }
+  assert.equal(tier, 'low');
+  assert.equal(autoStep(newAutoState(), { dt: 10, ms: 40, tier: 'low' }).changed, null);
 });

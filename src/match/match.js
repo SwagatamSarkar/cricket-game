@@ -357,7 +357,7 @@ export function adaptField(setting, shots, strength) {
 export const RECORD_KEY = 'cricket-record-v5';
 const blank = () => ({ played: 0, won: 0, lost: 0, tied: 0 });
 export const emptyRecord = () => ({
-  v: 1, ...blank(), streak: 0, bestStreak: 0, best: {},
+  v: 1, ...blank(), streak: 0, bestStreak: 0, best: {}, faced: 0, bounds: 0, // v8.34: legal balls you batted in real matches, and boundaries among them
   byDifficulty: { easy: blank(), medium: blank(), hard: blank() }, recent: [],
 });
 
@@ -367,6 +367,7 @@ export function normalizeRecord(raw) {
   const r = emptyRecord();
   if (!raw || typeof raw !== 'object') return r;
   for (const k of ['played', 'won', 'lost', 'tied', 'bestStreak']) r[k] = num(raw[k]);
+  r.faced = num(raw.faced); r.bounds = Math.min(num(raw.bounds), r.faced);
   r.streak = Number.isFinite(raw.streak) ? Math.trunc(raw.streak) : 0;
   if (raw.best && typeof raw.best === 'object') {
     for (const [o, v] of Object.entries(raw.best)) if (num(v) > 0) r.best[o] = num(v);
@@ -381,10 +382,11 @@ export function normalizeRecord(raw) {
 
 // outcome: 'won' | 'lost' | 'tied'. userBest = the user's highest innings total in the match.
 // Returns a new record (the input is not changed).
-export function applyResult(rec, { outcome, overs, userBest = 0, userRuns = null, oppRuns = null, opp = null, difficulty = 'medium', when = null, venue = null }) {
+export function applyResult(rec, { outcome, overs, userBest = 0, userRuns = null, oppRuns = null, opp = null, difficulty = 'medium', when = null, venue = null, faced = 0, bounds = 0 }) {
   if (!['won', 'lost', 'tied'].includes(outcome)) throw new Error('bad outcome');
   const r = normalizeRecord(JSON.parse(JSON.stringify(rec || {})));
   r.played++; r[outcome]++;
+  r.faced += num(faced); r.bounds = Math.min(r.bounds + num(bounds), r.faced);
   const diff = DIFFICULTY_IDS.includes(difficulty) ? difficulty : 'medium';
   r.byDifficulty[diff].played++; r.byDifficulty[diff][outcome]++;
   if (outcome === 'won') r.streak = r.streak > 0 ? r.streak + 1 : 1;

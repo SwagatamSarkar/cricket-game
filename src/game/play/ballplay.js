@@ -1,4 +1,5 @@
 // Split out of main.js (v8.32): ball physics, finishing a delivery and reactions.
+import { countBall } from '../../match/boundaryrate.js';
 import { HUD_LENGTH, PAD_Z, RED, allFielders, ball, batAssist, batSgn, bowlerAnim, byeRunning, chartsOff, coach, commentaryOn, dbg, drsOn, fx, fxOn, fxr, gfxOn, hatTrick, histOf, holdBall, innings, joinWhy, keeper, lastReact, latOf, markerOn, mood, nearStumps, order, renderScore, runners, say, shotMem, showBanner, showCard, showLower, showPitchMap, showTiming, simAfter, smooth01, sound, stand, standOff, stats, tipOf, trackPts, umpire } from '../context.js';
 import { bounceProfile, framesSlow, scaleProfile, wicketProfile } from '../../render/connect.js';
 import { S } from '../state.js';
@@ -91,6 +92,7 @@ export function finishDelivery(o0) {
   const strikerIdx = order.striker;
   let dismissedIdx = strikerIdx;
   if (o.wicket && o.runOutWho) dismissedIdx = order[o.runOutWho];
+  countBall(S.batTally, o, { userBatting: S.userBatting, simming: !!S.simming, practice: S.practiceOn, challenge: !!S.challenge, replaying: !!(S.replaying || S.replayer) }); // v8.34: your boundary rate
   stats.record({ batter: strikerIdx, bowler: S.curBowlerIdx, runs: o.runs, extra: o.extra, wicket: !!o.wicket, how: o.how || null, dismissed: dismissedIdx });
   const standBefore = { runs: stand.runs + o.runs, balls: stand.balls + (o.extra === 'wide' || o.extra === 'noball' ? 0 : 1) }, batBefore = stats.batter(strikerIdx).runs - (!o.extra || o.extra === 'noball' ? o.runs : 0); // v8.4: for the broadcast cards
   if (!S.practiceOn && !chartsOff()) { // v8.4: one chart record per ball; the live card shows it while the result is on screen

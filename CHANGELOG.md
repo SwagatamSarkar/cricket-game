@@ -1,5 +1,31 @@
 # Changelog
 
+## v8.34.0: playtest-ready (unreleased, not yet version-bumped)
+A release to make the game ready to hand to friends and family (mostly on phones) and to make their feedback usable. **Sim-neutral:** no gameplay change; all 15 fingerprints identical.
+
+### Bug report
+- **Richer "Copy bug report":** frame time (average and p99 over about the last minute), quality tier and whether it changed, pixel ratio, screen and window size, touch, gamepad, and the user agent. Plain text, no network. Old reports still read (`parseReport` unchanged).
+
+### Phones and Xbox
+- **Start tier:** Xbox (in the user agent) starts on Low, like phones and tablets. A phone's Low renders at up to 1.5 pixel ratio instead of 1.0. `autoLower` and `autoRaise` are unchanged and tested from a Low start.
+- **Phone basics:** `viewport-fit=cover`, no user scaling or double-tap zoom, no pull-to-refresh or rubber-banding; safe-area insets on the HUD, menus, toss, result card and buttons; a **"Rotate your device"** card when a touch device is held upright during play (the menus still work; the game waits behind the card); compact layout for screens about 390 px high (smaller score panel, cards and banners, a scrollable nets panel).
+- **Title:** on a touch-only device it says "Touch controls are coming soon" and "Tap to continue". Touch controls themselves are not built (see the roadmap: v8.35 design, v8.36 Casual controls).
+- **Home screen:** the two nets cards are now one **Nets** card that opens a small choice of Batting (1) or Bowling (2), so the six cards fit on one row, also on a phone in landscape.
+
+### Your boundary rate
+- The record keeps your boundaries per legal ball, leaving out simmed balls, the nets, challenges and replays, and shows it in the home record panel ("Your boundaries"). It replaces the 15 to 20% target in the docs; nothing was retuned. It saves in the record and the save code.
+
+### Code
+- One `esc()` in `src/core/esc.js` replaces four copies (one skipped `"`); it escapes `& < > " '`. Ready for share links.
+- `src/core/layout.js` (pure) and `src/game/view/layout.js`; `src/match/boundaryrate.js` (pure); `tools/mobile.cjs`.
+
+### Docs
+- `docs/PLAYTEST.md`: how to play and send feedback, a ten-item checklist and a phone section; linked from the README. HANDOFF trimmed and corrected (v8.33, 15 fingerprints); PROJECT_STATE table tidied and "Next items" reordered.
+
+### Checks
+- **Checked:** 677 tests, build, all 15 fingerprints identical, smoke (four runs), determinism at Quick and Broadcast, and the emulated-iPhone pass (`tools/mobile.cjs`: nothing threw, rotate card and touch scroll work, the checked panels fit at 844x390 and 390x844).
+- **Not checked:** a real phone (touch feel, frame rate, memory, browser toolbars and notch; the emulation does not cover them); "no keyboard" is only guessed from the pointer type; hand-play of the Nets choice. **Not fixed:** transient broadcast cards can overlap the scoreboard at 390 px high, the live wagon card can sit over the result card, and the result card and nets panel scroll there.
+
 ## v8.33.0: tournaments, ten new sides, sim 5 or 10 overs (2026-12-16)
 
 ### Tournaments
