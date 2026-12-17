@@ -1,4 +1,4 @@
-// v8.25: guards for the main.js split (docs/plans/v8.24-split-main.md). The rules come from the outside review of 2026-12-15:
+// v8.25: guards for the main.js split (docs/archive/v8.24-split-main.md). The rules come from the outside review of 2026-12-15:
 // dependencies run one way (nothing imports main.js), only view and input files in src/game touch the page, and main.js only shrinks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
