@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.37.0 "Broadcast cosmetics" (see `CHANGELOG.md`; on `feature/broadcast-cosmetics-v8.37` until its PR is merged; v8.36 touch is on `main`; the next release is v9.0.0). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v9.0.0 "Share links, daily match, phone follow-ups" (see `CHANGELOG.md`; the next release is v9.1.0 touch polish). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-17. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -28,6 +28,7 @@
 | `src/ai/learn.js` | **v8.26, pure.** The AI bowler learns your scoring shots: `ShotMemory` (scoring shots by type, half-life 10 balls, reset each innings), `COUNTER` (the line and length that answers each shot), `learnUse` (chance of the counter ball: `fieldAdapt` of the difficulty times how sure he is, capped at 75%), `recentShots` (the field follows only recent shots). Glue in `src/game/` (`shotMem`, `learnOn`, `prepareDelivery`, `applySetting`); `V8OFF=learn` restores v8.25 exactly. |
 | `src/match/match.js` | **v5, pure.** Toss (`resolveToss`, `aiTossDecision`), `Match` (innings order, target, `inningsOver`, `result`), `chaseStatus`/`chaseText`, `resultText`, difficulty table, AI batting (`aiIntent`, `aiShotPlan`, `aiRunRisk`), user bowling (`userDelivery`, line/length tables), `adaptField`, win/loss record (`applyResult`, `loadRecord`, `saveRecord`) |
 | `src/modes/series.js` | **v8.19, pure.** Series mode: `newSeries`, `addMatch`, `seriesState` (ends once one side cannot be caught), `scoreLine`, saved as `cricket-series-v1`. `startSeriesMatch` and the recording of a finished match are in `src/game/flow/results.js`; the screen is in `src/menu/ui.js`. |
+| `src/modes/share.js`, `src/core/hints.js` | **v9.0, pure.** `dailyMatch(date, build)` (same date and build, same sides, ground, overs, time and seed), `cleanSetup`, `makeShareHash`, `readShare` (never throws; unknown values fall back), `shareNote` (warns when the build differs). Glue in `src/menu/ui.js` (`enterShared`, `leaveShared`, `copyLink`, `openDaily`): a loaded setup replaces `cfg` only while the setup screen is open and nothing of it is saved. `hints.js`: `dual(keyboard, phone)` markup (CSS `.kb` / `.ph`), `pick`, `KEY_WORDS`. |
 | `src/modes/savecode.js` | **v8.19, pure.** `makeSaveCode`, `readSaveCode` (checksum, never throws), `saveSummary`: series, record and challenge progress as text. **v8.33:** also the tournament (setup, seed and the user's results, read back through `normalizeTournament`); an older code reads without one. |
 | `src/modes/tournament.js` | **v8.33, pure.** A 16-side World Cup (`cupField`, `drawGroups`: four pots, four groups; a Super stage of two groups; semi-finals; final) in a host country (`CUP_HOSTS`, matches spread over its grounds, knockouts on the biggest) and single-table leagues for all six franchise leagues. `resolveFixture` decides other sides' matches from ratings (`SKILL` 0.55, a small home edge) on `forkRng(seed, 'fx:' + fixtureId)`, never the match's `rand`; `table` (2 points a win, 1 a tie, net run rate); `settle`, `recordUser`, `simUser`, `simToEnd`; `userStatus`. **Only the setup, seed and the user's results are saved** (`toSaved`, `cricket-tournament-v1`); `normalizeTournament` rebuilds the rest and never throws. |
 | `src/game/flow/tournament.js`, `src/menu/tournamentview.js` | **v8.33.** Glue (`createTournament`, `startTournamentMatch`, `recordTournamentMatch`; a tournament match is an ordinary match with `cfg.tournament` and `cfg.fixture`; `?seed=` fixes the draw) and the screen as pure HTML text (tables, next match, results). The screen itself is in `src/menu/ui.js` (`renderTournament`). Functions only: nothing runs at load. |
@@ -130,7 +131,7 @@ v5 design decisions:
 - The chasing AI does not visibly slog at the end.
 - Balance, feel and most looks are only approved by Sego's hand-play; bots cannot do it. Audio mix is untuned.
 - Frame rate: one short M2 reading (Kolkata, Standard, 60 fps).
-- Awards and player stats do not exist for tournaments; a tied knockout you play is given a winner from the tournament seed unless the match plays its own super over. Keyboard only until the Casual touch controls (item 19; the title says so on a touch-only device). Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
+- Awards and player stats do not exist for tournaments; a tied knockout you play is given a winner from the tournament seed unless the match plays its own super over. Keyboard on laptops and Casual touch controls on phones (v8.36, landscape; not yet hand-played on a real phone); no gamepad until v9.3. Weather is drawn but there is no wet pitch, rain sound, rain delay or DLS.
 - New batters pop in (no walk-on). Partnership length is not modelled.
 - The Cricsheet data licence was not verified: do not ship real-player data without checking.
 
@@ -165,8 +166,8 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 2. **v8.35 touch design spike:** a short design doc and a layout at 844x390 and 390x844; no sim changes. The only phone mode for the rollout is **Casual**: tap to swing, swipe direction to aim, the game picks the shot from the ball and the swipe, timing still sets quality; phone bowling is simplified (tap line and length, one pace choice, one release tap). Full controls on phones come later.
 3. **v8.36 Casual touch controls (item 19; built, awaiting Sego's phone hand-play):** batting by tap and swipe, bowling by strip, pace and Release, every touch input logged (`tch`), a tighter phone camera. Open for the next release from his notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, the tap-on-pads assist, the phone zoom value.
 4. **v8.37 broadcast cosmetics (this release; display only, sim-neutral; the last v8.x):** Manhattan and worm charts (an "Overs" tab beside the wagon wheel in the result card and pause panel; a small worm on the between-overs card), a pressure bar on the striker's card, reduced-motion handling for the over card. The km/h readout already existed (top pill at release and bounce) and is unchanged.
-5. **v9.0 "share" (Sego, 2026-12-17: the version series moves from v8.x to v9.x after v8.37):** share links (item 27: match setup and seed only, opens the setup screen pre-filled with a Start button) with the daily seed (item 26); two touch follow-ups (ball-by-ball replay gets the phone zoom; a plain tap on pads flicks via `TAP_ASSIST`).
-6. **v9.1 touch polish,** from his phone notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, `PHONE_ZOOM`.
+5. **v9.0 "share" (built 2026-12-17; desktop hand-played, phone not):** share links and the daily match (`src/modes/share.js`), the replay phone zoom, `TAP_ASSIST` on, and the first phone-note fixes (Menu, Pause, Stance, Field, Full screen, Defend latch, Review button, device-specific hints).
+6. **v9.1 touch polish,** from his phone notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, `PHONE_ZOOM`, a Next challenge button on the touch result card, a Full button in the menus, and whatever his phone play of v9.0 finds.
 7. **v9.2 playtest wave,** on phones first, then laptops; fixes from it.
 8. **v9.3 gamepad and controller-navigable menus (Xbox),** then the "broadcast" release, decided by the feedback. Later items stay parked.
 
@@ -204,8 +205,8 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 |---|---|---|---|---|
 | 24 | A short "how to play and send feedback" note (**built v8.34**: `docs/PLAYTEST.md`) | 0.25 | | A friend can play and send a note without help |
 | 25 | Colour-blind cues | 0.5 | | Charts and release meter readable without colour |
-| 26 | Daily seed | 0.5 | | Same date and version give the same setup |
-| 27 | Share links | 0.5 | 26 | A link opens the same teams, ground and seed |
+| 26 | Daily seed (**built v9.0**, desktop hand-played) | 0.5 | | Same date and version give the same setup |
+| 27 | Share links (**built v9.0**, desktop hand-played) | 0.5 | 26 | A link opens the same teams, ground and seed |
 
 **When wanted:** gamepad and controller-navigable menus for Xbox (1, after item 19's input layer; step 6 above); key remapping (0.75, after item 19; the help panel shows the chosen keys); bottom score strip (0.75; reopens "keep the current HUD"); online play (6 or more; needs a server).
 

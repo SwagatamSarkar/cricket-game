@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Prime Time Cricket" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Prime Time Cricket</title>
   <style>
     :root { --glass: rgba(8, 20, 14, 0.74); --line: rgba(255,255,255,0.14); --accent: #7be0a0; }
@@ -535,7 +538,7 @@
     body.reduce-motion .sp-l, .sp-reduced .sp-l { transition: none; }
     @media (prefers-reduced-motion: reduce) { .sp-line i, .sp-tag { animation-duration: 0.01s; animation-delay: 0s; } .sp-l { transition: none; } }
 
-    .modes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 22px; }
+    .modes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; margin-top: 22px; }
     /* v8.17: one-over challenges */
     .chlist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
     .chlist h2 { grid-column: 1 / -1; }
@@ -690,6 +693,10 @@
     #menu footer.sumbar { gap: 16px; }
     .sumtext { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
     .sum { font-weight: 700; font-size: 13.5px; }
+    .sharenote { font: 600 12.5px/1.4 system-ui, sans-serif; color: var(--accent); }
+    .sharenote[hidden] { display: none; }
+    #m-copylink { padding: 10px 14px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+    #m-copylink:hover, #m-copylink:focus-visible { border-color: var(--accent); outline: none; }
     .tipline { text-align: left; background: transparent; border: 0; color: #ffe27a; opacity: 0.85; font: 500 12.5px/1.4 system-ui, sans-serif; cursor: pointer; padding: 0; max-width: 640px; }
     .tipline:hover { opacity: 1; }
 
@@ -718,7 +725,12 @@
     #overcard .obworm svg { max-width: 100%; height: auto; }
     #overcard .obworm .clegend { display: flex; gap: 10px; justify-content: center; font: 600 11px system-ui, sans-serif; opacity: 0.85; }
     #overcard .obworm .clegend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
-    @media (max-height: 520px) { #overcard .obworm { display: none; } }
+    @media (max-height: 520px) { body:not(.touch-only) #overcard .obworm { display: none; } }
+    /* v9.0: a phone is always a short screen, so the worm shows there, small; the pressure bar is thicker so a thumb-sized screen can see it */
+    body.touch-only #overcard .obworm { margin-top: 3px; }
+    body.touch-only #overcard .obworm svg { max-height: 56px; width: auto; display: block; margin: 0 auto; }
+    body.touch-only #overcard .obworm .clegend { font-size: 10px; }
+    body.touch-only .pcard .pbar { height: 5px; }
     .charts .clegend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; opacity: 0.85; font-size: 11px; }
     .charts .clegend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
     .charts svg { display: block; }
@@ -768,7 +780,7 @@
       #simbar { top: calc(46px + var(--sat)); }
       #rcard { max-height: calc(100vh - 12px); overflow-y: auto; }
       /* the home mode cards stay on one row: six across, icon and title only */
-      .modes { grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
+      .modes { grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 12px; }
       .mode { padding: 10px 10px 9px; gap: 4px; border-radius: 12px; }
       .mode:not(.quick) .mb { display: none; }
       .mode .mi svg { width: 28px; height: 28px; } .mode .mt { font-size: 14px; }
@@ -783,6 +795,16 @@
     #touch .tbtn.small { width: 64px; height: 64px; font-size: 12px; border-radius: 16px; }
     #touch .tbtn.big { width: 84px; height: 84px; font-size: 16px; background: rgba(40, 150, 90, 0.7); border-color: #9bf0bf; }
     #touch .tbtn.on, #touch .tbtn:active { background: rgba(255, 210, 63, 0.8); color: #1a1a1a; border-color: #ffd23f; }
+    #touch .tbtn.mini { width: auto; min-width: 52px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 12px; }
+    body.t-play #tMenu { display: block; top: calc(8px + var(--sat)); right: calc(8px + var(--sar)); }
+    body.t-play #tPause { display: block; top: calc(8px + var(--sat)); right: calc(72px + var(--sar)); }
+    body.t-play.can-full #tFull { display: block; top: calc(8px + var(--sat)); right: calc(140px + var(--sar)); }
+    body.t-review #tReview { display: block; left: 50%; bottom: calc(24px + var(--sab)); margin-left: -42px; }
+    body.t-bat #tStance { display: block; left: calc(16px + var(--sal)); bottom: calc(112px + var(--sab)); }
+    body.t-aim #tField { display: block; left: calc(16px + var(--sal)); bottom: calc(92px + var(--sab)); }
+    .ph { display: none; } body.touch-only .kb { display: none; } body.touch-only .ph { display: inline; }
+    #spIos { display: none; font-size: 12.5px; opacity: 0.85; max-width: calc(100% - 40px); text-align: center; margin-top: 8px; }
+    body.touch-only.ios-browser #spIos { display: block; }
     body.t-bat #tDefend { display: block; left: calc(16px + var(--sal)); bottom: calc(16px + var(--sab)); }
     body.t-aim #tRelease { display: block; right: calc(16px + var(--sar)); bottom: calc(16px + var(--sab)); }
     body.t-aim #tPace { display: block; left: calc(16px + var(--sal)); bottom: calc(16px + var(--sab)); }
@@ -846,6 +868,12 @@
     <div id="bowlpanel"></div>
     <div id="touch" aria-hidden="true">
       <button type="button" id="tDefend" class="tbtn">Defend</button>
+      <button type="button" id="tStance" class="tbtn small">Balanced</button>
+      <button type="button" id="tField" class="tbtn small">Field</button>
+      <button type="button" id="tMenu" class="tbtn mini">Menu</button>
+      <button type="button" id="tPause" class="tbtn mini">Pause</button>
+      <button type="button" id="tFull" class="tbtn mini">Full</button>
+      <button type="button" id="tReview" class="tbtn big">Review</button>
       <button type="button" id="tPace" class="tbtn small">Medium</button>
       <button type="button" id="tSpin" class="tbtn small">Stock</button>
       <div id="tStrip"><i id="tDot"></i><b class="tl">Line</b></div>

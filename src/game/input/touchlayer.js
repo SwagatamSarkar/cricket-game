@@ -13,7 +13,7 @@ import { PACE_LABEL } from '../../bowling/bowlmeter.js';
 import { SPIN_LABEL } from '../../bowling/bowling.js';
 import { applyTouch } from './touchact.js';
 
-const COACH_BAT = 'cricket-touch-coach-bat', COACH_BOWL = 'cricket-touch-coach-bowl';
+const COACH_BAT = 'cricket-touch-coach-bat2', COACH_BOWL = 'cricket-touch-coach-bowl';
 const seen = (k) => { try { return window.localStorage.getItem(k) === '1'; } catch { return false; } };
 const mark = (k) => { try { window.localStorage.setItem(k, '1'); } catch {} };
 
@@ -76,7 +76,21 @@ export function createTouchLayer() {
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     }
   };
-  button('defend', $('tDefend'), { hold: true });
+  // v9.0: Defend latches (tap it, then tap or swipe to play the next ball defensively; applyTouch clears it after the swing). No two-thumb hold.
+  $('tDefend').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); send(touchEntry('btn', 'defend', S.touchDefend ? 0 : 1)); });
+  // v9.0: Menu, Stance and Field go through the keyboard's own keys (Esc, Q/E, F), so they are logged and replayed like keys.
+  const key = (k) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true })); };
+  const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); fn(); });
+  let menuArmed = 0;
+  tap($('tMenu'), () => {
+    if (!menuArmed) { menuArmed = setTimeout(() => { menuArmed = 0; $('tMenu').textContent = 'Menu'; }, 3000); $('tMenu').textContent = 'Leave?'; return; }
+    clearTimeout(menuArmed); menuArmed = 0; $('tMenu').textContent = 'Menu'; key('Escape');
+  });
+  tap($('tStance'), () => { if (S.stance === 'attack') { key('q'); key('q'); } else key('e'); }); // Balanced, Attack, Defend, Balanced
+  tap($('tField'), () => key('f'));
+  tap($('tPause'), () => key('p')); // the pause panel (wagon wheel, pitch map, Overs tab); P is the only other way in
+  tap($('tReview'), () => key('r')); // asks for the review in the DRS window (the R key, logged as a key)
+  tap($('tFull'), () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} });
   button('pace', $('tPace')); button('spin', $('tSpin')); button('release', $('tRelease'));
 
   // ---- the pitch strip: a tap sets line and length together, a drag fine-tunes
@@ -103,8 +117,11 @@ export function createTouchLayer() {
     const bat = ok && S.userBatting && (S.state === 'runup' || S.state === 'bowling');
     const aim = ok && S.state === 'aim';
     body.classList.toggle('t-bat', bat); body.classList.toggle('t-aim', aim);
+    body.classList.toggle('t-review', on && S.state === 'review' && !!S.drsRun && S.drsRun.phase === 'prompt' && !!S.drsRun.userSide);
+    body.classList.toggle('t-play', on && !S.rotateBlock && S.state !== 'menu' && !S.paused && !S.helpOpen && !S.tutOpen && !S.simming);
+    $('tDefend').classList.toggle('on', !!S.touchDefend);
     if (!on) return;
-    if (bat) say('Tap to swing. Swipe to aim, swipe up to lift.', COACH_BAT);
+    if (bat) { say('Tap to swing. Swipe to aim, up to lift. Tap Defend to block the next ball.', COACH_BAT); $('tStance').textContent = { defend: 'Defend', attack: 'Attack' }[S.stance] || 'Balanced'; }
     if (aim) {
       say('Tap the strip for line and length, then Release.', COACH_BOWL);
       body.classList.toggle('t-spinner', S.bowlerKind === 'spin');

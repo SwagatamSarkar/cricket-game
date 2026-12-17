@@ -1,5 +1,17 @@
 # Changelog
 
+## v9.0.0: Share links, daily match, phone follow-ups (2026-12-17)
+**Sim-neutral for the keyboard: all 15 fingerprints identical.** 718 tests. Touch input changed in one place (the tap assist, below); a touch match and its replay reach the same fingerprint. **Not hand-played on a real phone** (Sego tried desktop only).
+
+- **Daily match:** a home-screen card. Date and build pick the sides (international), ground, overs, time and seed (`dailyMatch` in `src/modes/share.js`). It opens the setup screen pre-filled; Play uses the daily seed. Your own saved setup is put back when you press Back or Play.
+- **Share links:** *Copy link* on the setup screen makes `#share=1&u=..&o=..&g=..&ov=..&d=..&t=..&w=..&s=seed&b=build`. Opening it shows the setup screen pre-filled with a "Shared match" note and, if the build differs, a warning that the seed may play differently. Setup and seed only (no results, no settings such as pace or DRS). Unknown values fall back; a bad link is ignored.
+- **Phone replay zoom:** the ball-by-ball replay uses the same `PHONE_ZOOM` as live play (display only).
+- **Tap assist on:** a tap on a ball on the pads asks for the leg-side flick (`TAP_ASSIST`, `V8OFF=tapassist` turns it off). Touch only; it reads the same ball state live and in replay.
+- **Phone controls from Sego's first Safari notes:** Menu (tap twice to leave), Pause, Stance (Balanced, Attack, Defend), Field (while bowling), Full screen (where the browser allows it), a Review button in the DRS window, and Defend as a one-ball latch (tap it, then tap or swipe) with a first-time hint. Menu, Pause, Stance, Field and Review press the real keys, so they are logged and replayed like keys. iPhone Safari cannot do full screen for a page: the web-app tags are added and the title screen says to use Add to Home Screen.
+- **Hints written for the device:** `dual()` in `src/core/hints.js` holds keyboard and phone wording; CSS shows one. Done for the tutorial cards, the nets hint line, the continue and get-ready hints, the replay tag, the map-zoom skip and the DRS prompt. The "Press N for the next one" line says to open Challenges on a phone.
+- **Broadcast items on phones:** the between-overs worm now shows on phones (small), and the pressure bar is thicker there; Pause gives phones the Overs tab.
+- **Docs and repo:** README touch and league lines corrected, screenshots retaken, old handoff archives (`docs/archive/HANDOFF_*`) removed, merged feature branches deleted.
+
 ## v8.37.0: Broadcast cosmetics (2026-12-17)
 Display only: **sim-neutral, all 15 fingerprints identical.** The last v8.x release; the next is v9.0.0 (Sego, 2026-12-17).
 

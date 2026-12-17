@@ -178,6 +178,8 @@ function predictArrival() {
   for (let i = 0; i < 600 && b.z < CONTACT_Z; i++) stepBall(b, 1 / 120);
   return { x: b.x, y: b.y };
 }
+/** v9.0: where the ball will arrive, batter-relative (+ = off side), and its pitching length: what a tap assist reads. */
+export function arrivalLine() { const a = predictArrival(); return { ballX: (a.x - S.strikerRig.root.position.x) * batSgn(), pitchLen: S.pitchLen }; }
 export function startSwing(p = null) {
   if (S.state !== 'runup' && S.state !== 'bowling') return;
   if (S.swing.used) return;

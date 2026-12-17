@@ -1,6 +1,7 @@
 // v8.4: the DRS panel. A canvas overlay that shows the on-field decision, the review prompt, then the ball-tracking (side view with the
 // path, pitching and impact marks, and the stumps from the front) or the edge trace, and finally the verdict.
 // Visual only: all the decisions are made in src/umpiring/drs.js and src/main.js; this file only draws what it is given.
+import { pick } from '../core/hints.js';
 import { STUMP_HALF_WIDTH, STUMP_HEIGHT, BALL_R, BAT_Z } from '../ball/physics.js';
 
 // Timings, seconds since the review analysis began
@@ -60,8 +61,9 @@ export function drawDrs(run, t) {
       const f = Math.max(0, Math.min(1, run.promptLeft / DRS_T.prompt));
       ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(W / 2 - 220, 440, 440, 10);
       ctx.fillStyle = f > 0.3 ? GREEN : AMBER; ctx.fillRect(W / 2 - 220, 440, 440 * f, 10);
-      text(ctx, run.onFieldOut ? 'Press R to review this decision' : 'Press R to review (appeal turned down)', W / 2, 400, 26, '#fff', 800, 'center');
-      text(ctx, 'Space: accept the decision', W / 2, 490, 16, 'rgba(255,255,255,0.6)', 500, 'center');
+      const tch = typeof document !== 'undefined' && document.body.classList.contains('touch-only');
+      text(ctx, pick(tch, run.onFieldOut ? 'Press R to review this decision' : 'Press R to review (appeal turned down)', run.onFieldOut ? 'Tap Review to challenge this decision' : 'Tap Review to challenge (appeal turned down)'), W / 2, 400, 26, '#fff', 800, 'center');
+      text(ctx, pick(tch, 'Space: accept the decision', 'Tap anywhere else: accept the decision'), W / 2, 490, 16, 'rgba(255,255,255,0.6)', 500, 'center');
     } else text(ctx, `${run.who} ${run.userCan ? 'review' : 'reviews'}...`, W / 2, 410, 26, AMBER, 800, 'center');
     return;
   }

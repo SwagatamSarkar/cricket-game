@@ -1,4 +1,4 @@
-# Prime Time Cricket v8.37.0
+# Prime Time Cricket v9.0.0
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard, or Casual touch controls on a phone held sideways: tap to swing, swipe to aim)
 
@@ -22,8 +22,9 @@
 
 ### Modes
 - **Tournaments:** a 16-side World Cup (four groups, a Super stage, semi-finals, final) held in a host country you pick, or a franchise league (one table, then semi-finals and a final). You play your side's matches; the other sides' results come from their ratings. Saved in the browser and in the save code.
-- Twenty international sides plus six franchise T20 leagues (Indian, Australian, English, Caribbean, South African, New Zealand).
+- Twenty international sides plus six franchise T20 leagues (India, Australia, England, West Indies, South Africa, New Zealand).
 - Matches of 2, 5, 10 or 20 overs on Easy, Medium or Hard, with your record saved.
+- **Daily match** (the same sides, ground and seed for everyone on a given day and build) and **share links**: *Copy link* on the setup screen gives a link that opens the same setup and seed. A link from another build says the seed may play differently.
 - Best-of-3 or 5 series, ten one-over challenges, nets practice, and sim an over, 5 or 10 overs, or the rest of the innings.
 
 ### Atmosphere
@@ -40,14 +41,14 @@
 Sending it to someone? Give them [docs/PLAYTEST.md](docs/PLAYTEST.md): how to play, a ten-item checklist, how to send feedback, and a section for phones.
 
 ## Found a bug?
-While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/prime-time-cricket/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser, window size, frame time, graphics level, whether you have touch or a controller, and the keys and clicks of that match. Nothing is sent anywhere by the game.
+While it is still on screen, press **H**, then **Copy bug report**, paste the text into a message or a [GitHub issue](https://github.com/SwagatamSarkar/prime-time-cricket/issues), and add a line saying what went wrong. Do this before reloading the page: a reload loses the match. The report holds the game version, your browser, window size, frame time, graphics level, whether you have touch or a controller, and the keys, clicks and touches of that match. Nothing is sent anywhere by the game.
 
 ## Docs
 
 - `HANDOFF.md`: the current state, working rules and next steps (start here when resuming work)
 - `PROJECT_STATE.md`: architecture, what is built, known gaps, phased roadmap
 - `docs/reviews/`: outside reviews and where each suggestion went
-- `docs/archive/`: older handoffs, shipped roadmap phases and old changelog entries
+- `docs/archive/`: shipped roadmap phases, old changelog entries and trimmed notes
 - `QUICKSTART.md`: install, run, debug hooks, tools
 - `docs/PLAYTEST.md`: how to play and send feedback, for friends and family
 - `CHANGELOG.md`: version history, newest first
@@ -59,7 +60,7 @@ You only need this to work on the code; to play, use the link at the top. Instal
 
 ## Controls
 
-Press **H** in a match for the full panel (it pauses the game). The essentials:
+Press **H** in a match for the full panel (it pauses the game). Arrow keys work like W / A / S / D. The essentials:
 
 | Key | Action |
 | --- | --- |
@@ -83,10 +84,12 @@ Press **H** in a match for the full panel (it pauses the game). The essentials:
 | O / J / K / I | Sim the over / the next 5 overs / the next 10 overs / the rest of the innings (between balls) |
 | Esc | Back to the menu (stops a sim first) |
 
+**On a phone** (held sideways, Casual mode): tap to swing, swipe left or right to aim, swipe up to loft, hold the Defend button and tap to defend. Bowling: tap the pitch strip to place the ball, pick pace (or spin), then press Release. There is no gamepad support yet.
+
 Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.
 
 ## Share it (GitHub Pages)
-The build uses relative paths, so it runs from any folder. `.github/workflows/pages.yml` deploys `main` to GitHub Pages after the tests, build, smoke run and determinism pass (about 12 minutes). The one-time setup steps (create the repo, set Pages to GitHub Actions) are in `docs/archive/TRIMMED_2026-12-15.md`. There is no touch input yet, so phones and tablets cannot play it.
+The build uses relative paths, so it runs from any folder. `.github/workflows/pages.yml` deploys `main` to GitHub Pages after the tests, build, smoke run and determinism pass (about 12 minutes). The one-time setup steps (create the repo, set Pages to GitHub Actions) are in `docs/archive/TRIMMED_2026-12-15.md`.
 
 ## Credits and licences
 

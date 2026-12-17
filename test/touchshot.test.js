@@ -1,7 +1,7 @@
 // v8.36: the Casual touch shot table (pure) and the flags it feeds to the unchanged classifyShot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { touchFlags, TAP_ASSIST, ASSIST_FROM } from '../src/batting/touchshot.js';
+import { touchFlags, TAP_ASSIST, ASSIST_BELOW } from '../src/batting/touchshot.js';
 import { classifyShot } from '../src/batting/shots.js';
 
 const tap = { kind: 'tap', side: 0, loft: false, defend: false };
@@ -31,13 +31,17 @@ test('missing or odd input gives a plain tap', () => {
   assert.deepEqual(touchFlags(), { aim: 0, loft: false, defend: false, advance: false });
   assert.deepEqual(touchFlags({ gesture: { kind: 'swipe', side: 7 } }), { aim: 0, loft: false, defend: false, advance: false });
 });
-test('the tap assist is off by default and, when on, drives only a wide ball on a tap', () => {
-  assert.equal(TAP_ASSIST, false);
-  const wide = { ballX: ASSIST_FROM + 0.2 }, straight = { ballX: 0.4 };
-  assert.equal(touchFlags({ gesture: tap, ball: wide }).aim, 0);
-  assert.equal(touchFlags({ gesture: tap, ball: wide, assist: true }).aim, 1);
-  assert.equal(touchFlags({ gesture: tap, ball: straight, assist: true }).aim, 0);
-  assert.equal(touchFlags({ gesture: sw(-1), ball: wide, assist: true }).aim, -1);
+test('the tap assist asks for the leg-side flick on a ball on the pads, only on a tap, and not on a short ball', () => {
+  assert.equal(TAP_ASSIST, true);
+  const pads = { ballX: ASSIST_BELOW - 0.5, pitchLen: 3 }, straight = { ballX: 0.6, pitchLen: 3 }, short = { ballX: -0.2, pitchLen: 7 };
+  assert.equal(touchFlags({ gesture: tap, ball: pads }).aim, -1);
+  assert.equal(touchFlags({ gesture: tap, ball: pads, leg: 1 }).aim, 1); // a left-hander or the mirrored camera
+  assert.equal(touchFlags({ gesture: tap, ball: pads, assist: false }).aim, 0);
+  assert.equal(touchFlags({ gesture: tap, ball: straight }).aim, 0);
+  assert.equal(touchFlags({ gesture: tap, ball: short }).aim, 0);
+  assert.equal(touchFlags({ gesture: tap }).aim, 0); // no ball given: nothing to read
+  assert.equal(touchFlags({ gesture: sw(1), ball: pads }).aim, 1); // a swipe always wins
+  assert.equal(touchFlags({ gesture: { ...tap, defend: true }, ball: pads }).aim, 0);
 });
 
 // The table the design lists: tap on each line x length, run through the real classifyShot. (aim 0, batter-relative; ballX + = off side.)
@@ -71,4 +75,13 @@ test('loft and defend reach classifyShot', () => {
   assert.equal(classifyShot({ ...ball, loft: lo.loft, aim: lo.aim }), 'lofted');
   const d = touchFlags({ gesture: { ...tap, defend: true } });
   assert.equal(classifyShot({ ...ball, defend: d.defend, aim: d.aim }), 'defence');
+});
+
+test('v9.0: with the assist a tap on the pads is flicked, and a tap on a wide ball is still cut or driven', () => {
+  const L = { pitchLen: 4, ballY: 0.7, ballSpeed: 28 };
+  const pads = { ballX: lines.pads, pitchLen: 4 };
+  const f = touchFlags({ gesture: tap, ball: pads });
+  assert.equal(classifyShot({ ...L, ballX: lines.pads, aim: f.aim, loft: f.loft, defend: f.defend }), 'flick');
+  const w = touchFlags({ gesture: tap, ball: { ballX: lines.wide, pitchLen: 4 } });
+  assert.equal(w.aim, 0);
 });

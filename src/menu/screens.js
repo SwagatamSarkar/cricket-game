@@ -66,6 +66,7 @@ export const setupSummary = ({ user = '', opp = '', overs = 5, difficulty = 'med
 
 export const MODE_CARDS = [
   { id: 'quick', title: 'Quick match', blurb: 'Play with your last setup', key: 'Space' },
+  { id: 'daily', title: 'Daily match', blurb: 'The same match for everyone today' },
   { id: 'nets', title: 'Nets', blurb: 'Practise batting against a ball machine, or bowling. No score.' },
   { id: 'series', title: 'Series', blurb: 'Best of 3 or 5 against one team.' },
   { id: 'tournament', title: 'Tournament', blurb: 'World Cup or a T20 league: groups, then knockouts.' },

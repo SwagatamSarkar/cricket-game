@@ -1,6 +1,9 @@
 import { rateText } from '../match/boundaryrate.js';
+import { dual, pick } from '../core/hints.js';
 import { teamsOf, teamById, makeRoster, flagDataURL, LEAGUES, LEAGUE_LABEL, normalizeLeague, leagueOf, homeGroundOf, currentTeamId } from '../players/teams.js';
-import { VERSION_LABEL } from '../core/version.js';
+import { VERSION, VERSION_LABEL } from '../core/version.js';
+import { dailyMatch, dateKey, cleanSetup, makeShareHash, readShare, shareNote } from '../modes/share.js';
+import { randomSeed } from '../core/rng.js';
 import { DIFFICULTY_IDS, difficultyOf, winPercent } from '../match/match.js';
 import { CHALLENGES, goalText } from '../modes/challenges.js';
 import { SERIES_LENGTHS, seriesState, scoreLine } from '../modes/series.js';
@@ -89,6 +92,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     series: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 7h18v10a9 9 0 0 1-18 0zM15 10H8c0 7 3 10 8 10M33 10h7c0 7-3 10-8 10M24 26v8M16 41h16M19 34h10v7H19z"/></svg>',
     tournament: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M7 24h34M24 7c-8 8-8 26 0 34M24 7c8 8 8 26 0 34"/></svg>',
     quick: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14"/><path d="M13 17c6 3 6 11 0 14M35 17c-6 3-6 11 0 14"/></svg>',
+    daily: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="31" rx="4"/><path d="M7 20h34M16 6v8M32 6v8M17 29l5 5 9-10"/></svg>',
     nets: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
     'nets-bat': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 7l8 8-17 17-8-8z"/><path d="M18 26L8 36l-1 5 5-1 10-10"/></svg>',
     'nets-bowl': '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="30" r="9"/><path d="M8 12l12 8M6 22l10 4M12 5l6 11"/></svg>',
@@ -106,6 +110,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
       <div class="sp-line"><i></i></div>
       <div class="sp-tag">Fictional players · Real rivalries</div>
       <div class="sp-touch">Phone play is Casual: tap to swing, swipe to aim. Turn the phone sideways for a match.</div>
+      <div id="spIos">For full screen on iPhone: tap Share, then Add to Home Screen, and open the game from its icon.</div>
       <div class="sp-load"><div class="sp-bar"><i id="m-sp-bar"></i></div><div class="sp-prompt" id="m-sp-prompt">Loading</div></div>
       <div class="sp-ver">${VERSION_LABEL}</div>
     </div>
@@ -121,7 +126,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
             <div class="q-teams"><img id="m-q-a" alt="" /><span>v</span><img id="m-q-b" alt="" /></div>
             <div class="q-info"><span class="mt">Quick match</span><span class="q-sum" id="m-q-sum"></span></div>
             <div class="q-btns"><div id="m-qleague" class="seg" role="group" aria-label="Team type"></div><select id="m-qvenue" class="sel venue-sel" aria-label="Ground"></select><button id="m-play" class="play">Play match <kbd>Space</kbd></button><button id="m-setup" class="seg-btn">Change setup</button></div>
-          </div>${modeBtn('nets', 'm-nets')}${modeBtn('series', 'm-series')}${modeBtn('tournament', 'm-tournament')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
+          </div>${modeBtn('daily', 'm-daily')}${modeBtn('nets', 'm-nets')}${modeBtn('series', 'm-series')}${modeBtn('tournament', 'm-tournament')}${modeBtn('challenges', 'm-challenges')}${modeBtn('controls', 'm-help')}${modeBtn('settings', 'm-settings')}
         </div>
         <div id="m-record" class="rec"></div>
       </section>
@@ -178,7 +183,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
           </div>
         </div>
         <footer class="sumbar">
-          <div class="sumtext"><div id="m-sum" class="sum"></div><button type="button" id="m-tip" class="tipline" title="Next tip"></button></div>
+          <div class="sumtext"><div id="m-sum" class="sum"></div><div id="m-share" class="sharenote" hidden></div><button type="button" id="m-tip" class="tipline" title="Next tip"></button></div>
+          <button id="m-copylink" type="button" title="Copy a link to this match setup">Copy link</button>
           <button id="m-play2" class="play">Play match <kbd>Space</kbd></button>
         </footer>
       </section>
@@ -466,7 +472,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     $('#m-volume-out').textContent = `${cfg.volume}%`;
     renderSetupInfo();
   }
-  const persist = () => { store.set(cfg); try { renderHome(); } catch {} };
+  const persist = () => { if (!shared) store.set(cfg); try { renderHome(); } catch {} };
 
   function recentHtml(r) {
     const rows = recentRows(r.recent, { nameOf: (id) => (teamById(id) ? teamById(id).name : id), cityOf: (id) => (venueById(id) ? venueById(id).city : '') });
@@ -571,7 +577,7 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
       netsPick = document.createElement('div');
       netsPick.id = 'netspick';
       netsPick.setAttribute('role', 'dialog'); netsPick.setAttribute('aria-label', 'Choose nets');
-      netsPick.innerHTML = `<div class="np-box"><h3>Nets</h3><p>No score and no wickets. Practise, then press Esc to leave.</p>
+      netsPick.innerHTML = `<div class="np-box"><h3>Nets</h3><p>No score and no wickets. Practise, then ${dual('press Esc to leave', 'tap Menu to leave')}.</p>
         <div class="np-row"><button type="button" class="np-btn" data-mode="bat"><span class="mi">${ICON['nets-bat']}</span><b>Batting</b><small>Face a ball machine you set up</small><kbd>1</kbd></button>
         <button type="button" class="np-btn" data-mode="bowl"><span class="mi">${ICON['nets-bowl']}</span><b>Bowling</b><small>Practise line, length and release</small><kbd>2</kbd></button></div>
         <button type="button" class="np-x">Cancel <kbd>Esc</kbd></button></div>`;
@@ -592,7 +598,13 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') e.stopPropagation(); // menu keys must not act behind the card
   }
   $('#m-nets').addEventListener('click', () => { sound?.init(); sound?.ui(); openNetsPick(); });
-  const start = () => { sound?.init(); sound?.ui(true); persist(); onStart({ ...cfg }); };
+  const start = () => {
+    sound?.init(); sound?.ui(true); persist();
+    const seed = shared ? shared.seed : nextSeed;
+    nextSeed = null;
+    onStart({ ...cfg }, seed != null ? { seed } : {});
+    if (shared) leaveShared(false);
+  };
   $('#m-play').onclick = start;
   $('#m-play2').onclick = start;
 
@@ -754,16 +766,61 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
     };
   }
 
+  // v9.0: the daily match and share links. A loaded setup replaces cfg while the setup screen is open; Back or Play puts the player's own setup back,
+  // and nothing of it is saved meanwhile. `shared.seed` is the match seed Play will use.
+  let shared = null, nextSeed = null, openSetupAfterSplash = false;
+  function applySetup(s) {
+    cfg.league = s.league; cfg.user = s.user; cfg.opp = s.opp; cfg.venue = s.venue; cfg.overs = s.overs;
+    cfg.difficulty = s.difficulty; cfg.time = s.time; cfg.weather = s.weather;
+    renderLeague(); renderTeams(); renderOpp(); renderSquad(); renderOptions(); renderHome();
+  }
+  function renderShareNote() {
+    const el = $('#m-share'); if (!el) return;
+    el.hidden = !shared;
+    if (shared) el.textContent = shareNote(shared, VERSION);
+  }
+  function enterShared(info, setup) {
+    const s = cleanSetup(setup); if (!s) return false;
+    if (!shared) info.backup = { ...cfg }; else info.backup = shared.backup;
+    shared = info; nextSeed = null;
+    applySetup(s); refreshGround(); renderShareNote();
+    return true;
+  }
+  function leaveShared(refresh) {
+    if (!shared) return;
+    Object.assign(cfg, shared.backup);
+    shared = null; renderShareNote();
+    renderLeague(); renderTeams(); renderOpp(); renderSquad(); renderOptions(); renderHome();
+    if (refresh) refreshGround();
+  }
+  function openDaily() {
+    const d = dailyMatch(dateKey(), VERSION);
+    if (enterShared({ kind: 'daily', date: d.date, seed: d.seed, build: VERSION }, d.setup)) { setTab('teams'); go('setup'); }
+  }
+  function copyLink() {
+    const s = cleanSetup(cfg); if (!s) return;
+    const seed = shared ? shared.seed : (nextSeed = nextSeed == null ? randomSeed() : nextSeed);
+    const url = location.href.split('#')[0] + makeShareHash({ setup: s, seed, build: VERSION });
+    const el = $('#m-share');
+    const done = (msg) => { el.hidden = false; el.textContent = msg; };
+    const shown = () => done(`Copy this link: ${url}`);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => done('Link copied. Whoever opens it gets this setup and the same seed.'), shown);
+    else shown();
+  }
+
   const renderHome = () => {
     renderBanner();
     const a = $('#m-q-a'), b2 = $('#m-q-b');
     a.src = flagDataURL(cfg.user); b2.src = flagDataURL(cfg.opp);
+    { const d = dailyMatch(dateKey(), VERSION).setup, v = venueById(d.venue), dm = $('#m-daily .mb'); if (dm) dm.textContent = `${teamById(d.user).name} v ${teamById(d.opp).name} · ${d.overs} ov · ${v ? v.city : ''}`; }
     { const v = venueById(cfg.venue); $('#m-q-sum').textContent = setupSummary(cfg, (d) => difficultyOf(d).label) + ' · ' + (v ? v.city : 'Random ground'); }
   };
   let screen = 'home', leaguesFrom = 'home';
   let splashT0 = 0, splashRaf = 0, splashReady = false, splashDone = false;
   const go = (action) => {
-    const to = nextScreen(screen, action, leaguesFrom);
+    let to = nextScreen(screen, action, leaguesFrom);
+    if (action === 'continue' && screen === 'splash' && to === 'home' && openSetupAfterSplash) { openSetupAfterSplash = false; to = 'setup'; setTab('teams'); }
+    if (action === 'back' && screen === 'setup' && shared) leaveShared(true);
     if (to === screen) return;
     screen = to;
     root.dataset.screen = screen;
@@ -793,6 +850,8 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
   };
   $('#m-splash').addEventListener('click', () => { if (splashDone) { sound?.init(); sound?.ui(true); go('continue'); } });
   $('#m-setup').onclick = () => { sound?.init(); sound?.ui(); go('setup'); };
+  $('#m-daily').onclick = () => { sound?.init(); sound?.ui(); openDaily(); };
+  $('#m-copylink').onclick = () => { sound?.ui(); copyLink(); };
   $('#m-settings').onclick = () => { sound?.init(); sound?.ui(); go('settings'); };
   $('#m-challenges').onclick = () => { sound?.init(); sound?.ui(); go('challenges'); };
   $('#m-back-challenges').onclick = () => { sound?.ui(); go('back'); };
@@ -805,6 +864,10 @@ export function initMenu({ onStart, onPractice, onPreview, onVenue, onWeather, o
 
   renderLeague(); renderTeams(); renderOpp(); renderSquad(); renderOptions(); renderRecord(); renderHome(); setTab('teams');
   root.dataset.screen = 'home';
+  { // a share link in the address opens the setup screen pre-filled once the splash is done; the hash is removed so a reload does not apply it again
+    const r = readShare(location.hash);
+    if (r.ok && enterShared({ kind: 'link', seed: r.seed, build: r.build }, r.setup)) { openSetupAfterSplash = true; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
+  }
   onPreview?.(cfg.time);
   onWeather?.(cfg.weather);
 
