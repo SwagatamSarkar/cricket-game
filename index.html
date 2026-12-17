@@ -708,6 +708,17 @@
     .charts select option { color: #000; }
     .charts .csum { margin: 4px 0 0; opacity: 0.75; font-size: 12px; min-height: 30px; }
     .charts .cnone { opacity: 0.6; }
+    .charts .ctab2 { margin-top: 0; }
+    .charts .ccol.wide { width: 340px; max-width: 100%; }
+    .charts .chart.worm, .charts .chart.manhattan { max-width: 100%; height: auto; }
+    .pcard .pbar { position: absolute; left: 16px; right: 14px; bottom: 2px; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.14); overflow: hidden; }
+    .pcard .pbar b { display: block; height: 100%; border-radius: 2px; background: hsl(var(--p, 120), 75%, 55%); transition: width 0.4s; }
+    body.reduce-motion .pcard .pbar b, body.reduce-motion #overcard, body.reduce-motion #delivery { transition: none; }
+    #overcard .obworm { margin-top: 6px; }
+    #overcard .obworm svg { max-width: 100%; height: auto; }
+    #overcard .obworm .clegend { display: flex; gap: 10px; justify-content: center; font: 600 11px system-ui, sans-serif; opacity: 0.85; }
+    #overcard .obworm .clegend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+    @media (max-height: 520px) { #overcard .obworm { display: none; } }
     .charts .clegend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; opacity: 0.85; font-size: 11px; }
     .charts .clegend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
     .charts svg { display: block; }
@@ -992,7 +1003,7 @@
         <div class="hi" id="rTiles"></div>
         <div id="rRec"></div>
         <div id="rChartSum"></div>
-        <details id="rChartBox" open><summary>Wagon wheel and pitch map</summary><div id="rCharts" class="charts"></div></details>
+        <details id="rChartBox" open><summary>Wagon wheel, pitch map and overs</summary><div id="rCharts" class="charts"></div></details>
         <div id="rCards"></div>
         <div class="btns">
           <button class="btn primary" id="btn-rematch">Rematch <kbd>Space</kbd></button>
@@ -1011,7 +1022,7 @@
           <div><h3>Batting</h3><table id="cardBat"></table></div>
           <div><h3>Bowling</h3><table id="cardBowl"></table><div class="hi" id="cardHi"></div></div>
         </div>
-        <details id="cardChartBox"><summary>Wagon wheel and pitch map</summary><div id="cardCharts" class="charts"></div></details>
+        <details id="cardChartBox"><summary>Wagon wheel, pitch map and overs</summary><div id="cardCharts" class="charts"></div></details>
         <p id="stats"></p>
         <div class="btns">
           <button class="btn primary" id="btn-again">Play again <kbd>Space</kbd></button>

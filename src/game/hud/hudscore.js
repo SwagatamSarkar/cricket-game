@@ -13,6 +13,7 @@ import { winProbability, momentumText } from '../../match/pressure.js';
 import { batterProfile, STYLE_LABEL } from '../../ai/ai.js';
 import { oversFromBalls } from '../../match/stats.js';
 
+export const pressureWord = (p) => (p >= 0.6 ? 'high' : p >= 0.3 ? 'rising' : 'settled'); // v8.37
 export function createHudScore(ctx) {
   let lastRuns = -1;
   function renderScore() {
@@ -65,8 +66,16 @@ export function createHudScore(ctx) {
     const m = momentumText({ chasingName: battingTeam.name, prob, pressure: tracker.value(sit), prevPressure: tracker.prev, bowling: !userBatting });
     return `${base} · ${m.odds}${m.note ? ' · ' + m.note : ''}`;
   }
+  // v8.37: the striker's pressure, 0 to 1, for the thin bar on his card (display only; null in the nets, challenges and when there is no match)
+  function strikerPressure() {
+    const { match, practiceOn, challenge, innings, tracker } = ctx;
+    if (!match || practiceOn || challenge || !tracker) return null;
+    const sit = match.isChase ? { chasing: true, target: match.target, runs: innings.runs, wickets: innings.wickets, legalBalls: innings.legalBalls, maxBalls: match.maxBalls, maxWickets: match.maxWickets } : null;
+    return tracker.value(sit);
+  }
   function renderCards() {
     const { battingRoster, stats, userBatting, order, curBowler, curBowlerIdx } = ctx;
+    const pr = strikerPressure();
     if (!battingRoster) return;
     const mk = (el, idx, on) => {
       if (idx === null || idx === undefined || idx >= battingRoster.players.length) { el.style.display = 'none'; return; }
@@ -77,7 +86,8 @@ export function createHudScore(ctx) {
       const sty = STYLE_LABEL[batterProfile(p).style]; // v7.9: scouting note on the AI side's batters; a tooltip on your own
       el.title = sty;
       el.innerHTML = `<span class="nm">${p.short}${on ? '*' : ''}<small>${(ctx.lefty(p) ? 'LHB ' : '') + (p.role === 'keeper' ? 'WK ' : '') + (userBatting ? '' : sty)}</small></span>` +
-        `<span class="sc">${st.runs}<small> (${st.balls})</small></span>`;
+        `<span class="sc">${st.runs}<small> (${st.balls})</small></span>` +
+        (on && pr != null ? `<span class="pbar" title="Pressure on the batter: ${pressureWord(pr)}"><b style="width:${Math.round(pr * 100)}%;--p:${Math.round(120 - 120 * pr)}"></b></span>` : '');
     };
     mk(hud.bat1, order.striker, true);
     mk(hud.bat2, order.nonStriker, false);

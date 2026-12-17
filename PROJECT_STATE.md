@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v8.36.0 "Casual touch controls" (see `CHANGELOG.md`; on `feature/touch-controls-v8.36` until its PR is merged; v8.35 was the design spike, docs only). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v8.37.0 "Broadcast cosmetics" (see `CHANGELOG.md`; on `feature/broadcast-cosmetics-v8.37` until its PR is merged; v8.36 touch is on `main`; the next release is v9.0.0). Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-17. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -48,6 +48,7 @@
 | `src/core/bugreport.js` | **v8.13, pure.** The "Copy bug report" text: readable lines plus the gzipped event log (`formatReport`, `parseReport`). **v8.34:** `deviceLines` adds frame time (average and p99), quality tier and whether it changed, pixel ratio, screen and window size, touch and gamepad; the user agent was already there. Old reports still read. `tools/replay-report.cjs` plays one back. |
 | `src/core/esc.js`, `src/core/layout.js`, `src/game/view/layout.js` | **v8.34.** `esc` is the one HTML escape (all five characters; every page-writing file uses it). `layout.js` (pure): `rotateNeeded` (touch, upright, in play), `touchOnly`. The view file reads the window and pointer, shows the rotate card, and `tick` waits while it shows. |
 | `src/batting/touchshot.js`, `src/batting/gesture.js`, `src/core/touch.js`, `src/game/input/touchact.js`, `src/game/input/touchlayer.js` | **v8.36.** Casual touch. Pure: `touchFlags` (a gesture to aim, loft, defend; never picks the shot), the `Recogniser` (24 px dead zone, 70 ms hold, swipe direction and upward loft), the `tch` entry layout, strip cell and pace cycle. Game side: `applyTouch` (shared by live touch and replay, goes through `press()`, `aimStep()` and the held keys with the Broadcast mirror) and the DOM layer (pitch swipe surface, Defend, Pace or Spin, strip, Release, coach). `PHONE_ZOOM` and `phoneZoom()` are in `src/camera/framing.js` (draw-time only). |
+| `src/hud/overchart.js` | **v8.37, pure, display only.** `overTotals` (runs and wickets per over from `Innings.history`), `wormPoints`, `manhattanSVG`, `wormSVG`, `wormLegend`, `overChartSummary`. Used by the Overs tab in `chartpanel.js` and the over card (`overWorm` in `matchflow.js`); the pressure bar is in `hudscore.js` (`strikerPressure`). |
 | `src/match/boundaryrate.js` | **v8.34, pure.** Sego's boundary rate: `countBall` (legal balls he batted in real matches, leaving out sims, nets, challenges and replays), `boundaryRate`, `rateText`. The record keeps `faced` and `bounds`; the home record panel shows the rate. |
 | `src/render/glguard.js` | **v8.12.** No-WebGL message; pause, input block and recovery on a lost WebGL context. |
 | `src/batting/suited.js` | **v8.16, pure, display only.** `suitedShots` and `suitedText`: which shots suited a ball, shown after a poor hit or miss. |
@@ -163,9 +164,11 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 1. **v8.34 "playtest-ready" (this release; sim-neutral, all 15 fingerprints identical):** richer bug report, phone and Xbox start tier, one `esc()`, phone basics (viewport, gestures, safe areas, rotate card, short-screen layout, one Nets card on the home screen), Sego's boundary rate (item 3), and `docs/PLAYTEST.md` (item 24).
 2. **v8.35 touch design spike:** a short design doc and a layout at 844x390 and 390x844; no sim changes. The only phone mode for the rollout is **Casual**: tap to swing, swipe direction to aim, the game picks the shot from the ball and the swipe, timing still sets quality; phone bowling is simplified (tap line and length, one pace choice, one release tap). Full controls on phones come later.
 3. **v8.36 Casual touch controls (item 19; built, awaiting Sego's phone hand-play):** batting by tap and swipe, bowling by strip, pace and Release, every touch input logged (`tch`), a tighter phone camera. Open for the next release from his notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, the tap-on-pads assist, the phone zoom value.
-4. **Share links (item 27),** validated against the registries, so a friend opens one link on a phone. (Daily seed, item 26, rides with it.)
-5. **A playtest wave,** on phones first, then laptops.
-6. **Gamepad and controller-navigable menus (Xbox),** then the "broadcast" release, decided by the feedback.
+4. **v8.37 broadcast cosmetics (this release; display only, sim-neutral; the last v8.x):** Manhattan and worm charts (an "Overs" tab beside the wagon wheel in the result card and pause panel; a small worm on the between-overs card), a pressure bar on the striker's card, reduced-motion handling for the over card. The km/h readout already existed (top pill at release and bounce) and is unchanged.
+5. **v9.0 "share" (Sego, 2026-12-17: the version series moves from v8.x to v9.x after v8.37):** share links (item 27: match setup and seed only, opens the setup screen pre-filled with a Start button) with the daily seed (item 26); two touch follow-ups (ball-by-ball replay gets the phone zoom; a plain tap on pads flicks via `TAP_ASSIST`).
+6. **v9.1 touch polish,** from his phone notes: the three 390 px layout fixes, Advance, left-handed layout, Easy window, back-dating, `PHONE_ZOOM`.
+7. **v9.2 playtest wave,** on phones first, then laptops; fixes from it.
+8. **v9.3 gamepad and controller-navigable menus (Xbox),** then the "broadcast" release, decided by the feedback. Later items stay parked.
 
 **Later (parked, not scheduled):** High quality tier (item 22), Career (item 23), signature buildings (item 16), richer crowd audio (item 11), more scenery.
 
@@ -179,7 +182,7 @@ Each phase can ride along with a feature. Check with `tools/fingerprints.cjs`.
 | 4 | Volume slider (**built** after v8.29, hand-play owed) | 0.25 | | Level is saved; mute still works |
 | 6 | Profile all the grounds (**done for the first 72**: `docs/venue-profile-v8.29.md`, `tools/groundprof.cjs`; the eight v8.33 grounds are not profiled yet) | 0.25 | | Draw calls and triangles listed for each |
 | 7 | Wipes around replays | 0.5 | | No input lost; Reduced motion skips them |
-| 8 | Worm and Manhattan charts | 0.5 | | Totals match the scorecard |
+| 8 | Worm and Manhattan charts (**built v8.37**) | 0.5 | | Totals match the scorecard |
 | 9 | Ball tracking after bowled and lbw | 0.5 | | Path ends where the ball did; fingerprints unchanged |
 | 10 | More replay angles | 0.5 | | Fingerprints unchanged |
 | 11 | Richer crowd audio (**later**) | 0.75 | | Sego prefers it |
