@@ -23,11 +23,37 @@ function panel() {
   };
 }
 
+/** v9.2.1: what this browser says about WebGL, so a console (no dev tools) can report why it failed. Never throws. */
+export function webglReport() {
+  const out = [];
+  for (const kind of ['webgl2', 'webgl']) {
+    try {
+      const gl = document.createElement('canvas').getContext(kind);
+      out.push(`${kind}: ${gl ? 'yes' : 'no'}`);
+      if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext(); // give the probe's context back at once
+    } catch (err) { out.push(`${kind}: error ${String(err && err.message || err).slice(0, 60)}`); }
+  }
+  return `${out.join(', ')}. ${navigator.userAgent}`;
+}
+
+/** Make the renderer. Some browsers (v9.2.1: Edge on an Xbox Series S) refuse the first context request, so try plainer ones in turn:
+ *  the tier's antialiasing, then none, then low-power, then no stencil. Returns the renderer; throws the first error when all four fail. */
+export function createRenderer(THREE, antialias) {
+  const tries = [{ antialias }, { antialias: false }, { antialias: false, powerPreference: 'low-power' }, { antialias: false, stencil: false, powerPreference: 'low-power' }];
+  let first = null;
+  for (const o of tries) { try { return new THREE.WebGLRenderer(o); } catch (err) { first = first || err; } }
+  throw first;
+}
+
 /** The game could not create a WebGL context at all. */
-export function showNoWebGL() {
+export function showNoWebGL(err) {
   const p = panel();
   p.show('3D graphics are not available', 'This game needs WebGL. Try an up-to-date Chrome, Edge, Safari or Firefox with hardware acceleration switched on, then reload.', 'Reload');
   p.button.addEventListener('click', () => location.reload());
+  const note = document.createElement('span');
+  note.style.cssText = 'max-width:560px;font-size:12px;opacity:0.65;word-break:break-word';
+  note.textContent = `${err && err.message ? err.message + '. ' : ''}${webglReport()}`;
+  p.button.before(note);
 }
 
 /** Watch a renderer's canvas. `onRestored` runs once the context is back, before the player continues. */
