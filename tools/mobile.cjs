@@ -245,8 +245,8 @@ async function overlapPass(browser) {
     at = await page.evaluate(() => window.__cricket.state);
     if (!want.includes(at)) { note(name, `never reached ${want[0]} (at ${at})`); await ctx.close(); continue; }
     // v9.3: the lower-third card lives on a wall-clock timer, so a slow CI runner had it on screen and a laptop did not (the check failed only on GitHub). Show the worst case, a bowler card with stat chips, so every run measures it.
-    await page.evaluate(() => { const l = document.getElementById('lower'); l.className = 'show'; l.querySelector('.k').textContent = 'Bowler'; l.querySelector('.t').textContent = 'Someone Longname'; l.querySelector('.s').textContent = 'Right-arm fast · swing and a very good yorker'; l.querySelector('.c').innerHTML = ['PACE 88', 'SWING 70', 'ACC 80'].map((x) => `<span>${x}<b>9</b></span>`).join(''); });
-    await page.waitForTimeout(900); // the lower-third slides in from the left: measured mid-slide it looked like it sat on the Stance button (the GitHub failure of 2026-12-18)
+    await page.evaluate(() => { const l = document.getElementById('lower'); l.className = 'show'; l.style.transition = 'none'; l.style.transform = 'none'; /* the slide-in is frame-bound: a slow runner measured it at x=-87 even after a 0.9 s wait */ l.querySelector('.k').textContent = 'Bowler'; l.querySelector('.t').textContent = 'Someone Longname'; l.querySelector('.s').textContent = 'Right-arm fast · swing and a very good yorker'; l.querySelector('.c').innerHTML = ['PACE 88', 'SWING 70', 'ACC 80'].map((x) => `<span>${x}<b>9</b></span>`).join(''); });
+    await page.waitForTimeout(200);
     const r = await page.evaluate((sels) => {
       const els = sels.map((s) => { const e = document.querySelector(s); if (!e) return null; if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || +getComputedStyle(e).opacity < 0.05) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { s, l: b.left, t: b.top, r: b.right, b: b.bottom } : null; }).filter(Boolean);
       const hits = [];
