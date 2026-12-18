@@ -847,19 +847,19 @@
     /* v9.2.1: phone layout fixes (display only). While a ball is live and you bat, the scoreboard is a one-line strip (flag, score, overs, target)
        at 30% opacity so the bowler shows through; the full panel returns between balls. The batter cards sit right of Defend and Stance. */
     @media (max-height: 480px) {
-      body.touch-only.t-bat #score { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 36px; opacity: 0.3; transition: opacity 0.15s; border-radius: 10px; }
-      body.touch-only.t-bat #scoreTop { padding: 3px 10px 3px 14px; gap: 8px; }
-      body.touch-only.t-bat #overs .x { display: none; } /* pace, projection and difficulty come back between balls */
-      body.touch-only.t-bat #flag { width: 28px; height: 19px; }
-      body.touch-only.t-bat #scoreTop > div { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
-      body.touch-only.t-bat :is(#teamcode, #stand, #drsinfo, #ticker, #over) { display: none !important; }
-      body.touch-only.t-bat #score .big { font-size: 20px; line-height: 1; }
-      body.touch-only.t-bat #score .sub { font-size: 11px; margin: 0; }
-      body.touch-only.t-bat #chase { padding: 0 10px 4px 14px; font-size: 11px; white-space: nowrap; } /* the target stays on the strip, as a second line only while chasing */
+      body.touch-only:is(.t-bat, .t-bowl) #score { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 36px; opacity: 0.3; transition: opacity 0.15s; border-radius: 10px; }
+      body.touch-only:is(.t-bat, .t-bowl) #scoreTop { padding: 3px 10px 3px 14px; gap: 8px; }
+      body.touch-only:is(.t-bat, .t-bowl) #overs .x { display: none; } /* pace, projection and difficulty come back between balls */
+      body.touch-only:is(.t-bat, .t-bowl) #flag { width: 28px; height: 19px; }
+      body.touch-only:is(.t-bat, .t-bowl) #scoreTop > div { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+      body.touch-only:is(.t-bat, .t-bowl) :is(#teamcode, #stand, #drsinfo, #ticker, #over) { display: none !important; }
+      body.touch-only:is(.t-bat, .t-bowl) #score .big { font-size: 20px; line-height: 1; }
+      body.touch-only:is(.t-bat, .t-bowl) #score .sub { font-size: 11px; margin: 0; }
+      body.touch-only:is(.t-bat, .t-bowl) #chase { padding: 0 10px 4px 14px; font-size: 11px; white-space: nowrap; } /* the target stays on the strip, as a second line only while chasing */
       #cards { left: calc(100px + var(--sal)); }
       #simbar { top: calc(66px + var(--sat)); } /* under the 44 px top-right row */
       #cards .pcard, #bowlcard .pcard { min-width: 0; width: 270px; box-sizing: border-box; } /* the intro's 270px content width made the HUD cards 296 wide */
-      body.t-aim #tCoach { top: calc(132px + var(--sat)); } /* clear of the full scoreboard panel while bowling (batting has the strip) */
+      body.t-aim #tCoach { top: calc(66px + var(--sat)); } /* v9.3: bowling has the strip too, so the tip sits just under it */
     }
     @media (max-height: 480px) and (max-width: 720px) {
       #cards .pcard, #bowlcard .pcard { font-size: 11px; gap: 8px; padding: 4px 8px 4px 12px; }

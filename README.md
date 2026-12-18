@@ -1,4 +1,4 @@
-# Prime Time Cricket v9.2.0
+# Prime Time Cricket v9.2.1
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard, an Xbox controller in Edge, or Casual touch controls on a phone held sideways: tap to swing, swipe to aim)
 
@@ -84,7 +84,7 @@ Press **H** in a match for the full panel (it pauses the game). Arrow keys work 
 | O / J / K / I | Sim the over / the next 5 overs / the next 10 overs / the rest of the innings (between balls) |
 | Esc | Back to the menu (stops a sim first) |
 
-**On a phone** (held sideways, Casual mode): tap to swing, swipe left or right to aim, swipe up to loft, hold the Defend button and tap to defend. Bowling: tap the pitch strip to place the ball, pick pace (or spin), then press Release.
+**On a phone** (held sideways, Casual mode): tap to swing, swipe left or right to aim, swipe up to loft, hold the Defend button and tap to defend. Bowling: tap the pitch strip to place the ball, pick pace (or spin), then press Release. The Menu, Pause and Full buttons sit top right; while batting the scoreboard is one line, with the target below it when you chase.
 
 Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.
 
@@ -95,5 +95,7 @@ The build uses relative paths, so it runs from any folder. `.github/workflows/pa
 
 - No third-party model or file ships: the players, stadiums, crowd, skylines, kit and sound are all generated in code (v8.6 removed the unverified Xbot model; see `ASSET_MANIFEST.md`).
 - Licence: [all rights reserved](LICENSE). You may play the published game; you may not copy, change, redistribute or sell it without written consent. Three.js and Vite keep their own licences; the build publishes the notices of what it bundles in `third-party-notices.md`.
+
+Every pull request runs the tests and build, the smoke run, determinism (Classic and Broadcast), the 15 sim fingerprints and the emulated-iPhone phone pass (`tools/mobile.cjs`, layout, touch match and replay); balance runs as a warning only. Deploys skip the last two, since the pull request already ran them.
 
 Source layout: see the Architecture table in `PROJECT_STATE.md`. Tests are in `test/` (`npm test`); headless tools are in `tools/` (see `QUICKSTART.md`).
