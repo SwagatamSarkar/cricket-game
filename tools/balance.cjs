@@ -73,13 +73,16 @@ const merge = (arrs) => stat(arrs.flat());
       userBatting: merge(res.map((r) => r.userBat)), aiBatting: merge(res.map((r) => r.aiBat)),
       aiBattingChasing: merge(res.filter((r) => r.userBatFirst).map((r) => r.aiBat)),   // AI chases (user bowls second)
       aiBattingFirst: merge(res.filter((r) => !r.userBatFirst).map((r) => r.aiBat)),
+      // v9.3: pace against spin (the log carries the bowler's kind)
+      userBatPace: merge(res.map((r) => r.userBat.filter((b) => b.kind === 'pace'))), userBatSpin: merge(res.map((r) => r.userBat.filter((b) => b.kind === 'spin'))),
+      aiBatPace: merge(res.map((r) => r.aiBat.filter((b) => b.kind === 'pace'))), aiBatSpin: merge(res.map((r) => r.aiBat.filter((b) => b.kind === 'spin'))),
     };
     await page.close();
   }
   const f = (x) => (x == null ? '-' : typeof x === 'number' ? (x < 3 && x % 1 ? x.toFixed(3) : x.toFixed(1)) : x);
   for (const [k, v] of Object.entries(out)) {
     console.log(`\n== ${k}  (${v.matches} matches, ${v.finished} finished)`);
-    for (const side of ['userBatting', 'aiBatting', 'aiBattingChasing', 'aiBattingFirst']) {
+    for (const side of ['userBatting', 'aiBatting', 'aiBattingChasing', 'aiBattingFirst', 'userBatPace', 'userBatSpin', 'aiBatPace', 'aiBatSpin']) {
       const s = v[side];
       console.log(`  ${side.padEnd(17)} balls ${String(s.balls).padStart(4)}  RR ${f(s.rr).padStart(5)}  boundary ${(s.bdry * 100).toFixed(1).padStart(5)}%  sixes ${(s.sixes * 100).toFixed(1).padStart(4)}%  dots ${(s.dots * 100).toFixed(1).padStart(5)}%  wk ${String(s.wk).padStart(3)}  balls/wk ${f(s.ballsPerWk).padStart(5)}  edges ${(s.edges * 100).toFixed(1).padStart(4)}% (${s.edgeOut} out)  risky ${s.risky} turned ${s.turned}  ${JSON.stringify(s.hows)}`);
     }

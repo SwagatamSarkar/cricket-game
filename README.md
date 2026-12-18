@@ -2,7 +2,7 @@
 
 **Play it now:** https://swagatamsarkar.github.io/prime-time-cricket/ (keyboard, an Xbox controller in Edge, or Casual touch controls on a phone held sideways: tap to swing, swipe to aim)
 
-**v9.3 "Polish" is under way:** the phone scoreboard is one line while you bat and bowl, every pull request now runs the sim fingerprints and an emulated-iPhone pass, and the player and presentation polish list (impact feel, secondary motion, screen finish, Whites kit, cutscenes) is in `PROJECT_STATE.md`.
+**v9.4 "Tuning" is under way:** the AI is being made harder and more realistic. Medium AI batters now score at a believable rate (they were far too weak against spin) and Hard is a real step up. v9.3 added a one-line phone scoreboard and pull-request checks (sim fingerprints, emulated-iPhone pass). The player and presentation polish list (impact feel, secondary motion, screen finish, Whites kit, cutscenes) is scheduled for v9.5 in `PROJECT_STATE.md`.
 
 **T20-style cricket in your browser, presented like a TV broadcast.** A stylized 3D arcade game (Three.js + Vite) with a full match against an AI that learns how you score. Nothing to install, no account, nothing sent anywhere. All players are fictional.
 

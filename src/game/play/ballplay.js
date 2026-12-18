@@ -211,7 +211,7 @@ export function finishDelivery(o0) {
   }
   S.tracker.record({ runs: o.runs, wicket: o.wicket, extra: o.extra, quality: S.lastQuality });
   if (o.extra !== 'wide' && S.setupNow.rec && !S.practiceOn) histOf(strikerIdx).push(S.setupNow.rec); // v8.1.1: he has now faced it
-  dbg.log.push({ ctx: !S.userBatting && !S.practiceOn ? S.aiCtx : null, text: o.text, runs: o.runs, wicket: !!o.wicket, how: o.how || null, extra: o.extra || null, variation: S.variation && S.variation.name,
+  dbg.log.push({ ctx: !S.userBatting && !S.practiceOn ? S.aiCtx : null, text: o.text, runs: o.runs, wicket: !!o.wicket, how: o.how || null, extra: o.extra || null, kind: S.bowlerKind, variation: S.variation && S.variation.name,
     shot: S.hitInfo && S.hitInfo.shot ? S.hitInfo.shot.type : null, went: S.hitInfo ? S.hitInfo.went : null, ft: S.hitInfo ? +S.hitInfo.time.toFixed(2) : null,
     res: S.plan ? { a: S.plan.res.attempted, s: S.plan.res.safe, ro: S.plan.res.runOut, tb: !!S.plan.res.turned, arr: +(S.plan.res.arrive || 0).toFixed(2) } : null });
   renderScore();

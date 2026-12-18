@@ -119,3 +119,6 @@ export function aiSetupPlan(hist, strengths, kind, { rnd, use = 0.4 } = {}) {
   return best;
 }
 export const AI_SETUP_USE = { easy: 0.2, medium: 0.4, hard: 0.6 };
+// v9.4: how often an AI pace bowler with no plan lands the ball in the good-length zone instead of anywhere from full toss to bouncer (2.2 to 8.2 m: only about a quarter were good length, so pace was easier to hit than spin). V8OFF=bowldisc.
+export const AI_PACE_DISCIPLINE = { easy: 0, medium: 0.35, hard: 0.5 };
+export const GOOD_LENGTH_ZONE = [3.6, 5.4];

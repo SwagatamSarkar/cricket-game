@@ -59,7 +59,7 @@ test('v8.4: a steep chase in the death overs slogs (loft far more often than a c
   const mk = (runs) => ({ chasing: true, target: 60, runs, wickets: 3, legalBalls: 54, maxBalls: 60, maxWickets: 10 });
   const run = (sit, tune) => { let n = 0, k = 0, seed = 9; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     for (let i = 0; i < 400; i++) { const p = aiShotPlan({ batter: { bat: 60, power: 60 }, ball: { x: 0.2, y: 0.6, speed: 30, len: 4.5 }, situation: sit, difficulty: 'medium', rnd, tune }); if (p.swing) { n++; if (p.loft) k++; } } return k / n; };
-  const steep = run(mk(30), null), easy = run(mk(57), null), off = run(mk(30), { slog: 0 });
+  const steep = run(mk(30), { loftChance: 0.3 }), easy = run(mk(57), { loftChance: 0.3 }), off = run(mk(30), { slog: 0, loftChance: 0.3 }); // v9.4: loft chance pinned to the old global value
   assert.ok(steep > 0.6, `steep ${steep}`);
   assert.ok(steep > easy + 0.3, `${steep} vs ${easy}`);
   assert.ok(steep > off + 0.15, `${steep} vs off ${off}`);

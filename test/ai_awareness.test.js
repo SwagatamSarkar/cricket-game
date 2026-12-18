@@ -164,7 +164,7 @@ test('specialists are better against their bowling kind (smaller timing error)',
   const err = (prof, spinBall) => {
     const rnd = mulberry32(8); let sum = 0, n = 0;
     for (let i = 0; i < 800; i++) {
-      const p = aiShotPlan({ batter: { bat: 70, power: 70 }, ball: { x: 0.1, y: 0.6, speed: spinBall ? 20 : 30, spin: spinBall }, situation: sit(), difficulty: 'medium', rnd, profile: prof, faced: 10 });
+      const p = aiShotPlan({ batter: { bat: 70, power: 70 }, ball: { x: 0.1, y: 0.6, speed: spinBall ? 20 : 30, spin: spinBall }, situation: sit(), difficulty: 'medium', rnd, profile: prof, faced: 10, tune: { spinSigma: 1 } }); // v9.4: the difficulty's spin steadiness is tested separately
       if (p.swing) { sum += Math.abs(p.t); n++; }
     }
     return sum / n;
@@ -291,4 +291,16 @@ test('aimPrior and chooseAim give a valid, normalised choice', () => {
   for (const x of [-1, 0, 0.9]) assert.ok(Math.abs(aimPrior(x).reduce((a, b) => a + b) - 1) < 1e-9);
   const gv = gapValues(FIELD_OPEN_LEG);
   for (const r of [0, 0.5, 0.999]) { const c = chooseAim({ gv, prior: aimPrior(0.1), loft: false, k: 1, r }); assert.ok([-1, 0, 1].includes(c.aim)); }
+});
+
+test('v9.4: a steadier AI bat against spin (aiSpin) makes Medium and Hard timing errors against spin smaller than against pace-equivalent balls', () => {
+  const err = (diff, tune) => {
+    const rnd = mulberry32(5); let sum = 0, n = 0;
+    for (let i = 0; i < 800; i++) {
+      const p = aiShotPlan({ batter: { bat: 70, power: 70 }, ball: { x: 0.1, y: 0.6, speed: 20, spin: true, move: 0.8 }, situation: sit(), difficulty: diff, rnd, faced: 10, tune });
+      if (p.swing) { sum += Math.abs(p.t); n++; }
+    }
+    return sum / n;
+  };
+  for (const d of ['medium', 'hard']) assert.ok(err(d, null) < err(d, { spinSigma: 1 }), d);
 });

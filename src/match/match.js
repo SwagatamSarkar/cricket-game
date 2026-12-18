@@ -16,11 +16,13 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // userWindow    : multiplier on the user's batting timing window
 // fieldSkill    : multiplier on AI fielders' catching skill when the user bats
 // aiPower       : scale on the AI batter's shot speed (v7.8: tuned with tools/balance.cjs)
+// aiSpin        : v9.3, multiplier on the AI batter's timing error against spin (below 1 = steadier; the AI was far too weak against spin)
+// aiLoft        : v9.4, chance scale for the AI batter to loft the ball (was one global 0.3; more lofting means more sixes and more catches)
 // fieldAdapt    : how strongly the AI re-sets its field to where the user scores, 0..1
 export const DIFFICULTIES = {
-  easy:   { id: 'easy',   label: 'Easy',   aiTimingSigma: 0.42, aiAggression: 0.35, bowlError: 0.6,  userWindow: 1.2,  fieldSkill: 0.85, fieldAdapt: 0,    aiPower: 1.02 },
-  medium: { id: 'medium', label: 'Medium', aiTimingSigma: 0.30, aiAggression: 0.5,  bowlError: 1.0,  userWindow: 1.0,  fieldSkill: 1.0,  fieldAdapt: 0.55, aiPower: 0.96 },
-  hard:   { id: 'hard',   label: 'Hard',   aiTimingSigma: 0.21, aiAggression: 0.62, bowlError: 1.25, userWindow: 0.88, fieldSkill: 1.1,  fieldAdapt: 0.8,  aiPower: 0.88 },
+  easy:   { id: 'easy',   label: 'Easy',   aiTimingSigma: 0.42, aiAggression: 0.35, bowlError: 0.6,  userWindow: 1.2,  fieldSkill: 0.85, fieldAdapt: 0,    aiPower: 1.02, aiSpin: 1, aiLoft: 0.3 },
+  medium: { id: 'medium', label: 'Medium', aiTimingSigma: 0.30, aiAggression: 0.5,  bowlError: 1.0,  userWindow: 1.0,  fieldSkill: 1.0,  fieldAdapt: 0.55, aiPower: 1.0, aiSpin: 0.6, aiLoft: 0.4 },
+  hard:   { id: 'hard',   label: 'Hard',   aiTimingSigma: 0.21, aiAggression: 0.62, bowlError: 1.25, userWindow: 0.88, fieldSkill: 1.1,  fieldAdapt: 0.8,  aiPower: 0.92, aiSpin: 0.5, aiLoft: 0.55 },
 };
 export const DIFFICULTY_IDS = ['easy', 'medium', 'hard'];
 export const difficultyOf = (id) => DIFFICULTIES[id] || DIFFICULTIES.medium;
@@ -266,7 +268,7 @@ export function aiShotPlan({ batter, ball, situation, difficulty = 'medium', rnd
     const prior = aimPrior(ball.x);
     const gv = field ? gapValues(field) : null;
     const loftMod = gv ? clamp(1 + 0.45 * awarenessOf(difficulty) * airAdvantage(gv, prior), 0.45, 1.6) : 1;
-    loft = rnd() < Math.max(0.85 * slog, intent * (tune && tune.loftChance != null ? tune.loftChance : LOFT_CHANCE) * (0.5 + (batter.power ?? 60) / 100) * pf.loft * loftMod * (1 + 1.0 * need));
+    loft = rnd() < Math.max(0.85 * slog, intent * (tune && tune.loftChance != null ? tune.loftChance : d.aiLoft != null ? d.aiLoft : LOFT_CHANCE) * (0.5 + (batter.power ?? 60) / 100) * pf.loft * loftMod * (1 + 1.0 * need));
     const r = rnd();
     if (gv) { const c = chooseAim({ gv, prior, loft, k: gapKOf(difficulty), r }); aim = c.aim; gap = c.gap; }
     else if (ball.x > 0.4) aim = r < 0.55 ? 1 : r < 0.8 ? 0 : -1;
@@ -285,6 +287,7 @@ export function aiShotPlan({ batter, ball, situation, difficulty = 'medium', rnd
   sigma *= 1 + tn.qSigma * q / pr.punish + tn.pSigma * pr.crack * pressure;
   if (strengths) sigma *= clamp(1 - 0.12 * strengths.consistency - 0.08 * (ball.spin ? strengths.spin : strengths.pace), 0.75, 1.25); // v8.0
   if (loft) sigma *= 1.1;
+  if (ball.spin) sigma *= tn.spinSigma != null ? tn.spinSigma : d.aiSpin; // v9.3: a steadier AI bat against spin (`tune.spinSigma` overrides for trials)
   if (defend) sigma *= 0.7;
   let t = gauss(rnd) * sigma;
   if (ball.slower) t -= 0.25 * (1.2 - bat / 100); // through the shot early against a slower ball

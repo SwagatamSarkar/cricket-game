@@ -1,7 +1,16 @@
 # Changelog
 
-## v9.3.0: Polish (started 2026-12-18; more items to follow in this release)
-**Display and tooling only so far: sim untouched, no fingerprint change.**
+## v9.4.0: Tuning (in progress; branch `feat/v9.4-ai-tuning`; version files bump at release)
+**Gameplay tuning, a sim change:** the 15 fingerprints are regenerated at release and `V8OFF=retune93` restores the v9.2 AI batting numbers.
+
+Sego's hand-play (2026-12-18): AI batting felt weak on Medium, pace easier than spin to hit, both sides easy. He wants Medium harder and Hard harder still, with three levels kept.
+
+- **Medium AI batting:** the AI was very weak against spin (about 5 runs an over, 7% boundaries, a wicket every 7 balls, nearly all caught) and fine against pace. New `aiSpin` in `DIFFICULTIES` (Easy 1, Medium 0.6, Hard 0.5) steadies the AI batter's timing against spin; Medium `aiPower` 0.96 to 0.98. Two-seed average of 30 five-over matches: 7.6 to 8.8 runs an over, boundaries 13% to 17.7%, sixes 2.4% to 3.4%. Target 8.5 an over, 17 to 19%, 4 to 5% sixes, a wicket every 8 to 9 balls (wickets still low at one per 12).
+- **Hard AI batting (in progress):** Hard hit no harder than Medium (its `aiPower` was lower, 0.88 against 0.96). Target about 9.5 to 10 an over and 20 to 22% boundaries; a trial at 1.08 gave 13.6 an over, far too hot, so the value is being found by trials.
+- **Tool:** `tools/balance.cjs` splits results by bowler kind (`userBatPace`, `userBatSpin`, `aiBatPace`, `aiBatSpin`); the debug ball log carries `kind`.
+
+## v9.3.0: Phone and tooling (merged 2026-12-18; the polish work moved to v9.5)
+**Display and tooling only: sim untouched, no fingerprint change.**
 
 - **PR checks:** `.github/workflows/checks.yml` gains "Sim fingerprints (15 scenarios)" and "Phone pass (emulated iPhone)", run in parallel on every pull request and left out of the deploy gate. The first run on GitHub: fingerprints matched on Linux; the phone pass failed three overlap checks (the lower-third card against the Stance button), which turned out to be a test artefact: the card was measured mid slide-in.
 - **Touch-pass flake found:** a bug in `tools/mobile.cjs`, not the game: it tapped the pitch strip before the phone layer had laid it out, so the tap landed at 0,0 and logged a plain `pd`. It failed 3 of 3 runs before the fix and passed after. The pass now traces every pointer press and names the target and state of a stray one. The Broadcast determinism flake did not reproduce in 10 of 10 runs; cause still unknown.
@@ -9,7 +18,7 @@
 - **Scoreboard strip while bowling (phones):** the one-line strip used while batting now also shows while you aim, run in and deliver (`t-bowl` class, `src/game/input/touchlayer.js`). Not seen on a real phone.
 - **New tools:** `tools/playersheet.cjs` (every figure at real Broadcast size, day and night) and `tools/overstart.cjs` (what covers the pitch at each over start on a phone).
 - **Version files** were bumped to v9.2.1, which had shipped unbumped, and then to v9.3.0.
-- **Roadmap:** the outside review's polish handoff and his own list are merged into one ordered roadmap (`PROJECT_STATE.md`, "v9.3 polish roadmap"): contact sheet, impact feel, secondary motion, screen finish, particles, ball readability, skyline depth, sound, the `?toon` decision, replay wipes, optional licensed clips, a Whites kit option, cutscene upgrades. None of it is built yet except the contact-sheet tool.
+- **Roadmap:** the outside review's polish handoff and his own list are merged into one ordered roadmap (`PROJECT_STATE.md`, "v9.5 polish roadmap"): contact sheet, impact feel, secondary motion, screen finish, particles, ball readability, skyline depth, sound, the `?toon` decision, replay wipes, optional licensed clips, a Whites kit option, cutscene upgrades. None of it is built yet except the contact-sheet tool. It is now scheduled for v9.5 (`PROJECT_STATE.md`, "v9.5 polish roadmap").
 
 ## v9.2.1: Phone fixes (2026-12-17; the version files were bumped afterwards, in v9.3 work)
 **Display only: sim untouched, fingerprints not re-run.** From Sego's first iPhone notes; his later phone pass found the menu issues resolved.

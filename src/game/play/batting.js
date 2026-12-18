@@ -10,7 +10,7 @@ import { nameForChoice, timeToZ, updateWear } from './delivery.js';
 import { bowlerProfile } from '../../players/teams.js';
 import { bowlerGifts, paceRisk, pickVariation, userPaceVariation, userSpinVariation } from '../../bowling/bowling.js';
 import { MACHINE_ERR, machineSpeed, machineVariation } from '../../modes/practice.js';
-import { AI_SETUP_USE, aiSetupPlan, ballRecord as setupRecord, setupScore } from '../../ai/setup.js';
+import { AI_PACE_DISCIPLINE, AI_SETUP_USE, GOOD_LENGTH_ZONE, aiSetupPlan, ballRecord as setupRecord, setupScore } from '../../ai/setup.js';
 import { counterBall, learnUse } from '../../ai/learn.js';
 import { SHOT_LABEL, classifyShot, poseOf } from '../../batting/shots.js';
 import { aiNoBallChance } from '../../bowling/bowlmeter.js';
@@ -25,6 +25,7 @@ import { startRecording } from '../view/replaycontrol.js';
 import { assistOf, heldRecently } from '../../batting/timing.js';
 import { battingFit } from '../../batting/batting.js';
 
+const OLD_AI_POWER = { easy: 1.02, medium: 0.96, hard: 0.88 }; // the v9.2 values, for V8OFF=retune93
 export function planAI() {
   const arr = predictArrival();
   S.arrNow = arr;
@@ -45,7 +46,7 @@ export function planAI() {
     },
     strengths: S.batStrengths,
     situation, difficulty: S.cfg.difficulty, rnd: dbg.aiRnd || rand,
-    quality: S.lastQuality, pressure: S.tracker.value(situation), tune: dbg.aiTune || null,
+    quality: S.lastQuality, pressure: S.tracker.value(situation), tune: dbg.v8off && dbg.v8off.retune93 ? { aiPower: OLD_AI_POWER[S.cfg.difficulty], spinSigma: 1, loftChance: 0.3, ...dbg.aiTune } : dbg.aiTune || null, // V8OFF=retune93 restores the pre-v9.3 AI batting numbers
     profile: S.aiProfileNow = batterProfile(S.curBatter, dbg.noSpread ? null : S.cfg.difficulty), faced: S.tracker.faced,
     field: S.practiceOn || dbg.noGapAI ? null : fielders.map((f) => [f.home.x * batSgn(), f.home.z]),
   });
@@ -97,7 +98,9 @@ export function prepareDelivery(choice, rel) {
     line = wide
       ? (rand() < 0.5 ? -1 : 1) * (1.3 + rand() * 0.5)
       : (rand() - 0.5) * prof.lineSpread * 1.1;
-    const [lo, hi] = S.variation.length || [prof.lengthMin, prof.lengthMax];
+    let [lo, hi] = S.variation.length || [prof.lengthMin, prof.lengthMax];
+    const disc = S.practiceOn || S.bowlerKind !== 'pace' || S.variation.length || dbg.v8off && (dbg.v8off.bowldisc || dbg.v8off.retune93) ? 0 : AI_PACE_DISCIPLINE[S.cfg.difficulty] || 0; // v9.4
+    if (disc > 0 && rand() < disc) [lo, hi] = GOOD_LENGTH_ZONE;
     length = lo + rand() * (hi - lo);
     // v8.1.1: with some probability he follows the plan that sets this batter up (src/ai/setup.js), instead of a random ball
     const sp = S.practiceOn ? null : aiSetupPlan(histOf(order.striker), S.batStrengths, S.bowlerKind, { rnd: rand, use: AI_SETUP_USE[S.cfg.difficulty] ?? 0.4 });
