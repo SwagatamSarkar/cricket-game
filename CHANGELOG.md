@@ -1,5 +1,15 @@
 # Changelog
 
+## v9.3 (in progress, branch `feat/v9.3-ci-gaps-and-player-looks`; not released, version still v9.2.1)
+**Display and tooling only so far: sim untouched, no fingerprint change.**
+
+- **PR checks:** `.github/workflows/checks.yml` gains "Sim fingerprints (15 scenarios)" and "Phone pass (emulated iPhone)", run in parallel on every pull request and left out of the deploy gate. The first run on GitHub: fingerprints matched on Linux; the phone pass failed three overlap checks (the lower-third card against the Stance button), which turned out to be a test artefact: the card was measured mid slide-in.
+- **Touch-pass flake found:** a bug in `tools/mobile.cjs`, not the game: it tapped the pitch strip before the phone layer had laid it out, so the tap landed at 0,0 and logged a plain `pd`. It failed 3 of 3 runs before the fix and passed after. The pass now traces every pointer press and names the target and state of a stray one. The Broadcast determinism flake did not reproduce in 10 of 10 runs; cause still unknown.
+- **Overlap pass made deterministic:** the lower-third card lives on a wall-clock timer and slides in over 0.55 s, so a slow runner measured it mid-slide and a laptop usually did not (the pass failed only on GitHub). The pass now forces a worst-case card (a bowler card with stat chips) and waits 0.9 s for the slide before measuring; the final layout clears Stance at 844x390, 932x430 and 667x375.
+- **Scoreboard strip while bowling (phones):** the one-line strip used while batting now also shows while you aim, run in and deliver (`t-bowl` class, `src/game/input/touchlayer.js`). Not seen on a real phone.
+- **New tools:** `tools/playersheet.cjs` (every figure at real Broadcast size, day and night) and `tools/overstart.cjs` (what covers the pitch at each over start on a phone).
+- **Version files** were bumped to v9.2.1, which had shipped unbumped.
+
 ## v9.2.1: Phone fixes (2026-12-17; the version files were bumped afterwards, in v9.3 work)
 **Display only: sim untouched, fingerprints not re-run.** From Sego's first iPhone notes; his later phone pass found the menu issues resolved.
 

@@ -244,6 +244,9 @@ async function overlapPass(browser) {
     await page.waitForTimeout(900);
     at = await page.evaluate(() => window.__cricket.state);
     if (!want.includes(at)) { note(name, `never reached ${want[0]} (at ${at})`); await ctx.close(); continue; }
+    // v9.3: the lower-third card lives on a wall-clock timer, so a slow CI runner had it on screen and a laptop did not (the check failed only on GitHub). Show the worst case, a bowler card with stat chips, so every run measures it.
+    await page.evaluate(() => { const l = document.getElementById('lower'); l.className = 'show'; l.querySelector('.k').textContent = 'Bowler'; l.querySelector('.t').textContent = 'Someone Longname'; l.querySelector('.s').textContent = 'Right-arm fast · swing and a very good yorker'; l.querySelector('.c').innerHTML = ['PACE 88', 'SWING 70', 'ACC 80'].map((x) => `<span>${x}<b>9</b></span>`).join(''); });
+    await page.waitForTimeout(900); // the lower-third slides in from the left: measured mid-slide it looked like it sat on the Stance button (the GitHub failure of 2026-12-18)
     const r = await page.evaluate((sels) => {
       const els = sels.map((s) => { const e = document.querySelector(s); if (!e) return null; if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || +getComputedStyle(e).opacity < 0.05) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { s, l: b.left, t: b.top, r: b.right, b: b.bottom } : null; }).filter(Boolean);
       const hits = [];
@@ -252,6 +255,7 @@ async function overlapPass(browser) {
       return { hits, row, strip: els.find((e) => e.s === '#score') };
     }, OVERLAP_SELS);
     for (const x of r.hits) note(name, `${x} intersect`);
+    if (r.hits.length) console.log(name, 'boxes', JSON.stringify(await page.evaluate((hs) => hs.join(' x ').split(' x ').filter((v, i, a) => a.indexOf(v) === i).map((sel) => { const e = document.querySelector(sel), b = e.getBoundingClientRect(); return [sel, Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom), (e.textContent || '').trim().slice(0, 50)]; }), r.hits)));
     for (const b of r.row) { if (!b.ok) note(name, `${b.s} is covered: a tap would not reach it`); if (b.h < 43.5) note(name, `${b.s} is ${Math.round(b.h)} px tall (44 minimum)`); if (b.right < 12 || b.top < 12) note(name, `${b.s} is ${Math.round(b.right)} px from the right and ${Math.round(b.top)} px from the top edge (12 minimum)`); }
     if (side === 'bat' && r.strip && r.strip.b - r.strip.t > 40) note(name, `the scoreboard is ${Math.round(r.strip.b - r.strip.t)} px tall while batting (the strip should be about 36)`);
     console.log(`${name}: ${r.hits.length ? r.hits.join('; ') : 'no overlaps'}`);
