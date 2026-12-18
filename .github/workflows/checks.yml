@@ -76,6 +76,57 @@ jobs:
           path: smoke-shots
           if-no-files-found: ignore
 
+  # v9.3: these two run on every pull request, in parallel with the smoke job, and are left out of the deploy gate (the PR already ran them on the same code).
+  fingerprints:
+    name: Sim fingerprints (15 scenarios)
+    if: ${{ !inputs.gate && !inputs.skip_browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Compare with tools/fingerprints.json
+        run: node tools/fingerprints.cjs
+
+  phone:
+    name: Phone pass (emulated iPhone)
+    if: ${{ !inputs.gate && !inputs.skip_browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve the build
+        run: |
+          npx vite preview --port 5199 --strictPort > preview.log 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://localhost:5199/
+      - name: Phone pass (landscape, portrait, overlap, touch match and replay)
+        run: mkdir -p phone-shots && node tools/mobile.cjs
+        env:
+          OUT: phone-shots
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: phone-shots
+          path: phone-shots
+          if-no-files-found: ignore
+
   balance:
     name: Balance (warnings only)
     if: ${{ !inputs.gate }}

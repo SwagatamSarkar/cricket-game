@@ -118,6 +118,8 @@ async function run(browser, sz) {
 async function touchPass(browser) {
   const name = 'touch';
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA });
+  // v9.3: every pointer press is traced (target, game state, whether the touch layer took it) so a stray 'pd' names its cause
+  await ctx.addInitScript(() => { window.__pdTrace = []; window.addEventListener('pointerdown', (e) => { const c = window.__cricket, t = e.target; window.__pdTrace.push({ tag: t && t.tagName, id: t && (t.id || String(t.className || '').slice(0, 30)), type: e.pointerType, x: Math.round(e.clientX), y: Math.round(e.clientY), st: c && c.state, bat: c && c.userBatting, tick: c && c.simTick, stopped: false }); if (window.__pdTrace.length > 400) window.__pdTrace.shift(); }, true); });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('page error: ' + e.message));
@@ -175,7 +177,10 @@ async function touchPass(browser) {
           if (ph > 60) bad(`bowl: the release meter panel is ${Math.round(ph)} px tall`);
           await tap(420, 200); await step(5); if ((await st()) !== 'aim') bad('bowl: a tap on the pitch view released the ball');
         }
+        // v9.3: the layer syncs its buttons ten times a second, so right after a Release the next ball is in 'aim' before the strip is laid out; its centre is then (0,0) and the tap landed off the pitch view (the old flaky 'pd')
+        for (let k = 0; k < 30 && !(await page.evaluate(() => { const r = document.getElementById('tStrip').getBoundingClientRect(); return r.width > 20 && r.height > 20; })); k++) await wait(100);
         const [sx, sy] = await centre('#tStrip');
+        if (sx < 10 || sy < 10) { bad(`bowl: the pitch strip never laid out (centre ${Math.round(sx)},${Math.round(sy)})`); break; }
         await tap(sx + ((releases * 37) % 60) - 30, sy + ((releases * 53) % 100) - 50); await step(2);
         if (releases % 2 === 0) { if (await visible('#tPace')) await tapSel('#tPace'); else if (await visible('#tSpin')) await tapSel('#tSpin'); }
         await step(3 + (releases * 7) % 40); if (releases === 1) await shot('bowl-set');
@@ -205,7 +210,7 @@ async function touchPass(browser) {
   await shot('end');
   for (const t of ['down', 'up', 'tap', 'swipe', 'strip', 'btn']) if (!countOf(log, t)) bad(`log: no '${t}' touch entries`);
   console.log('log touch entries:', ['down', 'up', 'tap', 'swipe', 'strip', 'btn'].map((t) => `${t} ${countOf(log, t)}`).join(', '), '· balls', log.balls.length, '· inputs', log.inputs.length, '· result', log.result && log.result.text);
-  { const i = (log.inputs || []).findIndex((e) => e[1] === 'pd'); if (i >= 0) { console.log('first pd at input', i, 'of', log.inputs.length, JSON.stringify(log.inputs.slice(Math.max(0, i - 3), i + 3))); bad('log: a plain pointer press was logged, so a touch took the old swing path'); } }
+  { const i = (log.inputs || []).findIndex((e) => e[1] === 'pd'); if (i >= 0) { console.log('first pd at input', i, 'of', log.inputs.length, JSON.stringify(log.inputs.slice(Math.max(0, i - 3), i + 3))); bad('log: a plain pointer press was logged, so a touch took the old swing path'); const pdTicks = (log.inputs || []).filter((e) => e[1] === 'pd').map((e) => e[0]); const tr = await page.evaluate((ts) => window.__pdTrace.filter((p) => ts.some((t) => Math.abs(p.tick - t) <= 8)), pdTicks); console.log('pd ticks', JSON.stringify(pdTicks), 'pointer presses at those ticks:', JSON.stringify(tr)); } }
   await replayCheck(page, log, fpMod, 'touch match', bad, wait);
   if (errors.length) for (const e of errors.slice(0, 5)) bad(e);
   await ctx.close();

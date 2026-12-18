@@ -1,5 +1,14 @@
 # Changelog
 
+## v9.2.1: Phone fixes (2026-12-17; the version files were bumped afterwards, in v9.3 work)
+**Display only: sim untouched, fingerprints not re-run.** From Sego's first iPhone notes; his later phone pass found the menu issues resolved.
+
+- **Scoreboard strip while batting:** one line (target on a second line when chasing); pace, projection and difficulty show only between balls.
+- **Batter cards** sit right of Defend and Stance.
+- **Top-right Menu, Pause and Full buttons** are 44 px tall and 20 px off the edge; "Leave?" is red for 4 s; Sim buttons moved down.
+- **Xbox Edge "3D graphics are not available":** `createRenderer` retries plainer settings and the error screen prints the WebGL2/WebGL result and user agent.
+- **`ONLY=overlap` phone pass** (844x390, 932x430, 667x375) in `tools/mobile.cjs`; stale README line removed.
+
 ## v9.2.0: Xbox pad (2026-12-17)
 **Sim-neutral: pad presses are real key events, so they are logged as `kd`/`ku` and replay like keys.** 726 tests; `node tools/padcheck.cjs` drives a fake pad through the menu, pause and help. **Not yet tried on a real pad or an Xbox.**
 

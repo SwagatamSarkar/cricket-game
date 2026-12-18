@@ -125,6 +125,7 @@ export function createTouchLayer() {
     const bat = ok && S.userBatting && (S.state === 'runup' || S.state === 'bowling');
     const aim = ok && S.state === 'aim';
     body.classList.toggle('t-bat', bat); body.classList.toggle('t-aim', aim);
+    body.classList.toggle('t-bowl', ok && !S.userBatting && (S.state === 'aim' || S.state === 'runup' || S.state === 'bowling')); // v9.3: the one-line scoreboard strip while you bowl too
     body.classList.toggle('t-review', on && S.state === 'review' && !!S.drsRun && S.drsRun.phase === 'prompt' && !!S.drsRun.userSide);
     body.classList.toggle('t-play', on && !S.rotateBlock && S.state !== 'menu' && !S.paused && !S.helpOpen && !S.tutOpen && !S.simming);
     $('tDefend').classList.toggle('on', !!S.touchDefend);
