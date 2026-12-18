@@ -1,6 +1,6 @@
 # Project State: Prime Time Cricket
 
-**Current version:** v9.3.0 on `main` (merged 2026-12-18: phone scoreboard strip, PR checks, new tools). **v9.4.0 "Tuning" is in progress** on `feat/v9.4-ai-tuning` (AI batting harder and more realistic; see `CHANGELOG.md`). The polish roadmap moved to v9.5 (Sego, 2026-12-18) and is below. Live build: https://swagatamsarkar.github.io/prime-time-cricket/
+**Current version:** v9.4.0 "Tuning" on `feat/v9.4-ai-tuning` (not merged; AI batting harder and more realistic, AI pace bowlers land more good-length balls; hand-play owed, `docs/HANDPLAY_v9.4.md`; see `CHANGELOG.md`). `main` is v9.3.0 (merged 2026-12-18: phone scoreboard strip, PR checks, new tools). The polish roadmap moved to v9.5 (Sego, 2026-12-18) and is below. Live build: https://swagatamsarkar.github.io/prime-time-cricket/
 **Last updated:** 2026-12-17. Current state and working rules are in `HANDOFF.md`; this file holds the architecture and the roadmap. Shipped phases are in `docs/archive/` (`ROADMAP_shipped_phases.md`, `TRIMMED_2026-12-15.md`).
 **Goal:** Stylized 3D arcade cricket for personal play, browser-based (Vite + Three.js), because Xbox store cricket games are poorly reviewed. PC first; touch controls for phones are on the roadmap (item 19), and the rest of the iOS track (v12, v13) comes later.
 **Owner:** Sego. A hobby project, all rights reserved (`LICENSE`). All players are fictional; no real names, likenesses or logos.
@@ -140,7 +140,7 @@ v5 design decisions:
 | --- | --- | --- |
 | v1 to v8.33 | Prototype through match depth, venues, players, look pass, the shot audit, the `main.js` split, landmarks, moving life, player styles, and v8.33 tournaments (shipped phases: `docs/archive/`) | Shipped (hand-play still owed for parts) |
 | v9 | Presentation: highlights, replay extensions, venue graphics | Planned |
-| v9.4 | Tuning: AI batting harder and more realistic on Medium, Hard a real step up (three levels kept) | In progress |
+| v9.4 | Tuning: AI batting harder and more realistic on Medium, Hard a real step up (three levels kept) | Built, hand-play and fingerprint regeneration owed |
 | v9.5 | Polish: presentation and feel (the roadmap below), plus the older gameplay-feel leftovers | Planned |
 | v9.9 | High quality tier | Planned |
 | v10 | Modes and input | Partly in "Next items" |

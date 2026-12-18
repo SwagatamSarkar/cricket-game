@@ -1,13 +1,16 @@
 # Changelog
 
-## v9.4.0: Tuning (in progress; branch `feat/v9.4-ai-tuning`; version files bump at release)
+## v9.4.0: Tuning (2026-12-18, branch `feat/v9.4-ai-tuning`, not merged; hand-play and fingerprint regeneration still owed)
 **Gameplay tuning, a sim change:** the 15 fingerprints are regenerated at release and `V8OFF=retune93` restores the v9.2 AI batting numbers.
 
 Sego's hand-play (2026-12-18): AI batting felt weak on Medium, pace easier than spin to hit, both sides easy. He wants Medium harder and Hard harder still, with three levels kept.
 
-- **Medium AI batting:** the AI was very weak against spin (about 5 runs an over, 7% boundaries, a wicket every 7 balls, nearly all caught) and fine against pace. New `aiSpin` in `DIFFICULTIES` (Easy 1, Medium 0.6, Hard 0.5) steadies the AI batter's timing against spin; Medium `aiPower` 0.96 to 0.98. Two-seed average of 30 five-over matches: 7.6 to 8.8 runs an over, boundaries 13% to 17.7%, sixes 2.4% to 3.4%. Target 8.5 an over, 17 to 19%, 4 to 5% sixes, a wicket every 8 to 9 balls (wickets still low at one per 12).
-- **Hard AI batting (in progress):** Hard hit no harder than Medium (its `aiPower` was lower, 0.88 against 0.96). Target about 9.5 to 10 an over and 20 to 22% boundaries; a trial at 1.08 gave 13.6 an over, far too hot, so the value is being found by trials.
-- **Tool:** `tools/balance.cjs` splits results by bowler kind (`userBatPace`, `userBatSpin`, `aiBatPace`, `aiBatSpin`); the debug ball log carries `kind`.
+- **AI batting against spin:** it was very weak (about 5 runs an over, 7% boundaries, a wicket every 7 balls, nearly all caught) and fine against pace. New `aiSpin` in `DIFFICULTIES` (Easy 1, Medium 0.6, Hard 0.5) steadies the AI batter's timing against spin.
+- **Medium and Hard AI batting:** Hard hit no harder than Medium (its `aiPower` was lower, 0.88 against 0.96). Now `aiPower` Easy 1.02, Medium 1.0, Hard 0.92, and a new `aiLoft` (chance to loft: Easy 0.3, Medium 0.4, Hard 0.55; it was one global 0.3). Easy is unchanged. Seed 3, 30 five-over matches: Medium 7.6 to 9.0 runs an over (boundaries 13% to 20.6%, a wicket per 11.7 balls); Hard 8.1 to 9.6 (12.6% to 20.1%, a wicket per 14.2 balls). Targets: Medium about 8.5 an over; Hard 9.5 to 10. Medium looks slightly hot (`aiPower` 0.98 would cool it). Hard sixes (4%, target 6%) and Hard pace wickets stay low.
+- **AI pace bowlers:** with no plan, a pace ball's length was drawn from 2.2 to 8.2 m, so only about a quarter landed on a good length (spin has a tighter range): the likely reason pace felt easier than spin. `AI_PACE_DISCIPLINE` (Medium 35%, Hard 50%) now lands the ball in the good-length zone (3.6 to 5.4 m) that often. `V8OFF=bowldisc` switches only this off.
+- **Switches and tools:** `V8OFF=retune93` restores the v9.2 batting numbers and the old pace lengths. `tools/balance.cjs` splits results by bowler kind (`userBatPace`, `userBatSpin`, `aiBatPace`, `aiBatSpin`); the debug ball log carries `kind`. Two old tests pinned to the old values, one test added.
+- **Hand-play:** `docs/HANDPLAY_v9.4.md` is his checklist.
+- **Not verified yet:** the seed 11 confirmation of the final settings, the pace-length effect on the AI bowler, fingerprints (they will differ: regenerate with `WRITE=1` after `V8OFF=retune93` shows the 15 references restore), determinism and smoke, and feel on a real match.
 
 ## v9.3.0: Phone and tooling (merged 2026-12-18; the polish work moved to v9.5)
 **Display and tooling only: sim untouched, no fingerprint change.**
