@@ -15,6 +15,8 @@ const CARDS = ['#intro', '#overcard', '#splash2', '#lower', '#cards', '#bowlcard
   page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   await page.goto(`http://localhost:${process.env.PORT || 5199}/?quality=low&seed=7&notutorial&nosplash`);
   await page.waitForFunction(() => window.__cricket && window.__cricket.menu, null, { timeout: 120000 });
+  await page.waitForTimeout(500);
+  if (!(await page.evaluate(() => document.body.classList.contains('touch-only')))) { console.log('body.touch-only is not set: these frames are not a phone view'); process.exit(1); }
   await page.evaluate(([side, overs]) => {
     const d = window.__cricket.dbg; d.paused = true; d.fx = false; d.autoplay = true; d.toss = { userWins: true, decision: side };
     window.__cricket.start({ user: 'IND', opp: 'AUS', overs, time: 'day', difficulty: 'medium', venue: 'london', weather: 'clear', camera: 'broadcast', pace: 'broadcast', crowd: 'off', marker: 'auto', motion: 'full' }, { seed: 41 });

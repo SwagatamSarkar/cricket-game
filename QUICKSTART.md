@@ -1,4 +1,4 @@
-# Prime Time Cricket: Quick Start
+# Prime Time Cricket: Quick Start (v9.3.0)
 
 Live build (GitHub Pages, from `main`): https://swagatamsarkar.github.io/prime-time-cricket/
 Two-tier grounds: London and Kolkata by hand (`PROFILES`), other large and huge roofed grounds derived (`derivedProfile`), both in `src/stadium/groundprofile.js`; shots with `VENUE=kolkata TIMES=day,night node tools/lookshots.cjs <outdir>` (needs `npx vite preview --port 5199`).
@@ -75,6 +75,9 @@ A match for a script: `__cricket.start({...})`, then wait until `__cricket.match
 ## Tools (need `npm run build && npx vite preview --port 5199`)
 - The intro opens with a flyover of the ground's landmark (any tap or key skips it; none under Reduced motion). `V8OFF=flyover` turns it off, `V8OFF=introhold` removes the 2 s pause before the first run-up.
 - Look switches (add to the address): `?oldplayers` (players before v8.29), `?toon` (outline trial), `?flat` and `?plain` (plainer scenery, no moving life).
+- Contact sheet at real Broadcast size (v9.3): `node tools/playersheet.cjs <dir>` (`TIMES=day,night`, `TOON=1`; every figure at 1:1 and 2x for run-up, release, contact, fielding, aftermath).
+- Over start on a phone (v9.3): `SIDE=bat|bowl OUT=dir node tools/overstart.cjs` (lists every card covering the pitch at each over start, with screenshots).
+- Pull requests run tests, build, smoke, determinism, `tools/fingerprints.cjs` and `tools/mobile.cjs` (v9.3); balance is a warning only.
 - Player sheet: `node tools/playercompare.cjs <dir>` (each figure at real Broadcast size, with and without the outline).
 - Ground cost: `FRAMES=8 PORT=5199 node tools/groundprof.cjs out.json` (slow on software GL).
 - Smoke run (through the intro, both cameras, context loss): `node tools/smoke.cjs` (`ONLY=bowl-classic`, `SHOTS=dir`). About 4 minutes.

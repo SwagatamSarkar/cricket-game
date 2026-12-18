@@ -1,5 +1,16 @@
 # Changelog
 
+## v9.3.0: Polish (started 2026-12-18; more items to follow in this release)
+**Display and tooling only so far: sim untouched, no fingerprint change.**
+
+- **PR checks:** `.github/workflows/checks.yml` gains "Sim fingerprints (15 scenarios)" and "Phone pass (emulated iPhone)", run in parallel on every pull request and left out of the deploy gate. The first run on GitHub: fingerprints matched on Linux; the phone pass failed three overlap checks (the lower-third card against the Stance button), which turned out to be a test artefact: the card was measured mid slide-in.
+- **Touch-pass flake found:** a bug in `tools/mobile.cjs`, not the game: it tapped the pitch strip before the phone layer had laid it out, so the tap landed at 0,0 and logged a plain `pd`. It failed 3 of 3 runs before the fix and passed after. The pass now traces every pointer press and names the target and state of a stray one. The Broadcast determinism flake did not reproduce in 10 of 10 runs; cause still unknown.
+- **Overlap pass made deterministic:** the lower-third card lives on a wall-clock timer and slides in over 0.55 s, so a slow runner measured it mid-slide and a laptop usually did not (the pass failed only on GitHub). The pass now forces a worst-case card (a bowler card with stat chips) and switches its slide-in transition off before measuring (a 0.9 s wait was not enough on the slow runner: the slide is frame-bound and the bowling check still caught it at x=-87); the final layout clears Stance and Field at 844x390, 932x430 and 667x375.
+- **Scoreboard strip while bowling (phones):** the one-line strip used while batting now also shows while you aim, run in and deliver (`t-bowl` class, `src/game/input/touchlayer.js`). Not seen on a real phone.
+- **New tools:** `tools/playersheet.cjs` (every figure at real Broadcast size, day and night) and `tools/overstart.cjs` (what covers the pitch at each over start on a phone).
+- **Version files** were bumped to v9.2.1, which had shipped unbumped, and then to v9.3.0.
+- **Roadmap:** the outside review's polish handoff and his own list are merged into one ordered roadmap (`PROJECT_STATE.md`, "v9.3 polish roadmap"): contact sheet, impact feel, secondary motion, screen finish, particles, ball readability, skyline depth, sound, the `?toon` decision, replay wipes, optional licensed clips, a Whites kit option, cutscene upgrades. None of it is built yet except the contact-sheet tool.
+
 ## v9.2.1: Phone fixes (2026-12-17; the version files were bumped afterwards, in v9.3 work)
 **Display only: sim untouched, fingerprints not re-run.** From Sego's first iPhone notes; his later phone pass found the menu issues resolved.
 
