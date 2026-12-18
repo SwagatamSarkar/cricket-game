@@ -82,9 +82,10 @@ export function createTouchLayer() {
   const key = (k) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true })); };
   const tap = (el, fn) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); fn(); });
   let menuArmed = 0;
-  tap($('tMenu'), () => {
-    if (!menuArmed) { menuArmed = setTimeout(() => { menuArmed = 0; $('tMenu').textContent = 'Menu'; }, 3000); $('tMenu').textContent = 'Leave?'; return; }
-    clearTimeout(menuArmed); menuArmed = 0; $('tMenu').textContent = 'Menu'; key('Escape');
+  const disarm = () => { clearTimeout(menuArmed); menuArmed = 0; $('tMenu').textContent = 'Menu'; $('tMenu').classList.remove('arm'); };
+  tap($('tMenu'), () => { // the first tap asks "Leave?" (red), the second leaves; v9.2.1: the question stays up 4 s
+    if (!menuArmed) { menuArmed = setTimeout(disarm, 4000); $('tMenu').textContent = 'Leave?'; $('tMenu').classList.add('arm'); return; }
+    disarm(); key('Escape');
   });
   tap($('tStance'), () => { if (S.stance === 'attack') { key('q'); key('q'); } else key('e'); }); // Balanced, Attack, Defend, Balanced
   tap($('tField'), () => key('f'));

@@ -3,7 +3,7 @@ import { dual } from '../core/hints.js';
 import { S } from './state.js';
 import { QUALITY, autoPick, newAutoState, normalizeQuality, normalizeTier, pixelRatioFor, isMobileUa } from '../render/quality.js';
 import * as THREE from 'three';
-import { createGlGuard, showNoWebGL } from '../render/glguard.js';
+import { createGlGuard, showNoWebGL, createRenderer } from '../render/glguard.js';
 import { applyTime, applyTimeMix, loadVenue, setCrowdDetail, setQualitySetting } from './view/environment.js';
 import { fovForAspect } from '../camera/framing.js';
 import { setBoldTraits } from '../players/traits.js';
@@ -86,13 +86,13 @@ const qUrl = new URLSearchParams(location.search).get('quality');
 S.qualitySetting = normalizeQuality(qUrl || (() => { try { return window.localStorage.getItem('cricket-quality'); } catch { return null; } })());
 export const gpuInfo = (() => {
   let renderer = '';
-  try { const gl = document.createElement('canvas').getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''; } catch {}
+  try { const gl = document.createElement('canvas').getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''; if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} // v9.2.1: the probe hands its context back (a console may allow few)
   return { renderer, cores: navigator.hardwareConcurrency, memoryGB: navigator.deviceMemory, mobile: isMobileUa(navigator.userAgent), xbox: /Xbox/i.test(navigator.userAgent) };
 })();
 S.tier = S.qualitySetting === 'auto' ? autoPick(gpuInfo) : normalizeTier(S.qualitySetting);
 S.tierStart = S.tier; S.tierChanges = [];
 S.renderer = undefined;
-try { S.renderer = new THREE.WebGLRenderer({ antialias: QUALITY[S.tier].antialias }); } catch (err) { showNoWebGL(); throw err; }
+try { S.renderer = createRenderer(THREE, QUALITY[S.tier].antialias); } catch (err) { showNoWebGL(err); throw err; }
 // A lost context pauses the game (tick checks `blocked`); what was rendered into textures has to be drawn again.
 export const glGuard = createGlGuard(S.renderer.domElement, { onRestored: () => { S.envRT = null; applyTimeMix(...S.lastMix); S.replayWarm = false; } });
 S.renderer.setPixelRatio(pixelRatioFor(S.tier, window.devicePixelRatio, gpuInfo.mobile));

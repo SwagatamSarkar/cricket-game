@@ -36,7 +36,8 @@ export function createHudScore(ctx) {
     }
     lastRuns = innings.runs;
     const proj = ctx.gfxOn() && match && !match.isChase && !challenge ? projectedScore(innings.runs, innings.legalBalls, innings.maxOvers * innings.ballsPerOver) : 0; // v8.4: a projected total in the first innings
-    hud.overs.textContent = `Overs ${innings.oversText} / ${innings.maxOvers} · RR ${innings.runRate.toFixed(2)}${ctx.ppNow() ? ' · PP' : ''}${proj ? ` · Proj ${proj}` : ''} · ${difficultyOf(cfg.difficulty).label}`;
+    // the extras sit in a span so the phone's one-line strip (body.t-bat, v9.2.1) can drop them; every part is a number or one of our own labels
+    hud.overs.innerHTML = `Overs ${innings.oversText} / ${innings.maxOvers} · RR ${innings.runRate.toFixed(2)}<span class="x">${ctx.ppNow() ? ' · PP' : ''}${proj ? ` · Proj ${+proj}` : ''} · ${difficultyOf(cfg.difficulty).label}</span>`;
     hud.stand.textContent = practiceOn || ctx.standOff() ? '' : partnershipLine(stand.current);
     hud.over.innerHTML = '';
     for (const label of innings.thisOver) {

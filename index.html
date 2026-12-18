@@ -813,10 +813,12 @@
     #touch .tbtn.small { width: 64px; height: 64px; font-size: 12px; border-radius: 16px; }
     #touch .tbtn.big { width: 84px; height: 84px; font-size: 16px; background: rgba(40, 150, 90, 0.7); border-color: #9bf0bf; }
     #touch .tbtn.on, #touch .tbtn:active { background: rgba(255, 210, 63, 0.8); color: #1a1a1a; border-color: #ffd23f; }
-    #touch .tbtn.mini { width: auto; min-width: 52px; height: 36px; padding: 0 10px; border-radius: 10px; font-size: 12px; }
-    body.t-play #tMenu { display: block; top: calc(8px + var(--sat)); right: calc(8px + var(--sar)); }
-    body.t-play #tPause { display: block; top: calc(8px + var(--sat)); right: calc(72px + var(--sar)); }
-    body.t-play.can-full #tFull { display: block; top: calc(8px + var(--sat)); right: calc(140px + var(--sar)); }
+    #touch .tbtn.mini { width: auto; min-width: 64px; height: 44px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
+    #touch #tMenu.arm { background: rgba(192, 57, 43, 0.85); border-color: #ffb3a8; }
+    /* v9.2.1: the top-right row sits 20px in from the right edge and 14px down, 44px tall: Safari's edge swipes and the top-edge tap zone swallowed taps on the old 8px, 36px row */
+    body.t-play #tMenu { display: block; top: calc(14px + var(--sat)); right: calc(20px + var(--sar)); }
+    body.t-play #tPause { display: block; top: calc(14px + var(--sat)); right: calc(92px + var(--sar)); }
+    body.t-play.can-full #tFull { display: block; top: calc(14px + var(--sat)); right: calc(164px + var(--sar)); }
     body.t-review #tReview { display: block; left: 50%; bottom: calc(24px + var(--sab)); margin-left: -42px; }
     body.t-bat #tStance { display: block; left: calc(16px + var(--sal)); bottom: calc(112px + var(--sab)); }
     body.t-aim #tField { display: block; left: calc(16px + var(--sal)); bottom: calc(92px + var(--sab)); }
@@ -842,6 +844,27 @@
     body.touch-only.t-aim #bowlpanel :is(.bp-bar, .mlab) { display: none; }
     body.touch-only.t-aim #bowlpanel .bp-meter { margin-top: 0; }
     body.touch-only.t-aim #bowlpanel .mtrack { height: 16px; }
+    /* v9.2.1: phone layout fixes (display only). While a ball is live and you bat, the scoreboard is a one-line strip (flag, score, overs, target)
+       at 30% opacity so the bowler shows through; the full panel returns between balls. The batter cards sit right of Defend and Stance. */
+    @media (max-height: 480px) {
+      body.touch-only.t-bat #score { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 36px; opacity: 0.3; transition: opacity 0.15s; border-radius: 10px; }
+      body.touch-only.t-bat #scoreTop { padding: 3px 10px 3px 14px; gap: 8px; }
+      body.touch-only.t-bat #overs .x { display: none; } /* pace, projection and difficulty come back between balls */
+      body.touch-only.t-bat #flag { width: 28px; height: 19px; }
+      body.touch-only.t-bat #scoreTop > div { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+      body.touch-only.t-bat :is(#teamcode, #stand, #drsinfo, #ticker, #over) { display: none !important; }
+      body.touch-only.t-bat #score .big { font-size: 20px; line-height: 1; }
+      body.touch-only.t-bat #score .sub { font-size: 11px; margin: 0; }
+      body.touch-only.t-bat #chase { padding: 0 10px 4px 14px; font-size: 11px; white-space: nowrap; } /* the target stays on the strip, as a second line only while chasing */
+      #cards { left: calc(100px + var(--sal)); }
+      #simbar { top: calc(66px + var(--sat)); } /* under the 44 px top-right row */
+      #cards .pcard, #bowlcard .pcard { min-width: 0; width: 270px; box-sizing: border-box; } /* the intro's 270px content width made the HUD cards 296 wide */
+      body.t-aim #tCoach { top: calc(132px + var(--sat)); } /* clear of the full scoreboard panel while bowling (batting has the strip) */
+    }
+    @media (max-height: 480px) and (max-width: 720px) {
+      #cards .pcard, #bowlcard .pcard { font-size: 11px; gap: 8px; padding: 4px 8px 4px 12px; }
+      #cards .nm, #bowlcard .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    }
     /* v9.2: Xbox pad focus ring (menus and the ground picker) */
     body.pad-on .pad-focus { outline: 4px solid var(--accent, #7be0a0) !important; outline-offset: 3px; border-radius: 8px; box-shadow: 0 0 0 7px rgba(123,224,160,0.25); position: relative; z-index: 2; }
     /* v9.2: TV layout while a pad is in use: screens a step larger, 4% safe margins, hints name pad buttons (src/game/input/padlabels.js) */

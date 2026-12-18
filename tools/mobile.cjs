@@ -2,7 +2,7 @@
 // plays to the result card and the nets, checks that nothing throws, that the rotate card appears in portrait play (and stops the game) but not in the
 // menu, that the title says touch controls are coming, and that the main panels fit the screen. Writes a screenshot per step.
 // It does NOT cover touch feel, real frame rate, memory or a real phone's browser chrome. Needs `npm run build && npx vite preview --port 5199`.
-// Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait)
+// Usage: OUT=dir node tools/mobile.cjs   (env PORT, ONLY=landscape|portrait|touch|overlap)
 const { chromium } = require('playwright');
 const path = require('path');
 const BASE = `http://localhost:${process.env.PORT || 5199}/?quality=low&seed=7&notutorial`;
@@ -219,9 +219,46 @@ async function replayCheck(page, log, fpMod, label, bad, wait) {
   if (got.done.fp !== want) bad(`${label}: the replayed touch match differs from the live one`);
 }
 
+// v9.2.1: the overlap pass. At three phone sizes, in the batting view (a ball live) and the bowling view (aiming), every visible touch button and HUD card
+// is measured: no two may intersect, the top-right buttons must be the topmost thing under their own centre (a tap reaches them), be at least 44 px
+// tall and stay 12 px off the screen's right and top edges. Layout only: it does not prove a real thumb or Safari's edge gestures.
+const OVERLAP_SIZES = [[844, 390], [932, 430], [667, 375]];
+// elements that may legitimately sit on one another: the radar and the coach tip are short-lived hints, #lower is a transient card
+const OVERLAP_SELS = ['#score', '#cards #bat1', '#cards #bat2', '#bowlcard', '#lower', '#tDefend', '#tStance', '#tField', '#tMenu', '#tPause', '#tFull', '#tPace', '#tSpin', '#tRelease', '#tStrip', '#bowlpanel', '#delivery', '#radar', '#tCoach', '#simbar'];
+async function overlapPass(browser) {
+  for (const [w, h] of OVERLAP_SIZES) for (const side of ['bat', 'bowl']) {
+    const name = `overlap ${w}x${h} ${side}`;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA });
+    const page = await ctx.newPage();
+    const step = (n) => page.evaluate((k) => window.__cricket.stepTicks(k), n);
+    await page.goto(BASE); await page.waitForFunction(() => window.__cricket && window.__cricket.menu, null, { timeout: 120000 });
+    await page.evaluate((dec) => { const d = window.__cricket.dbg; d.paused = true; d.fx = false; d.toss = { userWins: true, decision: dec }; window.__cricket.start({ user: 'IND', opp: 'AUS', overs: 2, time: 'day', difficulty: 'medium', venue: 'london', weather: 'clear', camera: 'classic' }, { seed: 41 }); }, side);
+    const want = side === 'bat' ? ['runup'] : ['aim'];
+    let at = '';
+    for (let i = 0; i < 80 && !want.includes(at); i++) { at = await page.evaluate(() => window.__cricket.state); if (at === 'toss' || at === 'intro' || at === 'pick') await page.keyboard.press(' '); await step(30); }
+    await page.waitForTimeout(900);
+    at = await page.evaluate(() => window.__cricket.state);
+    if (!want.includes(at)) { note(name, `never reached ${want[0]} (at ${at})`); await ctx.close(); continue; }
+    const r = await page.evaluate((sels) => {
+      const els = sels.map((s) => { const e = document.querySelector(s); if (!e) return null; if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || +getComputedStyle(e).opacity < 0.05) return null; const b = e.getBoundingClientRect(); return b.width && b.height ? { s, l: b.left, t: b.top, r: b.right, b: b.bottom } : null; }).filter(Boolean);
+      const hits = [];
+      for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) { const a = els[i], c = els[j]; if (a.l < c.r - 1 && c.l < a.r - 1 && a.t < c.b - 1 && c.t < a.b - 1) hits.push(`${a.s} x ${c.s}`); }
+      const row = ['#tMenu', '#tPause', '#tFull'].map((s) => els.find((e) => e.s === s)).filter(Boolean).map((e) => { const node = document.querySelector(e.s), top = document.elementFromPoint((e.l + e.r) / 2, (e.t + e.b) / 2); return { s: e.s, h: e.b - e.t, right: innerWidth - e.r, top: e.t, ok: top === node }; });
+      return { hits, row, strip: els.find((e) => e.s === '#score') };
+    }, OVERLAP_SELS);
+    for (const x of r.hits) note(name, `${x} intersect`);
+    for (const b of r.row) { if (!b.ok) note(name, `${b.s} is covered: a tap would not reach it`); if (b.h < 43.5) note(name, `${b.s} is ${Math.round(b.h)} px tall (44 minimum)`); if (b.right < 12 || b.top < 12) note(name, `${b.s} is ${Math.round(b.right)} px from the right and ${Math.round(b.top)} px from the top edge (12 minimum)`); }
+    if (side === 'bat' && r.strip && r.strip.b - r.strip.t > 40) note(name, `the scoreboard is ${Math.round(r.strip.b - r.strip.t)} px tall while batting (the strip should be about 36)`);
+    console.log(`${name}: ${r.hits.length ? r.hits.join('; ') : 'no overlaps'}`);
+    await page.screenshot({ path: path.join(OUT, `overlap-${w}-${side}.png`) });
+    await ctx.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   for (const sz of SIZES) { try { await run(browser, sz); } catch (e) { note(sz.name, 'crashed: ' + e.message.split('\n')[0]); } }
+  if (!process.env.ONLY || process.env.ONLY === 'overlap') { try { await overlapPass(browser); } catch (e) { note('overlap', 'crashed: ' + e.message.split('\n')[0]); } }
   if (!process.env.ONLY || process.env.ONLY === 'touch') { try { await touchPass(browser); } catch (e) { note('touch', 'crashed: ' + e.message.split('\n')[0]); } }
   await browser.close();
   console.log(problems.length ? `${problems.length} problem(s)` : 'PASS: nothing threw, the rotate card and touch note behave, the checked panels fit');

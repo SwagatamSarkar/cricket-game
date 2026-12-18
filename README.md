@@ -84,7 +84,7 @@ Press **H** in a match for the full panel (it pauses the game). Arrow keys work 
 | O / J / K / I | Sim the over / the next 5 overs / the next 10 overs / the rest of the innings (between balls) |
 | Esc | Back to the menu (stops a sim first) |
 
-**On a phone** (held sideways, Casual mode): tap to swing, swipe left or right to aim, swipe up to loft, hold the Defend button and tap to defend. Bowling: tap the pitch strip to place the ball, pick pace (or spin), then press Release. There is no gamepad support yet.
+**On a phone** (held sideways, Casual mode): tap to swing, swipe left or right to aim, swipe up to loft, hold the Defend button and tap to defend. Bowling: tap the pitch strip to place the ball, pick pace (or spin), then press Release.
 
 Timing matters: swing early to pull to leg, late to push to off. The game picks the shot from the ball, your aim keys and your footwork: front foot to a full ball, back foot to a short one, or step out to spin.
 
